@@ -1,5 +1,5 @@
 {
-  "name": "agl-power-platform-operator",
+  "name": "power-platform-operator",
   "version": "2.4.1.8.2",
   "private": true,
   "type": "module",
