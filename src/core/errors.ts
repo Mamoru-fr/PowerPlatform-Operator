@@ -9,3 +9,173 @@ export function getErrorMessage(error: unknown): string {
         ? error.message
         : String(error);
 }
+
+/**
+ * Error catalog — decision D6 (PROJET/README): every error code emitted by
+ * the core carries a human-readable message and a suggested fix. The
+ * compiler output and the future UI must never show a bare code.
+ */
+export interface CatalogEntry {
+    message: string;
+    suggestion: string;
+}
+
+export const ERROR_CATALOG: Record<string, CatalogEntry> = {
+    TRIGGER_COUNT: {
+        message: "Le document doit contenir exactement un trigger supporté (manuel, Dataverse row-changed ou SharePoint fichier créé).",
+        suggestion: "Vérifier les nœuds trigger : ni zéro, ni deux. Un flow commence par un seul déclencheur.",
+    },
+    UNSUPPORTED_BRICK: {
+        message: "Cette brique n'est pas compilable dans la version actuelle du compilateur.",
+        suggestion: "Consulter `npm run brick list` pour les briques supportées, ou retirer ce nœud avant compilation.",
+    },
+    CRITICAL_BRICK_DISABLED: {
+        message: "Cette opération (suppression de ligne Dataverse) est volontairement bloquée par la politique de sécurité.",
+        suggestion: "Les suppressions doivent se faire dans Dataverse directement, jamais via Operator en V2.x.",
+    },
+    OPENAPI_PARAMETERS_MISSING: {
+        message: "L'action connecteur n'a pas d'objet `parameters` dans sa configuration.",
+        suggestion: "Ajouter `config.parameters` avec les paramètres requis de l'opération.",
+    },
+    OPENAPI_REQUIRED_PARAMETER_MISSING: {
+        message: "Un paramètre requis par le contrat du connecteur est absent ou vide.",
+        suggestion: "Renseigner tous les paramètres marqués requis dans `parameters` (voir le cas matrice correspondant).",
+    },
+    DANGLING_EDGE: {
+        message: "Une arête du graphe référence un nœud qui n'existe pas.",
+        suggestion: "Corriger `from`/`to` de l'arête ou ajouter le nœud manquant.",
+    },
+    DANGLING_CONTAINMENT_EDGE: {
+        message: "Une arête de conteneur référence un nœud qui n'existe pas (document Condition).",
+        suggestion: "Corriger la relation parent/enfant : les deux extrémités doivent exister dans `nodes`.",
+    },
+    NORMALIZED_ACTION_NAME_COLLISION: {
+        message: "Deux actions obtiennent le même nom normalisé Power Automate.",
+        suggestion: "Renommer l'un des identifiants : seuls [A-Za-z0-9_] survivent à la normalisation.",
+    },
+    ITERATION_CONTEXT_MISSING: {
+        message: "`item()` est utilisé hors de toute boucle (Foreach/Select/Query).",
+        suggestion: "Déplacer l'expression dans une boucle ou remplacer `item()` par une référence explicite `items('<boucle>')`.",
+    },
+    LOOP_TARGET_NOT_FOUND: {
+        message: "L'expression référence une boucle qui n'existe pas dans ce flow.",
+        suggestion: "Vérifier l'identifiant passé à `items('...')` : il doit désigner un nœud Foreach existant.",
+    },
+    CONDITION_COUNT: {
+        message: "Le document Condition doit contenir exactement une condition (document Condition isolé).",
+        suggestion: "Un document du compilateur Condition contient un seul nœud control.condition.",
+    },
+    CONDITION_EXPRESSION_MISSING: {
+        message: "La condition n'a pas d'expression (`config.expression`).",
+        suggestion: "Ajouter `config.expression`, par exemple `@equals(triggerBody()?['x'], true)`.",
+    },
+    CONDITION_BRANCH_MISSING: {
+        message: "Un enfant de la condition n'a pas de branche (true/false).",
+        suggestion: "Renseigner `branch` sur l'arête de conteneur : `true` ou `false`.",
+    },
+    CONDITION_BRANCH_INVALID: {
+        message: "Branche de condition invalide.",
+        suggestion: "Les seules branches valides d'une condition sont `true` et `false`.",
+    },
+    MULTIPLE_CONTAINER_PARENTS: {
+        message: "Un nœud est l'enfant de deux conteneurs différents.",
+        suggestion: "Un nœud n'appartient qu'à un seul parent : supprimer la relation en trop.",
+    },
+    SCOPE_BRANCH_MISSING: {
+        message: "Un enfant du Scope n'a pas de branche.",
+        suggestion: "Renseigner `branch: \"body\"` sur l'arête de conteneur du Scope.",
+    },
+    SCOPE_BRANCH_INVALID: {
+        message: "Branche de Scope invalide.",
+        suggestion: "Un Scope n'a qu'une branche : `body`.",
+    },
+    FOREACH_EXPRESSION_MISSING: {
+        message: "La boucle Foreach n'a pas d'expression (`config.foreach`).",
+        suggestion: "Ajouter `config.foreach`, par exemple `@createArray('A','B')` ou une référence de données.",
+    },
+    FOREACH_BRANCH_MISSING: {
+        message: "Un enfant du Foreach n'a pas de branche.",
+        suggestion: "Renseigner `branch: \"body\"` sur l'arête de conteneur du Foreach.",
+    },
+    FOREACH_BRANCH_INVALID: {
+        message: "Branche de Foreach invalide.",
+        suggestion: "Un Foreach n'a qu'une branche : `body`.",
+    },
+    SWITCH_EXPRESSION_MISSING: {
+        message: "Le Switch n'a pas d'expression (`config.expression`).",
+        suggestion: "Ajouter `config.expression`, par exemple `@triggerBody()?['status']`.",
+    },
+    SWITCH_BRANCH_MISSING: {
+        message: "Un enfant du Switch n'a pas de branche.",
+        suggestion: "Renseigner la branche : `case:<valeur>` ou `default`.",
+    },
+    SWITCH_BRANCH_INVALID: {
+        message: "Branche de Switch invalide.",
+        suggestion: "Format attendu : `case:<valeur>` (non vide) ou `default`.",
+    },
+    SWITCH_CASE_DUPLICATE: {
+        message: "Deux branches de Switch portent la même valeur de cas.",
+        suggestion: "Fusionner les deux branches ou renommer la valeur de cas.",
+    },
+    UNTIL_EXPRESSION_MISSING: {
+        message: "La boucle Until n'a pas d'expression (`config.expression`).",
+        suggestion: "Ajouter `config.expression`, par exemple `@equals(1, 1)` — la condition de sortie.",
+    },
+    UNTIL_LIMIT_INVALID: {
+        message: "La boucle Until n'a pas d'objet `limit` valide.",
+        suggestion: "Ajouter `config.limit` : `{ count: <entier positif>, timeout: \"PT1H\" }`.",
+    },
+    UNTIL_COUNT_INVALID: {
+        message: "`limit.count` doit être un entier strictement positif.",
+        suggestion: "Exemple : `count: 60`.",
+    },
+    UNTIL_TIMEOUT_INVALID: {
+        message: "`limit.timeout` doit être une durée ISO 8601 non vide.",
+        suggestion: "Exemple : `timeout: \"PT1H\"`.",
+    },
+    UNTIL_BRANCH_MISSING: {
+        message: "Un enfant du Until n'a pas de branche.",
+        suggestion: "Renseigner `branch: \"body\"` sur l'arête de conteneur du Until.",
+    },
+    UNTIL_BRANCH_INVALID: {
+        message: "Branche de Until invalide.",
+        suggestion: "Un Until n'a qu'une branche : `body`.",
+    },
+    AUTH_TOKEN_MALFORMED: {
+        message: "Le token d'accès reçu n'est pas un JWT exploitable.",
+        suggestion: "Relancer l'authentification (`operator whoami`) ; si le problème persiste, vérifier l'autorité de token.",
+    },
+};
+
+export interface ExplainedIssue {
+    code: string;
+    humanMessage: string;
+    suggestion: string;
+}
+
+export function explainIssue(code: string): { code: string; message: string; suggestion: string } {
+    const entry = ERROR_CATALOG[code];
+    if (entry) {
+        return { code, message: entry.message, suggestion: entry.suggestion };
+    }
+    return {
+        code,
+        message: `Code d'erreur non documenté : ${code}.`,
+        suggestion: "Signaler ce code pour qu'il soit ajouté au catalogue (src/core/errors.ts).",
+    };
+}
+
+/**
+ * Enriches compile issues with their catalog explanation. Used by
+ * compile:validate output and, later, by the web UI.
+ */
+export function explainIssues<T extends { code: string }>(issues: T[]): Array<T & Pick<ExplainedIssue, "humanMessage" | "suggestion">> {
+    return issues.map((issue) => {
+        const explained = explainIssue(issue.code);
+        return {
+            ...issue,
+            humanMessage: explained.message,
+            suggestion: explained.suggestion,
+        };
+    });
+}

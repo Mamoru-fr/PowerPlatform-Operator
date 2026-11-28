@@ -8,6 +8,7 @@ if ($LASTEXITCODE -ne 0) {
 
 $tests = @(
     "identity-regression.ps1",
+    "error-catalog-regression.ps1",
     "artifact-security-regression.ps1",
     "manual-trigger-regression.ps1",
     "regression-runner.ps1",

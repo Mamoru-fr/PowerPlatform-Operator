@@ -13,6 +13,7 @@ npm run maintainability:check
 
 SUITES=(
     "identity-regression.sh"
+    "error-catalog-regression.sh"
     "artifact-security-regression.sh"
     "manual-trigger-regression.sh"
     "regression-runner.sh"

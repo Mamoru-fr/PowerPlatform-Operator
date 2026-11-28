@@ -12,6 +12,7 @@
     "check": "tsc --noEmit",
     "whoami": "tsx src/cli/index.ts operator whoami",
     "regression:identity": "tsx src/auth/identity-regression.ts",
+    "regression:error-catalog": "tsx src/core/error-catalog-regression.ts",
     "solution:list": "tsx src/cli/index.ts solution list",
     "solution:inspect": "tsx src/cli/index.ts solution inspect",
     "webresource:list": "tsx src/cli/index.ts webresource list",
