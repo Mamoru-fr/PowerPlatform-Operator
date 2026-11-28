@@ -41,7 +41,7 @@ export class CachedTokenProvider implements TokenProvider {
             authDebug(`in-flight token received after ${formatDuration(requestedAt)}`);
             return token;
         }
-        authDebug("starting credential.getToken() acquisition");
+        authDebug("starting token acquisition");
         const request = this.acquireToken(scope);
         this.pendingRequests.set(scope, request);
         try {
@@ -66,9 +66,9 @@ export class CachedTokenProvider implements TokenProvider {
     }
     private async acquireToken(scope: string): Promise<AccessToken> {
         const credentialStartedAt = Date.now();
-        authDebug("entering InteractiveBrowserCredential.getToken()");
+        authDebug("entering credential.getToken()");
         const token = await this.credential.getToken(scope);
-        authDebug(`InteractiveBrowserCredential.getToken() returned after ` +
+        authDebug(`credential.getToken() returned after ` +
             formatDuration(credentialStartedAt));
         if (!token) {
             throw new Error("No Entra ID access token returned.");
