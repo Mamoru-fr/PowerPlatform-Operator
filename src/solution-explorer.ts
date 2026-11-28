@@ -1,0 +1,44 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { config } from "./config.js";
+import { allPages } from "./dataverse/paging.js";
+import { dv } from "./dataverse/client.js";
+import { describeType } from "./registry.js";
+import { guid } from "./dataverse/query.js";
+const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+export async function exploreSolution(solutionId: string) {
+    solutionId = guid(solutionId);
+    const solution = (await dv<any>(`solutions(${solutionId})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`)).body;
+    const components = await allPages<any>(`solutioncomponents?$select=solutioncomponentid,_solutionid_value,objectid,componenttype&$filter=_solutionid_value eq ${solutionId}`);
+    const grouped: Record<string, any[]> = {};
+    for (const c of components) {
+        const d = describeType(Number(c.componenttype));
+        (grouped[d.kind] ??= []).push({ ...c, componentLabel: d.label });
+    }
+    // Resolve names for the two high-value types already proven in this environment.
+    for (const kind of ["workflow", "webResource"]) {
+        const list = grouped[kind] ?? [];
+        const d = list[0] ? describeType(Number(list[0].componenttype)) : undefined;
+        if (!d?.entitySet || !d.idField)
+            continue;
+        const map = new Map<string, any>();
+        for (const part of chunks(list.map(x => x.objectid).filter(Boolean), 20)) {
+            const filter = part.map(id => `${d.idField} eq ${id}`).join(" or ");
+            const select = kind === "workflow" ? "workflowid,name,category,statecode,statuscode,modifiedon" : "webresourceid,name,displayname,webresourcetype,modifiedon";
+            const rows = await allPages<any>(`${d.entitySet}?$select=${select}&$filter=${encodeURIComponent(filter)}`);
+            for (const row of rows)
+                map.set(row[d.idField], row);
+        }
+        grouped[kind] = list.map(x => ({ ...x, resolved: map.get(x.objectid) ?? null }));
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const dir = resolve(config.outputDir, "executions", `${stamp}_solution-explore_${solutionId}`);
+    await mkdir(dir, { recursive: true });
+    const counts = Object.fromEntries(Object.entries(grouped).map(([k, v]) => [k, v.length]));
+    const summary = { solution, componentCount: components.length, counts, unresolvedTypes: [...new Set((grouped.unknown ?? []).map(x => x.componenttype))] };
+    await writeFile(resolve(dir, "summary.json"), JSON.stringify(summary, null, 2));
+    await writeFile(resolve(dir, "components.json"), JSON.stringify(components, null, 2));
+    for (const [kind, rows] of Object.entries(grouped))
+        await writeFile(resolve(dir, `${kind}.json`), JSON.stringify(rows, null, 2));
+    return { dir, summary };
+}

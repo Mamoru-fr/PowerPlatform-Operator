@@ -1,0 +1,12 @@
+node_modules/
+dist/
+output/
+examples/
+docs/
+.env
+operator-source.txt
+.operator-backup/
+operator-source-*.txt
+.DS_Store
+224590 - Odyssée/
+.vibe/

@@ -1,0 +1,1 @@
+export { indexFlowSource, type SourceNode, } from "../power-automate/source-index.js";
