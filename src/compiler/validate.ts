@@ -8,6 +8,90 @@ import { loadCompilerOptions } from "./options.js";
 import { NATIVE_OPENAPI_BRICKS, validateNativeOpenApiNode } from "../bricks/microsoft/compiler.js";
 export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
 const TRIGGER_BRICKS = new Set(["core.manualTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
+const CONTAINER_BRICKS = new Set(["control.condition", "control.scope", "control.foreach", "control.switch", "control.until"]);
+/**
+ * Containment integrity — hardening decision (Alexis): the validator must be
+ * as strict as possible. A malformed containment graph silently ignored at
+ * build time is a defect factory (divergent round-trips, compiler loops).
+ */
+function validateContainmentIntegrity(ir: OperatorIR): CompileIssue[] {
+    const issues: CompileIssue[] = [];
+    const nodes = new Map(ir.nodes.map((node) => [node.id, node]));
+    const containmentEdges = ir.edges.filter((edge) => edge.kind === "contains");
+    const parentsByChild = new Map<string, string[]>();
+    const childrenByParent = new Map<string, string[]>();
+    for (const edge of containmentEdges) {
+        const parent = nodes.get(edge.from);
+        const child = nodes.get(edge.to);
+        if (!parent || !child) {
+            continue;
+        }
+        if (!CONTAINER_BRICKS.has(parent.brick)) {
+            issues.push({
+                level: "error",
+                code: "CONTAINMENT_PARENT_INVALID",
+                nodeId: edge.from,
+                message: `Containment edge '${edge.from} -> ${edge.to}' starts from non-container brick '${parent.brick}'.`,
+            });
+        }
+        if (TRIGGER_BRICKS.has(child.brick)) {
+            issues.push({
+                level: "error",
+                code: "CONTAINMENT_CHILD_INVALID",
+                nodeId: edge.to,
+                message: `Trigger '${edge.to}' cannot be nested inside '${edge.from}'.`,
+            });
+        }
+        parentsByChild.set(edge.to, [...(parentsByChild.get(edge.to) ?? []), edge.from]);
+        childrenByParent.set(edge.from, [...(childrenByParent.get(edge.from) ?? []), edge.to]);
+    }
+    for (const [childId, parents] of parentsByChild) {
+        if (parents.length > 1) {
+            issues.push({
+                level: "error",
+                code: "MULTIPLE_CONTAINER_PARENTS",
+                nodeId: childId,
+                message: `Node '${childId}' belongs to ${parents.length} containers: ${parents.join(", ")}.`,
+            });
+        }
+    }
+    // Cycle detection (DFS with coloring) — a containment cycle would loop
+    // the compiler forever; it must die at validation.
+    const VISITING = 1;
+    const DONE = 2;
+    const state = new Map<string, number>();
+    const visit = (nodeId: string, path: string[]): boolean => {
+        state.set(nodeId, VISITING);
+        for (const childId of childrenByParent.get(nodeId) ?? []) {
+            const childState = state.get(childId);
+            if (childState === VISITING) {
+                issues.push({
+                    level: "error",
+                    code: "CONTAINMENT_CYCLE",
+                    nodeId: childId,
+                    message: `Containment cycle detected: ${[...path, nodeId, childId].join(" -> ")}.`,
+                });
+                return true;
+            }
+            if (childState === DONE) {
+                continue;
+            }
+            if (visit(childId, [...path, nodeId])) {
+                return true;
+            }
+        }
+        state.set(nodeId, DONE);
+        return false;
+    };
+    for (const parentId of childrenByParent.keys()) {
+        if (!state.has(parentId)) {
+            if (visit(parentId, [])) {
+                break;
+            }
+        }
+    }
+    return issues;
+}
 export function validateCompilableIR(ir: OperatorIR): CompileValidation {
     const issues: CompileIssue[] = [];
     const triggers = ir.nodes.filter(n => TRIGGER_BRICKS.has(n.brick));
@@ -32,7 +116,7 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
         if (compiler)
             issues.push(...compiler.validate(context, n));
     }
-    issues.push(...validateLoopContext(ir), ...validateActionNames(ir));
+    issues.push(...validateLoopContext(ir), ...validateActionNames(ir), ...validateContainmentIntegrity(ir));
     const ids = new Set(ir.nodes.map(n => n.id));
     for (const e of ir.edges)
         if (!ids.has(e.from) || !ids.has(e.to))

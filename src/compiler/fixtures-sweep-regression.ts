@@ -49,17 +49,16 @@ const EXPECTED_VALID = new Set([
 ]);
 
 // Validates and builds, but round-trip is knowingly divergent.
-// KNOWN GAP (raised to tech lead): the main validator silently accepts a
-// containment edge coming FROM the trigger (ignored at build time), so the
-// reconstructed document loses it. Hardening decision belongs to Alexis.
-const EXPECTED_VALIDATE_ONLY = new Set([
-    "compiler-condition-multiple-parents.json",
-]);
+// (Category currently EMPTY: the containment-integrity hardening moved its
+// only member to EXPECTED_INVALID — the validator now rejects containment
+// edges from non-containers. Kept for future known gaps.)
+const EXPECTED_VALIDATE_ONLY = new Set<string>([]);
 
 // Must be rejected — every emitted code must be cataloged (D6).
 const EXPECTED_INVALID = new Set([
     "compiler-condition-missing-branch.json",
     "compiler-condition-invalid-branch.json",
+    "compiler-condition-multiple-parents.json",
     "compiler-scope-invalid-branch.json",
     "compiler-foreach-invalid.json",
     "compiler-item-outside.json",
@@ -67,6 +66,9 @@ const EXPECTED_INVALID = new Set([
     "compiler-name-collision.json",
     "compiler-switch-invalid.json",
     "compiler-until-invalid.json",
+    "compiler-containment-parent-invalid.json",
+    "compiler-containment-child-trigger.json",
+    "compiler-containment-cycle.json",
     "compiler-dataverse-invalid.json",
     "compiler-dataverse-trigger-invalid.json",
     "compiler-dataverse-delete-rejected.json",

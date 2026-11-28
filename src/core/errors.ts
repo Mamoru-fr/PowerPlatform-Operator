@@ -145,6 +145,18 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le token d'accès reçu n'est pas un JWT exploitable.",
         suggestion: "Relancer l'authentification (`operator whoami`) ; si le problème persiste, vérifier l'autorité de token.",
     },
+    CONTAINMENT_PARENT_INVALID: {
+        message: "Une arête de conteneur part d'un nœud qui n'est pas un conteneur (Condition, Scope, Foreach, Switch, Until).",
+        suggestion: "Seules les briques de contrôle peuvent contenir des enfants : retirer l'arête ou la faire partir d'un conteneur.",
+    },
+    CONTAINMENT_CHILD_INVALID: {
+        message: "Un trigger ne peut pas être l'enfant d'un conteneur.",
+        suggestion: "Un trigger est toujours à la racine du flow : retirer l'arête de conteneur qui le cible.",
+    },
+    CONTAINMENT_CYCLE: {
+        message: "Les relations de conteneur forment un cycle (un conteneur contient son propre ancêtre).",
+        suggestion: "Les conteneurs s'imbriquent en arbre, jamais en boucle : retirer l'arête qui referme le cycle.",
+    },
 };
 
 export interface ExplainedIssue {
