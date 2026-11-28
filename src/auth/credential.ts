@@ -1,11 +1,13 @@
-import { InteractiveBrowserCredential, type TokenCredential, } from "@azure/identity";
-const REDIRECT_URI = "http://localhost:8400";
-let credential: TokenCredential | null = null;
+import type { TokenCredential } from "@azure/identity";
+import { resolveCredential } from "./identity.js";
+
+/**
+ * Backward-compatible entry point.
+ *
+ * Every call resolves a FRESH credential (decision D7): nothing is cached
+ * at module level, nothing is persisted to disk. The single implementation
+ * point for all credential construction lives in identity.ts.
+ */
 export function getCredential(): TokenCredential {
-    if (!credential) {
-        credential = new InteractiveBrowserCredential({
-            redirectUri: REDIRECT_URI,
-        });
-    }
-    return credential;
+    return resolveCredential();
 }
