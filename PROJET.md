@@ -190,4 +190,13 @@ Chaque action = 1 session de travail, gates vérifiées, audit §7 mis à jour �
 - `examples/` recréé (47 fixtures) : **matrice 18/18 PASS**, toutes suites locales vertes.
 - Solution Odyssée analysée : baselines reproductibles, flow de test catégorisé, cartographie `docs/cartographie-odyssee.md`.
 - Carte du repo : `.vibe/plans/code-map.md`.
-- Plan produit : ce document. Prochaine session : Phase 0 (identité) + Phase 1 (briques Response/childFlow).
+- README réécrit en français (professionnel, 10 sections).
+- Décision D7 actée : authentification à chaque exécution, UI = seul broker de session.
+
+### 2026-11-28 — A1 : service d'identité à deux modes (branche `feature/a1-service-identite`)
+- `src/auth/identity.ts` : `resolveCredential()` = point d'entrée unique (mode direct : InteractiveBrowserCredential **par exécution** ; mode délégué : credential injecté utilisé tel quel). `decodeAccessTokenClaims` + `describeAccount` pour `whoami`. **Zéro persistance disque.**
+- Refonte : `credential.ts` (plus de singleton), `service.ts` (injection acceptée), `application/context.ts` (option `credential`, reset test).
+- Commande `operator whoami` (`npm run whoami`) : affiche le compte authentifié de l'exécution en cours.
+- Régression `regression:identity` (TS) + wrappers `.sh`/`.ps1` + ajout aux suites `regression-all` (les 2 plateformes).
+- **Gates** : tsc ✅ · identity-regression ✅ · artifact-security ✅ · hold-safety ✅ · maintainability ✅ · whoami live ×2 ✅ (token différent à chaque exécution = D7 prouvé) · audit grep ✅ (seul `identity.ts` instancie un credential).
+- Reste : PR vers `develop`, puis A2 (catalogue d'erreurs) / A3 (brique Response).

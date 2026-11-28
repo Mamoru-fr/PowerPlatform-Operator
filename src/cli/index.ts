@@ -12,6 +12,7 @@ import { importFlowToIR } from "../ir/importer.js";
 import { validateIR } from "../ir/validator.js";
 import { bricks } from "../bricks/sdk.js";
 import { inspectConnectors } from "../connectors/inspect.js";
+import { decodeAccessTokenClaims, describeAccount, resolveCredential } from "../auth/identity.js";
 import { buildWorkspaceGraph } from "../workspace/graph.js";
 const [domain, command] = process.argv.slice(2);
 function required(name: string): string {
@@ -263,6 +264,31 @@ async function handleFlowCommand(): Promise<boolean> {
     }
     return false;
 }
+async function handleOperatorCommand(): Promise<boolean> {
+    if (domain !== "operator") {
+        return false;
+    }
+    if (command === "whoami") {
+        // Decision D7: every execution authenticates against Azure directly.
+        // The account shown is the one authenticated for THIS execution.
+        const credential = resolveCredential();
+        const token = await credential.getToken(`${config.baseUrl}/.default`);
+        if (!token) {
+            throw new Error("No Entra ID access token returned.");
+        }
+        const account = describeAccount(decodeAccessTokenClaims(token.token));
+        console.log(JSON.stringify({
+            environment: config.baseUrl,
+            identifier: account.identifier,
+            displayName: account.displayName,
+            tenantId: account.tenantId,
+            objectId: account.objectId,
+            tokenExpiresOn: new Date(token.expiresOnTimestamp).toISOString(),
+        }, null, 2));
+        return true;
+    }
+    return false;
+}
 async function main(): Promise<void> {
     console.log(`Environment: ${config.baseUrl}`);
     /*
@@ -295,6 +321,9 @@ async function main(): Promise<void> {
         return;
     }
     if (await handleFlowCommand()) {
+        return;
+    }
+    if (await handleOperatorCommand()) {
         return;
     }
     printUsage();
