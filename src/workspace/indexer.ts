@@ -5,8 +5,9 @@ import { parseSolutionId } from "../core/identifiers.js";
 import { readJsonFile, writeJsonFile, } from "../core/json.js";
 import { config } from "../config.js";
 import { allPages } from "../dataverse/paging.js";
-import { getFlow } from "../flows/repository.js";
+import { getFlow, getFlowMeta } from "../flows/repository.js";
 import { importFlowToIR } from "../ir/importer.js";
+import type { FlowRecord } from "../flows/model.js";
 import { loadTableCatalog } from "./canonical.js";
 import { buildWorkspaceGraph } from "./graph.js";
 import type { FlowFragment, IndexedEdge, IndexedNode, WorkspaceIndex, } from "./model.js";
@@ -80,18 +81,18 @@ function createIndexedEdges(graph: ReturnType<typeof buildWorkspaceGraph>, nodes
             }],
     }));
 }
-async function buildFlowFragment(flowId: string, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): Promise<FlowFragment> {
-    const live = await getFlow(flowId);
-    const ir = importFlowToIR(live.body.workflowid, live.body.name, live.body.clientdata);
+function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: string | null }, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): FlowFragment {
+    const record = live.body;
+    const ir = importFlowToIR(record.workflowid, record.name, record.clientdata);
     const graph = buildWorkspaceGraph(ir);
     const nodes = canonicalizeNodes(graph.nodes, tableCatalog);
     return {
         flowId,
-        flowName: live.body.name,
+        flowName: record.name,
         etag: live.etag ?? undefined,
-        modifiedOn: live.body.modifiedon,
+        modifiedOn: record.modifiedon,
         nodes,
-        edges: createIndexedEdges(graph, nodes, live.body.workflowid, live.body.name),
+        edges: createIndexedEdges(graph, nodes, record.workflowid, record.name),
         risk: ir.risk,
     };
 }
@@ -106,16 +107,20 @@ async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, 
     };
     for (const flowId of flowIds) {
         try {
-            const live = await getFlow(flowId);
+            // Etag-first (decision Alexis): metadata-only fetch to compare the
+            // etag; the heavy clientdata download happens only when the flow is
+            // new or its state changed.
+            const meta = await getFlowMeta(flowId);
             const cached = previous?.flows[flowId];
             if (cached &&
-                live.etag &&
-                cached.etag === live.etag) {
+                meta.etag &&
+                cached.etag === meta.etag) {
                 state.flows[flowId] = cached;
                 state.counters.cachedFlows++;
                 continue;
             }
-            state.flows[flowId] = await buildFlowFragment(flowId, tableCatalog);
+            const live = await getFlow(flowId);
+            state.flows[flowId] = buildFlowFragment(flowId, live, tableCatalog);
             state.counters.refreshedFlows++;
         }
         catch (error) {
