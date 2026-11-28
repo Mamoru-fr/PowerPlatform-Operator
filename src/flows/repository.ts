@@ -4,6 +4,19 @@ type FlowPage = {
     value: FlowRecord[];
     "@odata.nextLink"?: string;
 };
+export type FlowMeta = Omit<FlowRecord, "clientdata">;
+const fetchStats = { full: 0, meta: 0 };
+/**
+ * Fetch instrumentation — lets the workspace cache regression prove that a
+ * cached flow never costs a clientdata download (etag-first design).
+ */
+export function getFetchStats(): { full: number; meta: number } {
+    return { ...fetchStats };
+}
+export function resetFetchStats(): void {
+    fetchStats.full = 0;
+    fetchStats.meta = 0;
+}
 async function getPage(urlOrPath: string) {
     if (urlOrPath.startsWith("http")) {
         const marker = "/api/data/v9.2/";
@@ -25,7 +38,16 @@ export async function listFlows() {
     return result;
 }
 export async function getFlow(id: string) {
+    fetchStats.full += 1;
     return dv<FlowRecord>(`workflows(${id})?$select=workflowid,name,statecode,statuscode,modifiedon,clientdata`);
+}
+/**
+ * Metadata-only fetch (no clientdata) — the etag-first cache check.
+ * Costs a few hundred bytes instead of the whole flow definition.
+ */
+export async function getFlowMeta(id: string) {
+    fetchStats.meta += 1;
+    return dv<FlowMeta>(`workflows(${id})?$select=workflowid,name,statecode,statuscode,modifiedon`);
 }
 export async function updateClientData(id: string, clientdata: string, etag: string) {
     return dv(`workflows(${id})`, { method: "PATCH", headers: { "If-Match": etag }, body: JSON.stringify({ clientdata }) });

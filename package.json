@@ -68,6 +68,7 @@
     "regression:switch": "tsx src/compiler/switch-regression.ts",
     "regression:switch-roundtrip": "tsx src/compiler/switch-roundtrip-regression.ts",
     "regression:hold-safety": "tsx src/compiler/hold-safety-regression.ts",
+    "regression:workspace-cache": "tsx src/workspace/cache-regression.ts",
     "regression:until": "tsx src/compiler/until-regression.ts",
     "donor:export": "tsx src/donors/export-cli.ts",
     "regression:matrix": "tsx src/compiler/matrix/cli.ts",

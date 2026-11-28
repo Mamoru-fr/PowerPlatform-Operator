@@ -13,6 +13,7 @@ $tests = @(
     "artifact-security-regression.ps1",
     "manual-trigger-regression.ps1",
     "regression-runner.ps1",
+    "workspace-cache-regression.ps1",
     "dataverse-regression.ps1",
     "condition-regression.ps1",
     "condition-main-regression.ps1",
