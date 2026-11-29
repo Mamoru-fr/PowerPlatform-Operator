@@ -103,6 +103,9 @@ export function importNativeConfig(type: string, source: PowerAutomateAction | u
         }
         case "Recurrence":
             return { recurrence: source?.recurrence };
+        case "Expression":
+            // Decision D8: legacy type, recognized but never compiled.
+            return { legacy: true, inputs: source?.inputs };
         case "Response": {
             const inputs = source?.inputs as Record<string, unknown> | undefined;
             return {

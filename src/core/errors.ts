@@ -185,6 +185,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "L''interval' du trigger Recurrence doit être un entier entre 1 et 512.",
         suggestion: "Corriger `config.recurrence.interval` : un entier ≥ 1, par exemple 1 (tous les X 'frequency').",
     },
+    LEGACY_EXPRESSION_NOT_COMPILABLE: {
+        message: "Cette action utilise le type legacy « Expression », reconnu mais non compilable (décision D8).",
+        suggestion: "Retirer l'action du flow ou la remplacer par une action moderne (Compose, Condition…) — l'action legacy reste visible dans l'IR pour l'audit.",
+    },
 };
 
 export interface ExplainedIssue {
