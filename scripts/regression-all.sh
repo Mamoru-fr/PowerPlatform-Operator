@@ -20,6 +20,7 @@ SUITES=(
     "patcher-regression.sh"
     "fields-regression.sh"
     "odyssee-real-regression.sh"
+    "expression-legacy-regression.sh"
     "regression-runner.sh"
     "workspace-cache-regression.sh"
     "dataverse-regression.sh"

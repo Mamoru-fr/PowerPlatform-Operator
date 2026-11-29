@@ -85,15 +85,14 @@ async function main(): Promise<void> {
     assert(totals.errors.length === 0, `every flow must import without error, got ${totals.errors.length}: ${totals.errors.join(" | ")}`);
     assert(totals.byType["Response"] === undefined, `no opaque Response may remain (A3), found ${totals.byType["Response"] ?? 0}`);
     assert(totals.byType["Workflow"] === undefined, `no opaque Workflow may remain (A4), found ${totals.byType["Workflow"] ?? 0}`);
-    // strict remaining-opacity baseline, updated live at A7 (v2.4.9):
-    // Recurrence is now native (A7) — only the legacy Expression (A6) remains.
-    // Any new opaque type = regression.
-    assert(totals.opaque === 1, `exactly 1 opaque node remains (1 Expression, legacy A6), found ${totals.opaque}`);
-    assert(totals.byType["Recurrence"] === undefined, `no opaque Recurrence may remain (A7), found ${totals.byType["Recurrence"] ?? 0}`);
-    assert(totals.byType["Expression"] === 1, `exactly 1 opaque Expression (A6 target), found ${totals.byType["Expression"] ?? 0}`);
-    assert(Object.keys(totals.byType).length === 1, `no OTHER opaque type may appear, found: ${Object.keys(totals.byType).join(", ")}`);
+    // strict remaining-opacity baseline, updated live at A6 (D8, 2026-11-29):
+    // EVERY real action type of the pilot solution is now recognized — the
+    // legacy Expression is surfaced as a readable legacy node, never opaque.
+    // 100 % coverage of the real solution. Any opaque node = regression.
+    assert(totals.opaque === 0, `no opaque node may remain (100 % coverage, D8), found ${totals.opaque}`);
+    assert(Object.keys(totals.byType).length === 0, `no opaque type may appear, found: ${Object.keys(totals.byType).join(", ")}`);
 
-    console.log("PASS: Odyssée real — 46/46 flows import live, 0 Response/Workflow/Recurrence opaque, 1 opaque restant = Expression ×1 (A6)");
+    console.log("PASS: Odyssée real — 46/46 flows import live, 0 opaque : 100 % des types réels couverts (D8)");
 }
 
 main().catch((error) => {

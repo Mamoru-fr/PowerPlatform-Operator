@@ -106,6 +106,10 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
             issues.push({ level: "error", code: "CRITICAL_BRICK_DISABLED", nodeId: n.id, message: "dataverse.deleteRow compilation is disabled in V2.3." });
             continue;
         }
+        if (n.brick === "core.expressionLegacy") {
+            issues.push({ level: "error", code: "LEGACY_EXPRESSION_NOT_COMPILABLE", nodeId: n.id, message: `Brick '${n.id}' uses the legacy Expression type (decision D8): not compilable. Remove or replace the action.` });
+            continue;
+        }
         if (!V23_BRICKS.has(n.brick)) {
             issues.push({ level: "error", code: "UNSUPPORTED_BRICK", nodeId: n.id, message: `Brick '${n.brick}' is not compilable in V2.3.` });
             continue;

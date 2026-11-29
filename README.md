@@ -268,7 +268,7 @@ npm run check                       # TypeScript strict (tsc --noEmit)
 | Compilation TypeScript (`tsc --noEmit`) | ✅ PASS |
 | **Matrice compilateur** (validate · build · shape · dependencies · roundtrip · negative) | ✅ **21 / 21 PASS** |
 | Round-trip sémantique IR ↔ Power Automate | ✅ PASS (equivalence vérifiée) |
-| Import IR de **46 flows réels** d'une solution pilote interne | ✅ **46 / 46, zéro erreur** — et **0 opaque `Response` / `Workflow` / `Recurrence`** (A3/A4/A7 prouvés sur du réel) ; 1 opaque restant = `Expression` ×1 (A6, décision en attente) |
+| Import IR de **46 flows réels** d'une solution pilote interne | ✅ **46 / 46, zéro erreur — 0 opaque : 100 % des 802 nœuds réels reconnus** (A3/A4/A7 + D8 prouvés en live ; le legacy `Expression` est surfacé en nœud lisible, jamais opaque) |
 | Flow de référence | ✅ baseline exacte : 62 nœuds, 144 arêtes, 0 opaque |
 | Mutation live contrôlée (probe `integration.add`) | ✅ écriture Microsoft + read-back + **restore exact vérifié** (hash avant/après identiques) |
 | Garde HOLD (gèle d'un flow live, restore vérifié) | ✅ PASS |

@@ -58,6 +58,14 @@ export const bricks: BrickManifest[] = [
         ],
         support: "recognized",
     },
+    {
+        id: "core.expressionLegacy",
+        label: "Legacy Expression",
+        category: "Legacy",
+        risk: "MEDIUM",
+        powerAutomateTypes: ["Expression"],
+        support: "recognized",
+    },
 ];
 export function findBrick(powerAutomateType: string) {
     return bricks.find((brick) => brick.powerAutomateTypes.includes(powerAutomateType));
