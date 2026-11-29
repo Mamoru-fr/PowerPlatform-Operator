@@ -71,7 +71,7 @@ jobs:
       # powershell do not exist on the runner).
       - name: Suites via wrappers .sh (ex-.ps1)
         run: |
-          for suite in condition condition-main containers dataverse \
+          for suite in condition condition-main container-registry dataverse \
             foreach foreach-context modern-designer scope; do
             echo "=== scripts/$suite-regression.sh ==="
             ./scripts/$suite-regression.sh
