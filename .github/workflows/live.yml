@@ -1,0 +1,43 @@
+name: Live regression
+
+# Live suites against the real Dataverse environment. Sequential on purpose:
+# write suites (code-first push/undo) must never overlap.
+# Trigger: manual (workflow_dispatch). Requires repository secrets:
+#   OPERATOR_REFRESH_TOKEN, OPERATOR_CI_CLIENT_ID, AZURE_TENANT_ID
+# (acquired via scripts/ci-auth-acquire.sh — decision D7, no disk persistence).
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_code_first:
+        description: "Also run code-first live loop (pull/push/undo — writes on the test flow)"
+        type: boolean
+        default: false
+        required: false
+
+jobs:
+  live:
+    name: Live suites (sequential)
+    runs-on: macos-latest
+    env:
+      OPERATOR_REFRESH_TOKEN: ${{ secrets.OPERATOR_REFRESH_TOKEN }}
+      OPERATOR_CI_CLIENT_ID: ${{ secrets.OPERATOR_CI_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: whoami (credential proof)
+        run: npm run whoami
+      - name: Dataverse live regression
+        run: npm run regression:dataverse
+      - name: Workspace cache (etag-first) regression
+        run: npm run regression:workspace-cache
+      - name: Odyssée real flows regression
+        run: npm run regression:odyssee-real
+      - name: Code-first live loop (optional writes)
+        if: ${{ inputs.include_code_first }}
+        run: npm run regression:code-first

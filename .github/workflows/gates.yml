@@ -1,0 +1,70 @@
+name: Gates
+
+# Offline gates: every push and PR runs the full non-live regression net in
+# parallel jobs. No secrets are needed — live suites live in live.yml.
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+jobs:
+  core:
+    name: Core (tsc, maintainability, matrix, catalog, sweep)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run maintainability:check
+      - run: npm run regression:matrix
+      - run: npm run error-catalog-regression || npm run regression:error-catalog
+      - run: npm run regression:fixtures-sweep
+
+  compiler:
+    name: Compiler (build + roundtrip)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run compile:build --if-present
+      - run: npm run compile:roundtrip --if-present
+
+  flows:
+    name: Flow bricks (offline suites)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: |
+          for suite in manual-trigger condition condition-main foreach foreach-main foreach-context \
+            scope switch switch-roundtrip until containers modern-designer expression-legacy \
+            flow-category fields patcher resource-resolution hold-safety artifact-security; do
+            echo "=== regression:$suite ==="
+            npm run "regression:$suite"
+          done
+
+  identity:
+    name: Identity & CI credential contract
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run regression:identity
+      - run: npm run regression:ci-credential
