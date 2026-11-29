@@ -132,6 +132,13 @@ const compilers: BrickCompiler[] = [
             schema: value(node, "schema"),
         },
     })),
+    createCompiler("powerautomate.childFlow", (node) => ({
+        type: "Workflow",
+        inputs: {
+            host: { workflowReferenceName: value(node, "workflowId") },
+            body: value(node, "inputs") ?? {},
+        },
+    })),
     createCompiler("control.terminate", (node) => ({
         type: "Terminate",
         inputs: value(node, "inputs"),

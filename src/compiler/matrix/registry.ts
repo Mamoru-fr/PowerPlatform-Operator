@@ -80,6 +80,14 @@ export const compilerMatrix: MatrixCase[] = [
         microsoft: "ELIGIBLE",
     },
     {
+        id: "powerautomate.childFlow",
+        family: "powerautomate",
+        fixture: "examples/compiler-childflow.json",
+        expectedBricks: ["powerautomate.childFlow"],
+        negatives: [{ fixture: "examples/compiler-childflow-invalid.json", expectedCodes: ["CHILDFLOW_WORKFLOW_ID_INVALID"] }],
+        microsoft: "ELIGIBLE",
+    },
+    {
         id: "outlook.Manager_V2",
         family: "outlook",
         fixture: "examples/compiler-outlook-Manager_V2.json",
