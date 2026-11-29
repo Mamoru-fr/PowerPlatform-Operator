@@ -55,7 +55,7 @@ export async function resolveEnvironmentConnectionReference(input: {
 }): Promise<EnvironmentConnectionReference> {
     const refs = await listEnvironmentConnectionReferences(input.solutionId);
     const expectedConnector = normalizeConnectorId(input.connectorId);
-    let matches = refs.filter((item) => normalizeConnectorId(item.connectorId) === expectedConnector);
+    const matches = refs.filter((item) => normalizeConnectorId(item.connectorId) === expectedConnector);
     const selected = await resolveResourceCandidate({
         resourceName: "connection_reference",
         candidates: matches,

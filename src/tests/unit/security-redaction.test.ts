@@ -43,9 +43,9 @@ describe("security/redaction — objets (console vs artifact)", () => {
                 password: "hunter2",
                 hostname: "example.com",
             },
-        }) as Record<string, any>;
-        expect(out.inputs.password).not.toBe("hunter2");
-        expect(out.inputs.hostname).toBe("example.com");
+        }) as Record<string, unknown>;
+        expect((out.inputs as Record<string, unknown>).password).not.toBe("hunter2");
+        expect((out.inputs as Record<string, unknown>).hostname).toBe("example.com");
         expect(out.name).toBe("flow");
     });
 

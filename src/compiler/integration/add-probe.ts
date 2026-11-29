@@ -7,7 +7,6 @@ import { getOptionalEnvironmentValue, getRequiredEnvironmentValue, requireEnviro
 import { OperatorError } from "../../core/errors.js";
 import { sha256 } from "../../core/hash.js";
 import { parseFlowId } from "../../core/identifiers.js";
-import { writeJsonFile } from "../../core/json.js";
 import { writeDiagnosticArtifact } from "../../security/artifact-policy.js";
 import { getFlow, updateClientData } from "../../flows/repository.js";
 import type { OperatorIR } from "../../ir/model.js";
@@ -197,6 +196,7 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
     let changedHash = "";
     let restoredHash = "";
     let wrote = false;
+    let probeFailure: unknown = null;
     try {
         await updateClientData(flowId, JSON.stringify(changed), original.etag);
         wrote = true;
@@ -267,17 +267,25 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
         await writeDiagnosticArtifact(resolve(directory, "report.json"), report);
         return report;
     }
-    finally {
-        if (wrote) {
-            const current = await getFlow(flowId);
-            if (!current.etag) {
-                throw new OperatorError("CRITICAL_INTEGRATION_RESTORE_FAILURE", "Failure occurred after write and current ETag is unavailable.", { directory });
-            }
-            await updateClientData(flowId, original.body.clientdata, current.etag);
-            const restored = await getFlow(flowId);
-            if (sha256(restored.body.clientdata) !== beforeHash) {
-                throw new OperatorError("CRITICAL_INTEGRATION_RESTORE_FAILURE", "Failure occurred and emergency restore hash verification failed.", { directory });
-            }
+    catch (probeError) {
+        probeFailure = probeError;
+    }
+
+    // Emergency restore — formerly a finally (oxlint no-unsafe-finally):
+    // runs only when the write was applied and the normal restore was not
+    // reached. A failed emergency restore throws CRITICAL, masking the
+    // original error on purpose; otherwise the original error propagates.
+    if (wrote) {
+        const current = await getFlow(flowId);
+        if (!current.etag) {
+            throw new OperatorError("CRITICAL_INTEGRATION_RESTORE_FAILURE", "Failure occurred after write and current ETag is unavailable.", { directory });
+        }
+        await updateClientData(flowId, original.body.clientdata, current.etag);
+        const restored = await getFlow(flowId);
+        if (sha256(restored.body.clientdata) !== beforeHash) {
+            throw new OperatorError("CRITICAL_INTEGRATION_RESTORE_FAILURE", "Failure occurred and emergency restore hash verification failed.", { directory });
         }
     }
+
+    throw probeFailure;
 }

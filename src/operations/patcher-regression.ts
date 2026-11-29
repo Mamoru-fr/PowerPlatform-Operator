@@ -24,7 +24,7 @@ function expectThrow(fn: () => unknown, messagePart: string, label: string): voi
     catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (!message.includes(messagePart)) {
-            throw new Error(`${label}: expected error containing '${messagePart}', got '${message}'.`);
+            throw new Error(`${label}: expected error containing '${messagePart}', got '${message}'.`, { cause: error });
         }
         return;
     }

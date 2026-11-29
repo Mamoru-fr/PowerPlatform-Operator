@@ -1,6 +1,5 @@
 import { importFlowToIR } from "../ir/importer.js";
 import { validateCompilableIR } from "../compiler/validate.js";
-import type { PowerAutomateClientData } from "../power-automate/model.js";
 
 /**
  * A6 — decision D8 (Alexis, 2026-11-29): the legacy `Expression` action type

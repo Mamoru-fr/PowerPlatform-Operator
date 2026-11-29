@@ -42,6 +42,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run fixtures:generate
       - run: pnpm run check
+      - run: pnpm run lint
       - run: pnpm run maintainability:check
       - run: pnpm run regression:matrix
       - run: pnpm run regression:error-catalog

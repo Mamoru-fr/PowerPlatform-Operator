@@ -67,7 +67,7 @@ if (!business.found) {
     throw new Error("FAIL: resource must be found");
 }
 expect(business.riskSurface === "HIGH", "one BUSINESS write remains -> HIGH");
-const bizFlows = Object.values(business.incoming ?? {}).flatMap((g: any) => g.flows);
+const bizFlows = Object.values(business.incoming ?? {}).flatMap((group) => (group as { flows: string[] }).flows);
 expect(bizFlows.includes("Biz flow"), "BUSINESS flow still listed");
 expect(!bizFlows.includes("Test flow"), "TEST flow excluded from business impact by default");
 // the synthetic edge (from = to = the table) appears in both incoming and
@@ -76,7 +76,7 @@ expect(!bizFlows.includes("Test flow"), "TEST flow excluded from business impact
 
 // --- opt-in: include TEST flows -------------------------------------------
 const withTests = inspectImpact(index, "agl_demande", undefined, { includeTestFlows: true });
-const withTestFlows = Object.values(withTests.incoming ?? {}).flatMap((g: any) => g.flows);
+const withTestFlows = Object.values(withTests.incoming ?? {}).flatMap((group) => (group as { flows: string[] }).flows);
 expect(withTestFlows.includes("Test flow"), "opt-in includes the TEST flow");
 
 console.log("PASS: flow categories — TEST flow excluded from business impact by default, transparent opt-in");

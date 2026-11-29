@@ -27,7 +27,7 @@ export async function listResource(kind: keyof typeof fields) {
 export async function inspectSolution(id: string) {
     return (await dv(`solutions(${guid(id)})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`)).body;
 }
-const normalize = (resourceType: string, row: any) => ({ resourceType, id: row.workflowid ?? row.solutionid ?? row.webresourceid, name: row.name ?? row.friendlyname ?? row.displayname ?? row.uniquename, modifiedOn: row.modifiedon ?? null, logicalName: row.uniquename ?? null, raw: row });
+const normalize = (resourceType: string, row: Record<string, unknown>) => ({ resourceType, id: row.workflowid ?? row.solutionid ?? row.webresourceid, name: row.name ?? row.friendlyname ?? row.displayname ?? row.uniquename, modifiedOn: row.modifiedon ?? null, logicalName: row.uniquename ?? null, raw: row });
 export async function searchAll(term: string) {
     const saved = { ...process.env };
     const out: Record<string, unknown[]> = {};
@@ -40,7 +40,7 @@ export async function searchAll(term: string) {
         delete process.env.WHERE_FRIENDLYNAME_CONTAINS;
         process.env.WHERE_NAME_CONTAINS = term;
         out.webresources = await listResource("webresource");
-        return Object.fromEntries(Object.entries(out).map(([k, rows]) => [k, rows.map(row => normalize(k, row))]));
+        return Object.fromEntries(Object.entries(out).map(([k, rows]) => [k, rows.map(row => normalize(k, row as Record<string, unknown>))]));
     }
     finally {
         for (const k of Object.keys(process.env))

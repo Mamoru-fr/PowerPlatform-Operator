@@ -5,7 +5,7 @@ import { getErrorMessage, OperatorError, } from "../core/errors.js";
 import { getRequiredEnvironmentValue, requireEnvironmentConfirmation, } from "../core/environment.js";
 import { sha256 } from "../core/hash.js";
 import { parseFlowId } from "../core/identifiers.js";
-import { readJsonFile, writeJsonFile, } from "../core/json.js";
+import { readJsonFile } from "../core/json.js";
 import { writeDiagnosticArtifact } from "../security/artifact-policy.js";
 import { config } from "../config.js";
 import { getFlow, updateClientData, } from "../flows/repository.js";
@@ -99,19 +99,23 @@ export async function runCompilerProbe(): Promise<ProbeReport> {
     catch (error) {
         failure = error;
     }
-    finally {
-        if (writeApplied) {
-            try {
-                rollbackVerified = await verifyRollback(context.flowId, original.body.clientdata, originalHash);
-                if (!rollbackVerified) {
-                    throw new OperatorError("ROLLBACK_HASH_MISMATCH", "Original clientdata hash was not restored.");
-                }
-            }
-            catch (rollbackError) {
-                const recoveryPath = resolve(directory, "original-clientdata.json");
-                throw new OperatorError("CRITICAL_ROLLBACK_FAILURE", getErrorMessage(rollbackError), { recoveryPath });
-            }
+    // mandatory rollback — always runs, success or failure. Kept out of a
+    // finally block: a throw here must surface as the failure, never mask
+    // the original one (oxlint no-unsafe-finally).
+    if (writeApplied) {
+      try {
+        rollbackVerified = await verifyRollback(context.flowId, original.body.clientdata, originalHash);
+        if (!rollbackVerified) {
+          throw new OperatorError("ROLLBACK_HASH_MISMATCH", "Original clientdata hash was not restored.");
         }
+      } catch (rollbackError) {
+        rollbackVerified = false;
+        failure = new OperatorError(
+          "CRITICAL_ROLLBACK_FAILURE",
+          getErrorMessage(rollbackError),
+          { recoveryPath: resolve(directory, "original-clientdata.json") },
+        );
+      }
     }
     const report: ProbeReport = {
         operationId,
