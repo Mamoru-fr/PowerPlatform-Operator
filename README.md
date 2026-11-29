@@ -303,17 +303,36 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 
 ## 11. Feuille de route
 
-| Phase | Contenu | Statut |
-|---|---|---|
-| **0 — Socle** | Service d'identité à deux modes (auth à chaque exécution, injection UI) ; catalogue d'erreurs lisibles | ▶ en cours |
-| **1 — Power Automate 100 %** | Briques `Response`, child flow, `Recurrence`, `BusinessEvent` ; régression « solution pilote réel » | à venir — priorité |
-| **2 — Modules** | Découpage monolithe modulaire : `core/` · `adapters/` · `services/` · `apps/` | à venir |
-| **3 — Code-first** | Authoring YAML, `flow pull / push / verify`, packaging versionné, IA-ready | à venir |
-| **4 — Interface web** | Next.js + React Flow + Monaco : mode visuel low-code, mode code, IA, autosave, Global Search | à venir |
-| **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | à venir |
-| **Horizon — MCP** | Le noyau exposé en serveur MCP : les agents IA opèrent la plateforme **à travers** les gates Operator | exploratoire |
+| Phase | Contenu | Version cible | Statut |
+|---|---|---|---|
+| **0 — Socle** | Identité deux modes (D7), catalogue d'erreurs (D6), filet anti-régression (D5), CI GitHub, ESLint | `2.4.2.x` | ▶ en cours — A1 ✅ A2 ✅ A3 ✅ A4 ✅ (PR #7) |
+| **1 — Power Automate 100 %** | Triggers `Recurrence` + `BusinessEvent` (matrice 22/22 = 100 % Odyssée), régression « Odyssée réel » live, boucle `flow pull/push/verify` | `2.5.0` | à venir — **priorité** |
+| **2 — Modules** | Découpage monolithe modulaire : `core/` · `adapters/` · `services/` · `apps/` (D1) | `2.6.x` | à venir |
+| **3 — Code-first** | Authoring YAML (D3), packaging versionné, génération IA derrière les gates | `3.0.0` | à venir — jalon « utilisable au quotidien » |
+| **4 — Interface web** | Next.js + React Flow + Monaco : low-code visuel + code, broker d'auth UI (D7), erreurs lisibles | `4.0.0` | à venir |
+| **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | `4.1.0` | à venir |
+| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `5.0.0` | exploratoire |
 
-Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; la phase 3 est le premier jalon « utilisable au quotidien ».
+### Étapes détaillées (une branche `feature/<étape>` par étape, une PR par étape, `Closes #N`)
+
+| Étape | Contenu | Statut | PR |
+|---|---|---|---|
+| A1 | Service d'identité deux modes (D7) | ✅ fait | #1 |
+| A2 | Catalogue d'erreurs (D6) + durcissement validateur + sweep | ✅ fait | #4 |
+| A3 | Brique `core.response` (122 usages Odyssée) | ✅ fait | #6 |
+| A4 | Cœur utilitaire `core/fields.ts` + brique `powerautomate.childFlow` (32 usages) | ✅ fait | #7 |
+| A5 | Régression « Odyssée réel » live : 46 flows, 0 `Response`/`Workflow` opaques | à faire | — |
+| A6 | Décisions politique : `DeleteRecord` bloqué, `aibuilderpredict`, `Expression` | à faire (décision Alexis) | — |
+| OPS1 | CI GitHub (verdict lu à chaque session, AGENTS §5) | à faire | — |
+| OPS2 | ESLint en gate pre-commit | à faire | — |
+| A7 | Trigger `core.recurrenceTrigger` (3 flows Odyssée) → matrice 21/21 | à faire | — |
+| A8 | Trigger `dataverse.businessEventTrigger` → matrice 22/22 = 100 % Odyssée | à faire | — |
+| A9 | Boucle code-first CLI : `flow pull / push / verify` | à faire | — |
+| A10 | Workspace : `category=TEST` sur le flow de test | à faire | — |
+
+**Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase, une sous-issue par étape (hiérarchie parent/enfant), labels `epic` / `phase-N` / `version:X` / `area:*` / `status:*`. Manifeste prêt à être créé : `.vibe/plans/roadmap-issues.json` (local). La création nécessite la permission **Issues: Read & write** sur l'App GitHub utilisée par Vibe (Settings → Installations) ; le **Project** (board/roadmap) se crée ensuite en 2 clics dans l'UI GitHub en liant ces issues.
+
+Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
 
 ---
 
@@ -323,8 +342,9 @@ Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœ
 |---|---|
 | `2.4.1.8.2` | Baseline validée : matrice 18/18, round-trip sémantique, probe live avec restore exact, workspace/impact, snapshots, HOLD, politique d'artefacts. |
 | `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
+| `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
 
-Le versionnement suit `majeure.mineur.corrective` avec baselines de régression obligatoires par version.
+**Schéma de version** : `majeure.mineure.phase.build.tranche` — chaque tranche (A-x) mergée = +1 tranche ; chaque build fermé = +1 build + tag ; chaque phase clôturée = +1 phase + release (merge par le maître seul) ; majeure/mineure réservées aux refontes (ex. UI web → `3.x`/`4.x`). Baselines de régression obligatoires par version (D5).
 
 ### Journal de bord
 
