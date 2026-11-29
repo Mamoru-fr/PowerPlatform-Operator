@@ -1,6 +1,7 @@
 import type { PowerAutomateAction } from "../../power-automate/model.js";
 import { listEnvironmentVariables, type EnvironmentVariableInfo } from "../../environment-variables/repository.js";
 import { resolveResourceCandidate } from "../../resolution/auto.js";
+import { isGuid } from "../../core/identifiers.js";
 
 export interface ExternalDependency {
     kind: "ACTION" | "VARIABLE" | "LOOP";
@@ -135,7 +136,7 @@ function sharePointSiteCandidate(item: EnvironmentVariableInfo): boolean {
 function sharePointTableCandidate(item: EnvironmentVariableInfo): boolean {
     const signature = `${item.schemaName} ${item.displayName}`.toLowerCase();
     return Boolean(item.effectiveValue) &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.effectiveValue) &&
+        isGuid(item.effectiveValue) &&
         signature.includes("sharepoint") &&
         (signature.includes("folder") || signature.includes("library") || signature.includes("list"));
 }

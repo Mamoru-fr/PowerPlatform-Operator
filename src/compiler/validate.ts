@@ -6,7 +6,8 @@ import { createContainerCompilerContext } from "./containers/context.js";
 import { getContainerCompiler } from "./containers/registry.js";
 import { loadCompilerOptions } from "./options.js";
 import { NATIVE_OPENAPI_BRICKS, validateNativeOpenApiNode } from "../bricks/microsoft/compiler.js";
-export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
+import { isGuid, isIntegerInRange, isNonEmptyString } from "../core/fields.js";
+export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "powerautomate.childFlow", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
 const TRIGGER_BRICKS = new Set(["core.manualTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
 const CONTAINER_BRICKS = new Set(["control.condition", "control.scope", "control.foreach", "control.switch", "control.until"]);
 /**
@@ -112,8 +113,17 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
             if (statusCode === undefined || statusCode === null || statusCode === "") {
                 issues.push({ level: "error", code: "RESPONSE_STATUS_CODE_MISSING", nodeId: n.id, message: `Response brick '${n.id}' is missing 'statusCode' in config.` });
             }
-            else if (typeof statusCode !== "number" || !Number.isInteger(statusCode) || statusCode < 100 || statusCode > 599) {
+            else if (!isIntegerInRange(statusCode, 100, 599)) {
                 issues.push({ level: "error", code: "RESPONSE_STATUS_CODE_INVALID", nodeId: n.id, message: `Response brick '${n.id}' has invalid statusCode '${String(statusCode)}': expected an integer between 100 and 599.` });
+            }
+        }
+        if (n.brick === "powerautomate.childFlow") {
+            const workflowId = n.config.workflowId;
+            if (!isNonEmptyString(workflowId)) {
+                issues.push({ level: "error", code: "CHILDFLOW_WORKFLOW_ID_MISSING", nodeId: n.id, message: `Child flow brick '${n.id}' is missing 'workflowId' in config.` });
+            }
+            else if (!isGuid(workflowId)) {
+                issues.push({ level: "error", code: "CHILDFLOW_WORKFLOW_ID_INVALID", nodeId: n.id, message: `Child flow brick '${n.id}' has invalid workflowId '${workflowId}': expected the child flow GUID.` });
             }
         }
         if (NATIVE_OPENAPI_BRICKS.has(n.brick)) {
