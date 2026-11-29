@@ -8,6 +8,7 @@ import { saveExecution } from "../output.js";
 import { exploreSolution } from "../solution-explorer.js";
 import { saveFlowContext, saveSolutionContext, } from "../context.js";
 import { applyOperation, plan, rollbackOperation, } from "../operations/service.js";
+import { pullFlow, pushFlow, undoPush, verifyFlow, } from "../flows/code-first.js";
 import { importFlowToIR } from "../ir/importer.js";
 import { validateIR } from "../ir/validator.js";
 import { bricks } from "../bricks/sdk.js";
@@ -260,6 +261,26 @@ async function handleFlowCommand(): Promise<boolean> {
         const operationId = required("OPERATION_ID");
         const operation = await rollbackOperation(operationId);
         console.log(JSON.stringify(operation, null, 2));
+        return true;
+    }
+    if (command === "pull") {
+        const result = await pullFlow(required("FLOW_ID"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "push") {
+        const result = await pushFlow(required("FLOW_ID"), required("IR_FILE"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "push:undo") {
+        const result = await undoPush(required("FLOW_ID"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "verify") {
+        const result = await verifyFlow(required("FLOW_ID"), required("IR_FILE"));
+        console.log(JSON.stringify(result, null, 2));
         return true;
     }
     return false;
