@@ -1,4 +1,5 @@
 import { InteractiveBrowserCredential, type TokenCredential } from "@azure/identity";
+import { resolveCiCredential } from "./ci-credential.js";
 
 /**
  * Identity service — decision D7 (PROJET.md).
@@ -24,6 +25,11 @@ export interface IdentityOptions {
 export function resolveCredential(options: IdentityOptions = {}): TokenCredential {
     if (options.credential) {
         return options.credential;
+    }
+    // CI delegated mode (D7): GitHub secrets -> fresh token per execution.
+    const ciCredential = resolveCiCredential();
+    if (ciCredential) {
+        return ciCredential;
     }
     return new InteractiveBrowserCredential({
         redirectUri: BROWSER_REDIRECT_URI,
