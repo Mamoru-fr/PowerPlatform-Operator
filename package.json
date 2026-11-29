@@ -65,6 +65,7 @@
     "snapshot:diff:raw": "tsx src/snapshots/cli.ts diff-raw",
     "snapshot:derive": "tsx src/snapshots/cli.ts derive",
     "regression:manual-trigger": "tsx src/compiler/manual-trigger-regression.ts",
+    "regression:patcher": "tsx src/operations/patcher-regression.ts",
     "regression:switch": "tsx src/compiler/switch-regression.ts",
     "regression:switch-roundtrip": "tsx src/compiler/switch-roundtrip-regression.ts",
     "regression:hold-safety": "tsx src/compiler/hold-safety-regression.ts",
