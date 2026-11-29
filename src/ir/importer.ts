@@ -38,7 +38,7 @@ function resolveLoopReferences(nodes: IRNode[]): void {
 export function importFlowToIR(id: string, name: string, clientdata: string): OperatorIR {
     const graph = buildFlowGraph(clientdata);
     const indexed = indexFlowSource(clientdata);
-    const refs = indexed.root.properties.connectionReferences as Record<string, any>;
+    const refs = indexed.root.properties.connectionReferences as Record<string, unknown>;
     const nodes: IRNode[] = graph.nodes.map(node => {
         const source = indexed.map.get(node.path)?.value;
         const connector = source ? recognizeConnector(source, refs) : null;
@@ -48,7 +48,10 @@ export function importFlowToIR(id: string, name: string, clientdata: string): Op
         if (!brick)
             return { id: node.id, brick: "powerautomate.opaque", label: node.label, support: "opaque", risk: "HIGH", config: { powerAutomateType: node.type, parentId: node.parentId, container: node.container }, references: analyzeReferences(source), source: { path: node.path, raw: source } };
         const config = { ...importNativeConfig(node.type, source), powerAutomateType: node.type, parentId: node.parentId, container: node.container };
-        const effects = node.type === "Workflow" && typeof (config as any).workflowId === "string" ? [{ kind: "CALLS" as const, resourceType: "powerautomate.flow", resourceId: (config as any).workflowId }] : [];
+        const childWorkflowId = (config as Record<string, unknown>)["workflowId"];
+        const effects = node.type === "Workflow" && typeof childWorkflowId === "string"
+            ? [{ kind: "CALLS" as const, resourceType: "powerautomate.flow", resourceId: childWorkflowId }]
+            : [];
         return { id: node.id, brick: brick.id, label: node.label, support: brick.support, risk: brick.risk, config, effects, references: analyzeReferences(config), source: { path: node.path } };
     });
     resolveLoopReferences(nodes);

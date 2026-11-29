@@ -18,7 +18,7 @@ function createHeaders(init: RequestInit, accessToken: string): HeadersInit {
         ...(init.body
             ? { "Content-Type": "application/json" }
             : {}),
-        ...(init.headers ?? {}),
+        ...init.headers,
     };
 }
 async function parseResponseBody<T>(response: Response): Promise<T> {

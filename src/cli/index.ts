@@ -165,16 +165,18 @@ async function handleSearchCommand(): Promise<boolean> {
     const grouped = await searchAll(term);
     const rows = Object
         .values(grouped)
-        .flat() as any[];
+        .flat() as Record<string, unknown>[];
     const outputDirectory = await saveExecution("global-search", rows, {
         term,
         environment: config.baseUrl,
     });
-    console.log(`Found ${rows.length} result(s) across resources. ` +
-        `Complete output: ${outputDirectory}`);
+    console.log(`Found ${rows.length} result(s) across resources. ` + `Complete output: ${outputDirectory}`);
     console.table(rows
         .slice(0, getConsoleLimit())
-        .map(({ raw, ...result }: any) => result));
+        .map((row) => {
+            const { raw: _raw, ...result } = row;
+            return result;
+        }));
     return true;
 }
 async function handleSolutionCommand(): Promise<boolean> {
@@ -212,11 +214,14 @@ async function handleFlowCommand(): Promise<boolean> {
         const result = await getFlow(flowId);
         const root = parseFlow(result.body.clientdata);
         const triggers = Object.keys(root.properties.definition.triggers);
-        const actions = Object.entries(root.properties.definition.actions).map(([name, action]) => ({
-            name,
-            type: (action as any).type,
-            runAfter: (action as any).runAfter ?? {},
-        }));
+        const actions = Object.entries(root.properties.definition.actions).map(([name, unknownAction]) => {
+            const action = unknownAction as { type?: string; runAfter?: Record<string, unknown> };
+            return {
+                name,
+                type: action.type,
+                runAfter: action.runAfter ?? {},
+            };
+        });
         console.log(JSON.stringify({
             id: result.body.workflowid,
             name: result.body.name,

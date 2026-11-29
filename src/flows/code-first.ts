@@ -1,9 +1,9 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { sha256 } from "../core/hash.js";
-import { getRequiredEnvironmentValue, requireEnvironmentConfirmation } from "../core/environment.js";
+import { getRequiredEnvironmentValue } from "../core/environment.js";
 import { parseFlowId } from "../core/identifiers.js";
-import { readJsonFile, writeJsonFile } from "../core/json.js";
+import { readJsonFile } from "../core/json.js";
 import { config } from "../config.js";
 import { getFlow, updateClientData } from "./repository.js";
 import { importFlowToIR } from "../ir/importer.js";
@@ -164,17 +164,21 @@ export async function pushFlow(rawFlowId: string, irPath: string, options?: { co
     }
     catch (error) {
         failure = error;
-    }
-    finally {
-        if (writeApplied && (failure || liveComparison.equivalent === false)) {
-            // mandatory rollback — never leave a failed push behind
-            const current = await getFlow(flowId);
-            if (current.etag && sha256(current.body.clientdata) !== originalHash) {
-                await updateClientData(flowId, JSON.stringify(JSON.parse(original.body.clientdata)), current.etag);
-            }
-            const restored = await getFlow(flowId);
-            if (sha256(restored.body.clientdata) !== originalHash) {
-                failure = new Error(`CRITICAL: push failed AND rollback could not restore the original hash. Recovery file: ${directory}/original-clientdata.json`);
+        if (writeApplied) {
+            // mandatory rollback — never leave a failed push behind.
+            // In the catch (not finally): a throw here must not mask the
+            // original failure (oxlint no-unsafe-finally).
+            try {
+                const current = await getFlow(flowId);
+                if (current.etag && sha256(current.body.clientdata) !== originalHash) {
+                    await updateClientData(flowId, JSON.stringify(JSON.parse(original.body.clientdata)), current.etag);
+                }
+                const restored = await getFlow(flowId);
+                if (sha256(restored.body.clientdata) !== originalHash) {
+                    failure = new Error(`CRITICAL: push failed AND rollback could not restore the original hash. Recovery file: ${directory}/original-clientdata.json`);
+                }
+            } catch (rollbackError) {
+                failure = new Error(`CRITICAL: rollback failed: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
             }
         }
     }

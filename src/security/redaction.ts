@@ -7,7 +7,7 @@ function mask(value: string): string {
 function redactUrl(value: string): string {
     try {
         const url = new URL(value);
-        for (const key of [...url.searchParams.keys()]) {
+        for (const key of url.searchParams.keys()) {
             if (SECRET_QUERY_KEYS.has(key.toLowerCase())) {
                 url.searchParams.set(key, mask(url.searchParams.get(key) ?? ""));
             }

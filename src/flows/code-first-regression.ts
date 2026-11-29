@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     if (!compose || typeof compose.config.value !== "string") {
         throw new Error("FAIL: the test flow must contain a string Compose to edit");
     }
-    const originalValue = compose.config.value as string;
+    const _originalValue = compose.config.value as string;
     // unique value → the regression is idempotent even if a previous run left
     // its push applied (the undo below restores the pre-push state anyway)
     compose.config.value = `A9 regression value ${new Date().toISOString()}`;

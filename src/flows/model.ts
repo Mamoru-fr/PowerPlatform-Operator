@@ -7,12 +7,18 @@ export type FlowRecord = {
     clientdata: string;
     "@odata.etag"?: string;
 };
+export type FlowAction = {
+    type?: string;
+    inputs?: unknown;
+    runAfter?: Record<string, unknown>;
+    [key: string]: unknown;
+};
 export type FlowRoot = {
     properties: {
         connectionReferences: Record<string, unknown>;
         definition: {
             triggers: Record<string, unknown>;
-            actions: Record<string, any>;
+            actions: Record<string, FlowAction>;
             outputs?: Record<string, unknown>;
         };
     };

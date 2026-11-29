@@ -255,7 +255,9 @@ Aucune évolution du noyau ne passe sans :
 
 ```bash
 npm run check                       # TypeScript strict (tsc --noEmit)
-./scripts/matrix-regression.sh      # matrice compilateur : 18/18 exigés
+npm run lint                        # oxlint — les erreurs bloquent, les warnings sont une dette suivie
+npm run test                        # tests unitaires Vitest (fonction par fonction)
+./scripts/matrix-regression.sh      # matrice compilateur : 21/21 exigés
 ./scripts/regression-all.sh         # toutes les suites locales
 ```
 

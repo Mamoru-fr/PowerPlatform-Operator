@@ -160,5 +160,5 @@ console.log(
     `PASS: fixtures sweep — ${onDisk.size} fixtures: ` +
     `${EXPECTED_VALID.size} valid (build + round-trip), ` +
     `${EXPECTED_VALIDATE_ONLY.size} validate-only (known gap documented), ` +
-    `${rejected} rejected with cataloged codes (${[...emittedCodes].length} distinct)`
+    `${rejected} rejected with cataloged codes (${emittedCodes.size} distinct)`
 );

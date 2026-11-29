@@ -1,4 +1,4 @@
-import type { IRNode, OperatorIR } from "../ir/model.js";
+import type { OperatorIR } from "../ir/model.js";
 export function powerAutomateName(id: string): string {
     const raw = id.startsWith("actions/") ? (id.split("/").at(-1) ?? id) : id;
     let value = raw.replace(/[^A-Za-z0-9_]/g, "_");
