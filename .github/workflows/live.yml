@@ -8,13 +8,12 @@ name: Live regression
 # This repo uses pnpm (pnpm-lock.yaml, lockfile v9).
 
 on:
-  workflow_dispatch:
-    inputs:
-      include_code_first:
-        description: "Also run the code-first live loop (writes on the test flow)"
-        type: boolean
-        default: false
-        required: false
+    workflow_dispatch:
+        inputs:
+            confirm:
+                description: 'Also run the code-first live loop (writes on the test flow)'
+                required: true
+                default: 'no'
 
 jobs:
   live:
