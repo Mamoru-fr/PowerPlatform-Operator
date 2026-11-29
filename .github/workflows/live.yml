@@ -23,6 +23,9 @@ jobs:
       OPERATOR_REFRESH_TOKEN: ${{ secrets.OPERATOR_REFRESH_TOKEN }}
       OPERATOR_CI_CLIENT_ID: ${{ secrets.OPERATOR_CI_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      # Pilot solution GUID — an identifier (not a credential), same value
+      # hardcoded in the odyssee-real suite. Required by buildSolutionIndex.
+      SOLUTION_ID: c648c73b-fa1d-f111-8341-6045bdde7f5d
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
