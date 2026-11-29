@@ -5,10 +5,33 @@ import { parseSolutionId } from "../core/identifiers.js";
 import { readJsonFile, writeJsonFile, } from "../core/json.js";
 import { config } from "../config.js";
 import { allPages } from "../dataverse/paging.js";
-import { getFlow } from "../flows/repository.js";
+import { getFlow, getFlowMeta } from "../flows/repository.js";
 import { importFlowToIR } from "../ir/importer.js";
+import type { FlowRecord } from "../flows/model.js";
 import { loadTableCatalog } from "./canonical.js";
 import { buildWorkspaceGraph } from "./graph.js";
+import { flowCategory } from "./categories.js";
+
+/**
+ * Cache migration — category (A10) is a pure function of the flow id, so a
+ * fragment persisted before A10 is re-annotated deterministically instead of
+ * invalidating the etag cache.
+ */
+function migrateFragmentCategories(fragment: FlowFragment): FlowFragment {
+    if (fragment.category !== undefined) {
+        return fragment;
+    }
+    const category = flowCategory(fragment.flowId);
+    return {
+        ...fragment,
+        category,
+        nodes: fragment.nodes.map((node) =>
+            node.id === `flow:${fragment.flowId}` && node.category === undefined
+                ? { ...node, category }
+                : node,
+        ),
+    };
+}
 import type { FlowFragment, IndexedEdge, IndexedNode, WorkspaceIndex, } from "./model.js";
 interface SolutionWorkflowComponent {
     objectid: string;
@@ -80,18 +103,26 @@ function createIndexedEdges(graph: ReturnType<typeof buildWorkspaceGraph>, nodes
             }],
     }));
 }
-async function buildFlowFragment(flowId: string, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): Promise<FlowFragment> {
-    const live = await getFlow(flowId);
-    const ir = importFlowToIR(live.body.workflowid, live.body.name, live.body.clientdata);
+function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: string | null }, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): FlowFragment {
+    const record = live.body;
+    const ir = importFlowToIR(record.workflowid, record.name, record.clientdata);
     const graph = buildWorkspaceGraph(ir);
-    const nodes = canonicalizeNodes(graph.nodes, tableCatalog);
+    const category = flowCategory(flowId);
+    // the flow's own node carries the category (child-flow nodes inherit
+    // theirs from their own fragment via mergeNodes)
+    const nodes = canonicalizeNodes(graph.nodes, tableCatalog).map((node) =>
+        node.id === `flow:${flowId}` && node.category === undefined
+            ? { ...node, category }
+            : node,
+    );
     return {
         flowId,
-        flowName: live.body.name,
+        flowName: record.name,
         etag: live.etag ?? undefined,
-        modifiedOn: live.body.modifiedon,
+        modifiedOn: record.modifiedon,
+        category,
         nodes,
-        edges: createIndexedEdges(graph, nodes, live.body.workflowid, live.body.name),
+        edges: createIndexedEdges(graph, nodes, record.workflowid, record.name),
         risk: ir.risk,
     };
 }
@@ -106,16 +137,20 @@ async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, 
     };
     for (const flowId of flowIds) {
         try {
-            const live = await getFlow(flowId);
+            // Etag-first (decision Alexis): metadata-only fetch to compare the
+            // etag; the heavy clientdata download happens only when the flow is
+            // new or its state changed.
+            const meta = await getFlowMeta(flowId);
             const cached = previous?.flows[flowId];
             if (cached &&
-                live.etag &&
-                cached.etag === live.etag) {
-                state.flows[flowId] = cached;
+                meta.etag &&
+                cached.etag === meta.etag) {
+                state.flows[flowId] = migrateFragmentCategories(cached);
                 state.counters.cachedFlows++;
                 continue;
             }
-            state.flows[flowId] = await buildFlowFragment(flowId, tableCatalog);
+            const live = await getFlow(flowId);
+            state.flows[flowId] = buildFlowFragment(flowId, live, tableCatalog);
             state.counters.refreshedFlows++;
         }
         catch (error) {
@@ -164,6 +199,9 @@ function mergeNodes(flows: Record<string, FlowFragment>): IndexedNode[] {
                     aliases: [...node.aliases],
                 });
                 continue;
+            }
+            if (current.category === undefined && node.category !== undefined) {
+                current.category = node.category;
             }
             current.aliases = [...new Set([
                     ...current.aliases,

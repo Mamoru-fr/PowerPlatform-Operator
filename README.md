@@ -1,193 +1,398 @@
 # PowerPlatform Operator
 
-> **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface pour les développeurs comme pour les non-développeurs.
+> **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-**Version actuelle :** `2.4.1.8.2` — *noyau compilateur validé, fondation opérationnelle éprouvée, mutation live contrôlée démontrée.*
-**Statut :** socle dur en production de développement — le produit graphique multi-services se construit par-dessus.
+![Version](https://img.shields.io/badge/version-2.5.0-blue?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
+![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
+![Statut](https://img.shields.io/badge/statut-noyau%20valid%C3%A9-success?style=flat-square)
 
----
+**Power Automate au code-first, en sécurité.** Operator transforme la plateforme la plus cliquée du monde Microsoft en quelque chose qui se lit, s'écrit, se compile, se pousse et se vérifie — comme du vrai logiciel.
 
-## 1. La vision
-
-Le travail sur la Power Platform est aujourd'hui éparpillé entre le Maker Portal, l'Admin Center, Power Automate, les interfaces Dataverse, XrmToolBox et une myriade de scripts. **Operator ne clone aucun de ces outils** : il expose les capacités opérationnelles les plus précieuses à travers **un modèle unique, un contexte unique, une politique de sécurité unique et une interface automatisable**.
-
-Objectif : qu'un ingénieur Power Platform passe moins de temps à naviguer entre des interfaces déconnectées, et plus de temps à comprendre et modifier la plateforme — **en sécurité**.
-
-Les trois douleurs que Operator tue :
-
-1. **Écrire un flow à la main = des heures de clics.** → authoring code-first (YAML) et génération assistée par IA : on écrit, Operator compile, valide, pousse et relit.
-2. **Power Automate perd le travail** (bugs d'écriture, rechargements). → tout est local d'abord : autosave, validation locale, rien ne se perd jamais.
-3. **Les messages d'erreur sont illisibles.** → chaque erreur Operator est structurée : code, message lisible, action concernée, correction proposée.
-
----
-
-## 2. Architecture Jupiter
-
-Un **noyau massif** autour duquel orbitent des **lunes** (modules de service) — chaque lune dépend du noyau, jamais d'une autre lune.
-
-```text
-                    ┌─────────────────────────────────┐
-                    │        JUPITER — OperatorCore     │
-                    │  identité · contexte · IR ·       │
-                    │  compilateur · sécurité ·         │
-                    │  résolution · registre (contrat)  │
-                    │  workspace / index                │
-                    └─────────────────────────────────┘
-                       ↑ chaque lune dépend du noyau, jamais des autres
-       ┌───────────┬──┴────────┬───────────┬───────────┐
-   Power       Dataverse    Power       Power      Power Platform
-   Automate    (tables,     Apps        Pages      Admin (envs,
-   (priorité    données)    (canvas,    (portails)  DLP, capacité)
-    absolue)                 model-driven)
-       │           │
-       │           └── FetchXML Builder (service externe branché ici)
-       └── Azure DevOps (service proche du noyau : ALM, pipelines)
-```
-
-**Règles d'orbite** : une lune ne parle qu'au noyau et à l'API Microsoft de son domaine ; le noyau ne connaît pas les lunes ; l'interface consomme le registre de commandes du noyau. L'implémentation actuelle est un **monolithe modulaire** (un seul déployable, frontières strictes) — un module peut être détaché en service séparé sans réécriture.
-
-Détail complet : [ARCHITECTURE.md](ARCHITECTURE.md) · Décisions et plan : [PROJET.md](PROJET.md) · Carte du code : [.vibe/plans/code-map.md](.vibe/plans/code-map.md)
-
----
-
-## 3. Ce qui est validé aujourd'hui
-
-Le noyau est **prouvé contre du réel**, pas seulement contre des fixtures :
-
-| Domaine | Résultat |
+| | |
 |---|---|
-| Compilation TypeScript (`tsc --noEmit`) | ✅ PASS |
-| **Matrice compilateur** (validate · build · shape · dependencies · roundtrip · negative) | ✅ **18 / 18 PASS** |
-| Round-trip sémantique IR ↔ Power Automate | ✅ PASS (equivalence vérifiée) |
-| Import IR de **46 flows réels** de la solution Odyssée | ✅ **46 / 46, zéro erreur** |
-| Flow de référence (Update Demand Status) | ✅ baseline exacte : 62 nœuds, 144 arêtes, 0 opaque |
-| Mutation live contrôlée (probe `integration.add`) | ✅ écriture Microsoft + read-back + **restore exact vérifié** (hash avant/après identiques) |
-| Garde HOLD (gèle d'un flow live, restore vérifié) | ✅ PASS |
-| Politique de sécurité des artefacts (DIAGNOSTIC redacted / RECOVERY exact) | ✅ PASS |
-| Résolution de ressources AUTO / INTERACTIVE / EXPLICIT | ✅ PASS |
-| Indexation workspace + graphe d'impact | ✅ PASS (46 flows, 111 nœuds, 432 arêtes détaillées) |
-| Suites de régression locales (macOS et Windows) | ✅ PASS |
-
-Le compilateur couvre actuellement **~85 % des types d'actions réellement utilisés** dans la solution pilote Odyssée (voir [docs/cartographie-odyssee.md](docs/cartographie-odyssee.md)). Les briques manquantes (`Response`, child flow, `Recurrence`, `BusinessEvent`) sont planifiées en priorité — voir la feuille de route.
-
-### Limites assumées
-
-- Le produit reste aujourd'hui un **CLI / noyau d'ingénierie** : l'interface graphique unifiée n'est pas encore construite.
-- La couverture live Microsoft est partielle : certains cas de la matrice sont `LOCAL_ONLY` et attendent des preuves live supplémentaires.
-- Le workspace de régression repose sur l'environnement de développement réel : les compteurs sont des **baselines d'environnement**, pas des limites du produit.
+| **Ce que c'est** | Un noyau TypeScript (IR + compilateur + sécurité) qui opère Power Automate et Dataverse par la ligne de commande |
+| **Ce qu'il remplace** | Les allers-retours entre Maker Portal, Admin Center, XrmToolBox et les scripts jetables |
+| **Ce qu'il n'est pas** | Un clone du designer Microsoft — Operator a son propre modèle, plus strict et plus sûr |
+| **Statut** | Socle dur validé : le produit graphique se construit par-dessus |
 
 ---
 
-## 4. Prérequis et dépendances
+## Sommaire
 
-| Prérequis | Détail |
+1. [Les trois douleurs que Operator tue](#1-les-trois-douleurs-que-operator-tue)
+2. [Operator en une minute (exemples)](#2-operator-en-une-minute-exemples)
+3. [Architecture Jupiter](#3-architecture-jupiter)
+4. [L'IR — le pivot de tout](#4-lir--le-pivot-de-tout)
+5. [Le compilateur](#5-le-compilateur)
+6. [La philosophie sécurité](#6-la-philosophie-sécurité)
+7. [Démarrage rapide](#7-démarrage-rapide)
+8. [Les commandes](#8-les-commandes)
+9. [Qualité — les gates et les preuves](#9-qualité--les-gates-et-les-preuves)
+10. [Décisions d'architecture](#10-décisions-darchitecture)
+11. [Feuille de route](#11-feuille-de-route)
+12. [Versions et audit](#12-versions-et-audit)
+13. [FAQ](#13-faq)
+14. [Documentation](#14-documentation)
+
+---
+
+## 1. Les trois douleurs que Operator tue
+
+| Douleur | Réponse Operator |
 |---|---|
-| **Node.js** | ≥ 20 (validé sur v22) — `tsx` exécute le TypeScript directement |
-| **npm** ou **pnpm** | `pnpm-lock.yaml` fourni ; `npm install` fonctionne aussi |
-| **Compte Azure** | accès à un environnement Dataverse (l'auth passe par Azure Identity) |
-| **macOS** | scripts Bash natifs (`scripts/*.sh`, compatibles bash 3.2) |
-| **Windows** | scripts PowerShell (`scripts/*.ps1`) |
+| 😱 **Écrire un flow à la main = des heures de clics.** Un lien brisé à la 57e action, et on recommence. | Authoring code-first (YAML) et génération assistée par IA : on écrit, Operator compile, valide, pousse et relit. |
+| 🗑️ **Power Automate perd le travail.** Bugs d'écriture, rechargements, tout à la poubelle. | Tout est local d'abord : autosave, validation locale, snapshots. Rien ne se perd jamais. |
+| 🤬 **Les messages d'erreur sont illisibles.** « Bad request » sans autre indice. | Chaque erreur Operator est structurée : code, message lisible, action concernée, correction proposée. |
 
-**Dépendances npm** (voir `package.json`) : `@azure/identity` (authentification Microsoft), `typescript`, `tsx`, `@types/node` — volontairement minimalistes : le noyau n'a aucune dépendance lourde.
-
-**Variables d'environnement principales** : `DATAVERSE_URL` (URL de l'environnement, défaut : dev FR037), `FLOW_ID`, `SOLUTION_ID`, `IR_FILE`, `CONFIRM_WRITE=YES` (obligatoire pour toute écriture live). Table complet : [code-map §3](.vibe/plans/code-map.md).
+> **Le critère de réussite du produit** : écrire un flow en minutes (fichier ou IA), le pousser, le tester — et ne jamais perdre une modification, ne jamais voir un message d'erreur illisible.
 
 ---
 
-## 5. Démarrage rapide
+## 2. Operator en une minute (exemples)
+
+*Trois sessions typiques — sorties illustratives, les commandes sont réelles.*
+
+**Lire un flow live comme un graphe, pas comme du JSON :**
 
 ```bash
-# 1. Installer
-npm install
+FLOW_ID=08a1f2cd-... npm run flow:inspect
 
-# 2. Vérifier que le noyau compile
+#  Flow "Update Demand Status"
+#  62 nœuds · 144 arêtes · 0 opaque
+#  Trigger   : Dataverse — row changed (demands)
+#  Actions   : Get Row, Update Row, Condition, Scope ×3, Terminate
+#  Writes    : demands (1 table)  → CONFIRM_WRITE requis pour tout apply
+```
+
+**Compiler un IR et prouver le round-trip :**
+
+```bash
+IR_FILE=examples/compiler-hello.json npm run compile:roundtrip
+
+#  validate  ✔ (3 warnings, 0 error)
+#  build     ✔ definition.json → output/compiler/
+#  roundtrip ✔ equivalent: true   ← l'aller-retour ne perd rien
+```
+
+**La suite de régression complète, avant chaque push :**
+
+```bash
+./scripts/regression-all.sh
+
+#  [1/8] matrix           18/18 PASS
+#  [2/8] containers       PASS
+#  [3/8] snapshots        PASS
+#  ...
+#  ALL 2.4.1.8.2 REGRESSION SUITES PASSED
+```
+
+---
+
+## 3. Architecture Jupiter
+
+Un **noyau massif** (OperatorCore) autour duquel orbitent des **lunes** (modules de service). Chaque lune dépend du noyau, jamais d'une autre lune :
+
+```mermaid
+flowchart TB
+    JUP["JUPITER — OperatorCore<br/>identité · contexte · IR · compilateur<br/>sécurité · résolution · registre · workspace"]
+    UI["Interface (à venir)<br/>consomme le registre du noyau"]
+    PA["Power Automate<br/>priorité absolue"]
+    DV["Dataverse<br/>tables, données"]
+    APPS["Power Apps"]
+    PAGES["Power Pages"]
+    ADMIN["Power Platform Admin<br/>envs, DLP, capacité"]
+    AZDO["Azure DevOps<br/>(service proche du noyau)"]
+    FXB["FetchXML Builder<br/>(service externe)"]
+    UI -->|registre de commandes| JUP
+    JUP --- PA
+    JUP --- DV
+    JUP --- APPS
+    JUP --- PAGES
+    JUP --- ADMIN
+    DV -. branche ici .-> FXB
+    JUP -. ALM .-> AZDO
+```
+
+**Règles d'orbite (non négociables)** :
+
+1. Une lune ne parle qu'au noyau et à l'API Microsoft de son domaine — jamais à une autre lune.
+2. Le noyau ne connaît pas les lunes : il expose identité, contexte, sécurité et registre ; les lunes s'enregistrent.
+3. Un service externe se connecte via le registre ou une lune — jamais en court-circuitant le noyau.
+4. L'interface consomme le registre de commandes — elle ne sait même pas quelles lunes existent.
+
+L'implémentation actuelle est un **monolithe modulaire** (un seul déployable, frontières strictes) : un module peut être détaché en service séparé **sans réécriture**. Le bâtiment : des blocs de 2,5 tonnes (noyau et lunes), et par-dessus des briques de 2 grammes (prompts packs, raccourcis, automatisations) — une brique de 2 grammes ne doit **jamais** faire vaciller un bloc de 2,5 tonnes : c'est le rôle des gates.
+
+---
+
+## 4. L'IR — le pivot de tout
+
+Chaque flow est importé dans une **représentation intermédiaire** (IR) en graphe — nœuds, arêtes de contrôle / conteneur / données — plutôt que manipulé comme du JSON brut :
+
+```text
+flow live Microsoft ──import──▶ IR (graphe) ──compile──▶ definition.json ──push──▶ flow live
+        ▲                        │      ▲
+        └────── read-back ◀───────┘      └── validation locale, analyse d'impact,
+                                              round-trip, diff, IA : tout passe par l'IR
+```
+
+Pourquoi c'est le pivot :
+
+- **Validation locale** : un flow est vérifié avant même de toucher Microsoft.
+- **Round-trip prouvé** : IR → compilé → re-importé = equivalent `true`. L'aller-retour ne perd rien.
+- **Analyse d'impact** : le graphe répond à « qui dépend de cette colonne ? ».
+- **IA-ready** : toute sortie d'IA est un IR soumis aux mêmes gates — jamais écrit en silence.
+- **Interface future** : l'éditeur visuel n'éditera jamais le JSON Dataverse — il édite l'IR versionnée (voir [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+---
+
+## 5. Le compilateur
+
+IR → definition Power Automate, brique par brique, chaque brique avec ses six gates (validate · build · shape · dependencies · roundtrip · negative) :
+
+| Catégorie | Couvert aujourd'hui |
+|---|---|
+| **Contrôle** | Condition, Scope, Foreach, Switch, Until, Terminate |
+| **Données** | Parse JSON, Initialize/Set/Increment Variable, Append String/Array, Select, Filter Array |
+| **Dataverse** | Trigger row-changed, Get/List/Create/Update Row — **deleteRow volontairement bloqué** |
+| **Connecteurs natifs** | SharePoint (7 opérations), Office 365 Users (2), Teams (1) |
+
+Le compilateur couvre **~85 % des types d'actions réellement utilisés** dans la solution pilote. Les briques manquantes (`Response`, child flow, `Recurrence`, `BusinessEvent`) sont planifiées en priorité (feuille de route, phase 1).
+
+---
+
+## 6. La philosophie sécurité
+
+La sécurité n'est pas une feature d'Operator : c'est **le produit**.
+
+### READ vs WRITE, sans exception
+
+Chaque commande du registre est cataloguée avec son effet. Toute écriture exige **`CONFIRM_WRITE=YES`** + un snapshot pris avant le geste. `deleteRow` est bloqué au niveau du compilateur — pas désactivé, **absent**.
+
+### Le pattern probe (une écriture ne se fait jamais à l'aveugle)
+
+```mermaid
+sequenceDiagram
+    participant O as Opérateur
+    participant K as Noyau
+    participant M as Microsoft (live)
+    O->>K: inspect
+    K->>M: read (flow)
+    O->>K: plan (mutation locale)
+    K-->>O: diff à valider
+    O->>K: apply (CONFIRM_WRITE=YES)
+    K->>M: snapshot avant
+    K->>M: write
+    K->>M: read-back + verify
+    K->>M: restore exact (hash avant/après identiques)
+```
+
+### Authentification à chaque exécution (décision D7)
+
+Aucune credential persistante côté CLI : chaque exécution s'authentifie contre Azure. La future interface sera l'unique broker de session (elle stocke le token et l'injecte aux commandes qu'elle exécute). Chaque exécution est traçable à une authentification.
+
+### Artefacts classés
+
+- **DIAGNOSTIC** : redacted avant persistance — jamais un secret brut dans un diagnostic.
+- **RECOVERY** : exact, marqué sensible, pour restaurer.
+
+---
+
+## 7. Démarrage rapide
+
+```bash
+# 1. Installer (pnpm recommandé — lockfile fourni ; npm fonctionne aussi)
+pnpm install
+
+# 2. Vérifier que le noyau compile (TypeScript strict)
 npm run check
 
-# 3. Lancer toute la suite de régression locale (macOS)
-./scripts/regression-all.sh        # → « ALL 2.4.1.8.2 REGRESSION SUITES PASSED »
+# 3. Lancer toute la suite de régression locale
+./scripts/regression-all.sh              # macOS / Linux (bash)
+#   ou, Windows :  npm run regression:all (PowerShell)
 
 # 4. Inspecter un flow réel (auth Azure à chaque exécution)
 FLOW_ID=<id-du-flow> npm run flow:inspect
 FLOW_ID=<id-du-flow> npm run flow:graph
-
-# 5. Compiler un IR local
-IR_FILE=examples/compiler-hello.json npm run compile:validate
-IR_FILE=examples/compiler-hello.json npm run compile:build      # → output/compiler/definition.json
-IR_FILE=examples/compiler-hello.json npm run compile:roundtrip  # → equivalent: true
 ```
 
----
+**Prérequis** : Node.js ≥ 20 (validé sur v22) · un compte Azure avec accès à un environnement Dataverse. Dépendances volontairement minimalistes : `@azure/identity`, `typescript`, `tsx`, `@types/node`.
 
-## 6. Ce que Operator sait faire
+**Variables d'environnement principales** :
 
-### Flux (Power Automate)
-Lister, inspecter, construire le graphe, planifier une mutation locale, appliquer **sous confirmation**, annuler (rollback), snapshots, dérivations de diagnostic, diffs sémantiques et bruts, restauration avec safety-snapshot.
-
-### IR — Représentation intermédiaire
-Chaque flow est importé dans une IR en graphe (nœuds, arêtes de contrôle / conteneur / données) plutôt que manipulé comme du JSON brut. C'est le pivot de tout : validation, analyse de dépendances, compilation, round-trip, comparaison d'environnements, IA.
-
-### Compilateur IR → Power Automate
-Contrôle : Condition, Scope, Foreach, Switch, Until, Terminate. Données : Parse JSON, Initialize/Set/Increment Variable, Append String/Array, Select, Filter Array. Dataverse : row-changed trigger, Get/List/Create/Update Row (**deleteRow volontairement bloqué**). Connecteurs natifs : SharePoint (7 opérations), Office 365 Users (2), Teams (1) — chacun avec gates validate/build/shape/dependencies/roundtrip/negative.
-
-### Sécurité et sûreté (le cœur de la philosophie)
-- **READ vs WRITE** : chaque commande est cataloguée avec son effet ; les écritures exigent `CONFIRM_WRITE=YES` + snapshot.
-- **Pattern probe** : inspecter → planifier → valider → snapshotner → écrire → relire (read-back) → vérifier → restaurer exactement.
-- **Authentification à chaque exécution** : aucune credential persistante côté CLI ; l'interface sera l'unique broker de session (décision D7 de PROJET.md).
-- **Artefacts classés** : DIAGNOSTIC (redacted avant persistance) vs RECOVERY (exact, marqué sensible) — jamais de secret brut dans un diagnostic.
-
-### Workspace et impact
-Index multi-solutions, graphe de relations (READS / USES / CALLS / WRITES / TRIGGERS_ON / DELETES), impact inverse (« qui dépend de cette colonne ? »), comparaison d'environnements à venir.
+| Variable | Rôle |
+|---|---|
+| `DATAVERSE_URL` | URL de l'environnement |
+| `FLOW_ID` / `SOLUTION_ID` | Cibles des commandes flow / solution |
+| `IR_FILE` | Fichier IR à compiler |
+| `CONFIRM_WRITE` | `YES` = autoriser une écriture live (jamais par défaut) |
 
 ---
 
-## 7. Qualité — les gates
+## 8. Les commandes
+
+`npm run` expose une cinquantaine de commandes ; la liste complète et à jour vit dans `package.json` — elle fait foi. Les familles :
+
+| Famille | Commandes `npm run …` | Effet |
+|---|---|---|
+| Flows | `flow:list` `flow:inspect` `flow:graph` `flow:plan` `flow:apply` `flow:rollback` | READ / WRITE (plan = local, apply = WRITE) |
+| **Code-first** | `flow:pull` `flow:push` `flow:push-undo` `flow:verify` | pull/verify = READ · push/undo = WRITE (CONFIRM_WRITE, rollback auto si vérification échoue) |
+| IR | `ir:import` `ir:validate` | local |
+| Compilateur | `compile:validate` `compile:build` `compile:roundtrip` `compile:probe` (+ `dataverse`, `hold`, `restore`) | local / WRITE via probe |
+| Solutions | `solution:list` `solution:inspect` `solution:explore` `solution:context` | READ |
+| Snapshots | `snapshot:list` `snapshot:create` `snapshot:inspect` `snapshot:diff` `snapshot:restore` | local / WRITE (restore) |
+| Workspace | `workspace:index` `workspace:graph` `impact:inspect` `search` | READ |
+| Connecteurs | `connector:inspect` `connection:inspect` `connection-reference:list`/`resolve` `environment-variable:list`/`resolve` | READ |
+| Briques | `brick:list` `command:list` `maintainability:check` | READ |
+| Régression | `regression:all` `regression:matrix` + 15 suites dédiées par brique | local |
+
+---
+
+## 9. Qualité — les gates et les preuves
 
 Aucune évolution du noyau ne passe sans :
 
-```text
-npm run check               # TypeScript
-./scripts/matrix-regression.sh    # matrice compilateur : 18/18 exigés
-./scripts/regression-all.sh       # toutes les suites locales
+```bash
+npm run check                       # TypeScript strict (tsc --noEmit)
+./scripts/matrix-regression.sh      # matrice compilateur : 18/18 exigés
+./scripts/regression-all.sh         # toutes les suites locales
 ```
 
-Un gate `MISSING` est un échec ; `NOT_APPLICABLE` est réservé aux cas qui ne s'appliquent vraiment pas. Les négatifs sont obligatoires : chaque brique doit prouver qu'elle **rejette** correctement les entrées invalides (branches manquantes, expressions absentes, collisions de noms, paramètres requis…).
+- Un gate `MISSING` est un échec ; `NOT_APPLICABLE` est réservé aux cas qui ne s'appliquent vraiment pas.
+- **Les négatifs sont obligatoires** : chaque brique prouve qu'elle rejette correctement les entrées invalides (branches manquantes, expressions absentes, collisions de noms, paramètres requis…).
+
+### CI GitHub (OPS1)
+
+Deux workflows vivent dans `.github/workflows/` :
+
+- **Gates** (`gates.yml`) — à chaque push et PR, sans aucun secret : `tsc` strict, maintenabilité, matrice compilateur, catalogue d'erreurs, sweep des fixtures, toutes les suites de briques (offline), contrat identité + credential CI. Jobs parallèles.
+- **Live** (`live.yml`) — déclenchement manuel uniquement, job unique **séquentiel** (les suites qui écrivent ne doivent jamais se croiser) : `whoami` de preuve, Dataverse, cache workspace, flows réels, et optionnellement la boucle code-first (writes).
+
+Le live s'authentifie en mode délégué (D7) : un refresh token est échangé contre un token frais **à chaque exécution**, rien n'est persisté sur disque. Pour provisionner :
+
+```bash
+./scripts/ci-auth-acquire.sh   # ouvre le navigateur, imprime les 3 valeurs — rien n'est écrit sur disque
+```
+
+Puis coller les trois valeurs dans *Settings → Secrets and variables → Actions* : `OPERATOR_REFRESH_TOKEN`, `OPERATOR_CI_CLIENT_ID`, `AZURE_TENANT_ID`. Le refresh token expire si inutilisé (~90 jours, politique du tenant) : relancer le script pour le renouveler.
+
+### Ce qui est validé aujourd'hui — prouvé contre du réel, pas contre des fixtures
+
+| Domaine | Résultat |
+|---|---|
+| Compilation TypeScript (`tsc --noEmit`) | ✅ PASS |
+| **Matrice compilateur** (validate · build · shape · dependencies · roundtrip · negative) | ✅ **21 / 21 PASS** |
+| Round-trip sémantique IR ↔ Power Automate | ✅ PASS (equivalence vérifiée) |
+| Import IR de **46 flows réels** d'une solution pilote interne | ✅ **46 / 46, zéro erreur — 0 opaque : 100 % des 802 nœuds réels reconnus** (A3/A4/A7 + D8 prouvés en live ; le legacy `Expression` est surfacé en nœud lisible, jamais opaque) |
+| Flow de référence | ✅ baseline exacte : 62 nœuds, 144 arêtes, 0 opaque |
+| Mutation live contrôlée (probe `integration.add`) | ✅ écriture Microsoft + read-back + **restore exact vérifié** (hash avant/après identiques) |
+| Garde HOLD (gèle d'un flow live, restore vérifié) | ✅ PASS |
+| Politique de sécurité des artefacts (DIAGNOSTIC redacted / RECOVERY exact) | ✅ PASS |
+| Résolution de ressources AUTO / INTERACTIVE / EXPLICIT | ✅ PASS |
+| Indexation workspace + graphe d'impact — flows TEST exclus de l'impact métier | ✅ PASS (46 flows / 111 nœuds / 432 arêtes ; le flow de jet de test est `category: TEST`, opt-in `includeTestFlows`) |
+| Suites de régression locales (macOS et Windows) | ✅ PASS |
+| **Boucle code-first live** (`flow pull → edit → push → verify → undo`) | ✅ **PASSED_AND_PROVEN** : écriture acceptée par Power Automate, read-back équivalent, **restore bit-exact** (hash avant/après identiques) |
+
+### Limites assumées (dites, jamais cachées)
+
+- Le produit reste aujourd'hui un **CLI / noyau d'ingénierie** : l'interface graphique unifiée n'est pas encore construite.
+- La couverture live Microsoft est partielle : certains cas de la matrice sont `LOCAL_ONLY` et attendent des preuves live supplémentaires.
+- Les compteurs de régression sont des **baselines d'environnement**, pas des limites du produit.
 
 ---
 
-## 8. Feuille de route
+## 10. Décisions d'architecture
 
-Détail exécutable (tâches, fichiers, gates) : [PROJET.md §4–§6](PROJET.md).
+Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de branche et l'audit (section 12).
 
-| Phase | Contenu | Statut |
+| # | Décision | Justification |
 |---|---|---|
-| **0 — Socle** | Service d'identité à deux modes (auth à chaque exécution, injection UI) ; catalogue d'erreurs lisibles | ▶ en cours |
-| **1 — Power Automate 100 %** | Briques `Response`, child flow, `Recurrence`, `BusinessEvent` ; régression « Odyssée réel » | à venir — priorité |
-| **2 — Modules** | Découpage monolithe modulaire : `core/` · `adapters/` · `services/` · `apps/` | à venir |
-| **3 — Code-first** | Authoring YAML, `flow pull / push / verify`, packaging versionné, IA-ready | à venir |
-| **4 — Interface web** | Next.js + React Flow + Monaco : mode visuel low-code, mode code, IA, autosave, Global Search | à venir |
-| **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | à venir |
-| **Horizon — MCP** | Le noyau exposé en serveur MCP : les agents IA opèrent la plateforme **à travers** les gates Operator | exploratoire |
+| **D1** | **Monolithe modulaire à noyau unique**, pas de microservices réseau | Un seul déployable, pas d'orchestration, gates communes ; extraction possible plus tard sans réécriture |
+| **D2** | **Auth d'abord** (avant l'UI) : un service d'identité unique, tous les modules passent par lui | L'UI devient le socle d'identification Azure ; jamais d'auth ad hoc dans un module |
+| **D3** | **Authoring en YAML** (schéma JSON), pas de DSL TS | Lisible non-dev, générable par IA, diffable git ; le TS reste possible derrière (l'IR est JSON) |
+| **D4** | **Power Automate complet avant toute UI** | La valeur est dans la boucle code-first ; l'UI sans elle n'est qu'un portail de plus |
+| **D5** | Matrice compilateur + suites de régression = **gate obligatoire** de toute évolution du noyau | Preuve locale avant preuve live, jamais l'inverse |
+| **D6** | Erreurs : **catalogue central** avec codes + message lisible + suggestion | Différenciateur produit dès le jour 1 |
+| **D7** | **Toute commande exige une authentification à chaque exécution.** Pas de token persisté sur disque côté CLI ; l'UI sera le seul broker de session ; la CI passe par service principal, authentifié à chaque exécution aussi | Posture explicite : aucune credential persistante hors session UI ; chaque exécution traçable à une authentification |
 
 ---
 
-## 9. Versions
+## 11. Feuille de route
+
+| Phase | Contenu | Version cible | Statut |
+|---|---|---|---|
+| **0 — Socle** | Identité deux modes (D7), catalogue d'erreurs (D6), filet anti-régression (D5), CI GitHub, ESLint | `2.4.2.x` | ▶ en cours — A1 ✅ A2 ✅ A3 ✅ A4 ✅ (PR #7) |
+| **1 — Power Automate 100 %** | Triggers `Recurrence` + `BusinessEvent` (matrice 22/22 = 100 % Odyssée), régression « Odyssée réel » live, boucle `flow pull/push/verify` | `2.5.0` | à venir — **priorité** |
+| **2 — Modules** | Découpage monolithe modulaire : `core/` · `adapters/` · `services/` · `apps/` (D1) | `2.6.x` | à venir |
+| **3 — Code-first** | Authoring YAML (D3), packaging versionné, génération IA derrière les gates | `3.0.0` | à venir — jalon « utilisable au quotidien » |
+| **4 — Interface web** | Next.js + React Flow + Monaco : low-code visuel + code, broker d'auth UI (D7), erreurs lisibles | `4.0.0` | à venir |
+| **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | `4.1.0` | à venir |
+| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `5.0.0` | exploratoire |
+
+### Étapes détaillées (une branche `feature/<étape>` par étape, une PR par étape, `Closes #N`)
+
+| Étape | Contenu | Statut | PR |
+|---|---|---|---|
+| A1 | Service d'identité deux modes (D7) | ✅ fait | #1 |
+| A2 | Catalogue d'erreurs (D6) + durcissement validateur + sweep | ✅ fait | #4 |
+| A3 | Brique `core.response` (122 usages Odyssée) | ✅ fait | #6 |
+| A4 | Cœur utilitaire `core/fields.ts` + brique `powerautomate.childFlow` (32 usages) | ✅ fait | #7 |
+| A5 | Régression « Odyssée réel » live : 46 flows, 0 `Response`/`Workflow` opaques | à faire | — |
+| A6 | Décisions politique : `DeleteRecord` bloqué, `aibuilderpredict`, `Expression` | à faire (décision Alexis) | — |
+| OPS1 | CI GitHub (verdict lu à chaque session, AGENTS §5) | à faire | — |
+| OPS2 | ESLint en gate pre-commit | à faire | — |
+| A7 | Trigger `core.recurrenceTrigger` (3 flows Odyssée) → matrice 21/21 | à faire | — |
+| A8 | Trigger `dataverse.businessEventTrigger` → matrice 22/22 = 100 % Odyssée | à faire | — |
+| A9 | Boucle code-first CLI : `flow pull / push / verify` | à faire | — |
+| A10 | Workspace : `category=TEST` sur le flow de test | à faire | — |
+
+**Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase (#11 Phase 0 · #15 Phase 1 · #17 Phase 2 · #21 Phase 3 · #23 Phase 4 · #41 Phase 5 · #43 Horizon MCP), une sous-issue par étape (hiérarchie parent/enfant), la version de chaque tâche majeure dans son titre (`[A5 · v2.4.5] …`). Manifeste local : `.vibe/plans/roadmap-issues.json` (numéros d'issues + points de version). Le **Project** (créé côté UI) regroupe ces issues.
+
+Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
+
+---
+
+## 12. Versions et audit
 
 | Version | Contenu |
 |---|---|
 | `2.4.1.8.2` | Baseline validée : matrice 18/18, round-trip sémantique, probe live avec restore exact, workspace/impact, snapshots, HOLD, politique d'artefacts. |
-| `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`, 19 fichiers) ; fixtures `examples/` recréées (47) — toutes suites vertes en local ; cartographies (repo + solution pilote Odyssée) ; plan produit Jupiter dans PROJET.md. |
+| `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
+| `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
+| **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression Odyssée réel (0 opaque, 100 % des 802 nœuds réels), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
 
-Le versionnement suivra le schéma `majeure.mineur.corrective` avec baselines de régression obligatoires par version.
+**Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
+
+### Journal de bord
+
+- **2026-11-28** — Ouverture du repo : init (noyau, scripts de régression .sh/.ps1, README, ARCHITECTURE). Prochaine session : Phase 0 (identité) + Phase 1 (briques `Response` / child flow).
 
 ---
 
-## 10. Documentation
+## 13. FAQ
+
+**Pourquoi ne pas simplement utiliser le Maker Portal ?**
+Le Maker Portal est excellent pour explorer, exécrable pour opérer : les clics ne se versionnent pas, ne se relisent pas, ne se testent pas et se perdent. Operator ne le remplace pas pour l'exploration — il remplace le « je dois refaire 57 clics et je ne peux pas prouver que rien n'a cassé ».
+
+**Pourquoi `deleteRow` est bloqué ?**
+Parce qu'une suppression en masse sur un environnement réel est le geste le plus cher de la plateforme. Le compilateur ne le compile pas ; tant qu'il n'y a pas un pattern de sécurité éprouvé pour les suppressions (aujourd'hui : HOLD + restore exact), la brique n'existe pas.
+
+**Pourquoi s'authentifier à chaque exécution ? C'est pénible.**
+C'est le prix d'une posture : aucune credential ne dort sur un disque, chaque geste est traçable à une authentification. Le CLI authentifie à chaque exécution ; la future UI fera disparaître la friction (login unique, session injectée au noyau — D7).
+
+**C'est quoi exactement « l'IR » ?**
+La représentation intermédiaire en graphe dans laquelle chaque flow est importé. Tout passe par elle : validation, compilation, round-trip, analyse d'impact, IA. C'est la garantie que le mode visuel, le mode code et l'IA éditent **le même document** avec **les mêmes gardes-fous**.
+
+**Une IA peut-elle écrire des flows ?**
+Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis aux mêmes gates (validate → matrix). Un IR généré par IA est accepté ou rejeté avec un message lisible, jamais écrit en silence.
+
+---
+
+## 14. Documentation
 
 | Document | Rôle |
 |---|---|
-| [PROJET.md](PROJET.md) | Source de vérité du chantier : vision, décisions, plan détaillé, zoom, audit daté |
-| [.vibe/plans/code-map.md](.vibe/plans/code-map.md) | Carte du code : chaque commande → fichier → utilité, recettes d'extension |
-| [docs/cartographie-odyssee.md](docs/cartographie-odyssee.md) | Cartographie de la solution pilote Odyssée (composants, flows, connecteurs, couverture) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
 
 ---

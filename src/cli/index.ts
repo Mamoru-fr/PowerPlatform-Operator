@@ -8,10 +8,12 @@ import { saveExecution } from "../output.js";
 import { exploreSolution } from "../solution-explorer.js";
 import { saveFlowContext, saveSolutionContext, } from "../context.js";
 import { applyOperation, plan, rollbackOperation, } from "../operations/service.js";
+import { pullFlow, pushFlow, undoPush, verifyFlow, } from "../flows/code-first.js";
 import { importFlowToIR } from "../ir/importer.js";
 import { validateIR } from "../ir/validator.js";
 import { bricks } from "../bricks/sdk.js";
 import { inspectConnectors } from "../connectors/inspect.js";
+import { decodeAccessTokenClaims, describeAccount, resolveCredential } from "../auth/identity.js";
 import { buildWorkspaceGraph } from "../workspace/graph.js";
 const [domain, command] = process.argv.slice(2);
 function required(name: string): string {
@@ -261,6 +263,51 @@ async function handleFlowCommand(): Promise<boolean> {
         console.log(JSON.stringify(operation, null, 2));
         return true;
     }
+    if (command === "pull") {
+        const result = await pullFlow(required("FLOW_ID"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "push") {
+        const result = await pushFlow(required("FLOW_ID"), required("IR_FILE"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "push:undo") {
+        const result = await undoPush(required("FLOW_ID"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    if (command === "verify") {
+        const result = await verifyFlow(required("FLOW_ID"), required("IR_FILE"));
+        console.log(JSON.stringify(result, null, 2));
+        return true;
+    }
+    return false;
+}
+async function handleOperatorCommand(): Promise<boolean> {
+    if (domain !== "operator") {
+        return false;
+    }
+    if (command === "whoami") {
+        // Decision D7: every execution authenticates against Azure directly.
+        // The account shown is the one authenticated for THIS execution.
+        const credential = resolveCredential();
+        const token = await credential.getToken(`${config.baseUrl}/.default`);
+        if (!token) {
+            throw new Error("No Entra ID access token returned.");
+        }
+        const account = describeAccount(decodeAccessTokenClaims(token.token));
+        console.log(JSON.stringify({
+            environment: config.baseUrl,
+            identifier: account.identifier,
+            displayName: account.displayName,
+            tenantId: account.tenantId,
+            objectId: account.objectId,
+            tokenExpiresOn: new Date(token.expiresOnTimestamp).toISOString(),
+        }, null, 2));
+        return true;
+    }
     return false;
 }
 async function main(): Promise<void> {
@@ -295,6 +342,9 @@ async function main(): Promise<void> {
         return;
     }
     if (await handleFlowCommand()) {
+        return;
+    }
+    if (await handleOperatorCommand()) {
         return;
     }
     printUsage();

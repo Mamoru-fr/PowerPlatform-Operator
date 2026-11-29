@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { config } from "../config.js";
+import { explainIssues } from "../core/errors.js";
 import type { OperatorIR } from "../ir/model.js";
 import { validateCompilableIR } from "./validate.js";
 import { compileIR } from "./build.js";
@@ -19,7 +20,9 @@ async function main() {
     const ir = await load();
     if (command === "validate") {
         const result = validateCompilableIR(ir);
-        console.log(JSON.stringify(result, null, 2));
+        // Decision D6: validation output never shows a bare code —
+        // each issue carries its human-readable message and suggestion.
+        console.log(JSON.stringify({ ...result, issues: explainIssues(result.issues) }, null, 2));
         if (!result.valid)
             process.exitCode = 2;
         return;

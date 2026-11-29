@@ -19,6 +19,7 @@ function native(id: string, label: string, category: string, risk: Risk, powerAu
 }
 export const bricks: BrickManifest[] = [
     native("core.manualTrigger", "Manual Trigger", "Triggers", "LOW", ["Request"]),
+    native("core.recurrenceTrigger", "Recurrence", "Triggers", "LOW", ["Recurrence"]),
     native("core.compose", "Compose", "Data", "LOW", ["Compose"]),
     native("core.parseJson", "Parse JSON", "Data", "LOW", ["ParseJson"]),
     native("core.initializeVariable", "Initialize Variable", "Variables", "LOW", ["InitializeVariable"]),
@@ -34,6 +35,7 @@ export const bricks: BrickManifest[] = [
     native("control.until", "Do until", "Control", "HIGH", ["Until"]),
     native("control.scope", "Scope", "Control", "LOW", ["Scope"]),
     native("control.terminate", "Terminate", "Control", "MEDIUM", ["Terminate"]),
+    native("core.response", "Respond to a Power Apps or agent", "HTTP", "MEDIUM", ["Response"]),
     native("powerautomate.childFlow", "Child Flow", "Power Automate", "MEDIUM", ["Workflow"]),
     native("sharepoint.GetOnNewFileItems", "When a file is created", "SharePoint", "LOW", ["OpenApiConnection"]),
     native("sharepoint.GetFileItems", "Get files", "SharePoint", "LOW", ["OpenApiConnection"]),
@@ -54,6 +56,14 @@ export const bricks: BrickManifest[] = [
             "OpenApiConnection",
             "OpenApiConnectionWebhook",
         ],
+        support: "recognized",
+    },
+    {
+        id: "core.expressionLegacy",
+        label: "Legacy Expression",
+        category: "Legacy",
+        risk: "MEDIUM",
+        powerAutomateTypes: ["Expression"],
         support: "recognized",
     },
 ];

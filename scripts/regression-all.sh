@@ -12,9 +12,20 @@ printf '\n=== Maintainability gate ===\n'
 npm run maintainability:check
 
 SUITES=(
+    "identity-regression.sh"
+    "ci-credential-regression.sh"
+    "error-catalog-regression.sh"
+    "fixtures-sweep-regression.sh"
     "artifact-security-regression.sh"
     "manual-trigger-regression.sh"
+    "patcher-regression.sh"
+    "fields-regression.sh"
+    "odyssee-real-regression.sh"
+    "expression-legacy-regression.sh"
+    "code-first-regression.sh"
+    "flow-category-regression.sh"
     "regression-runner.sh"
+    "workspace-cache-regression.sh"
     "dataverse-regression.sh"
     "condition-regression.sh"
     "condition-main-regression.sh"

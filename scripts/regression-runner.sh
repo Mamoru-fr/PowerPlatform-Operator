@@ -82,7 +82,9 @@ run_gate() {
     printf '================================================================\n'
     printf 'GATE: %s\n' "$name"
     printf 'COMMAND: npm %s\n' "$*"
-    printf '----------------------------------------------------------------\n'
+    # bash 3.2 (macOS) treats a format starting with '-' as an option:
+    # the separator must go through '%s'.
+    printf '%s\n' '----------------------------------------------------------------'
     report_line ''
     report_line '================================================================'
     report_line "GATE: $name"

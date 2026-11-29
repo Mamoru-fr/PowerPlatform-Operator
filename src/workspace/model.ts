@@ -4,6 +4,7 @@ export type IndexedNode = {
     name?: string;
     canonicalId: string;
     aliases: string[];
+    category?: "BUSINESS" | "TEST";
 };
 export type IndexedEdge = {
     from: string;
@@ -22,6 +23,7 @@ export type FlowFragment = {
     flowName: string;
     etag?: string;
     modifiedOn?: string;
+    category?: "BUSINESS" | "TEST";
     nodes: IndexedNode[];
     edges: IndexedEdge[];
     risk: string;

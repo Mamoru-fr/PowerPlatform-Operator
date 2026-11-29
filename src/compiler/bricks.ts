@@ -123,6 +123,22 @@ const compilers: BrickCompiler[] = [
         type: "Query",
         inputs: value(node, "inputs"),
     })),
+    createCompiler("core.response", (node) => ({
+        type: "Response",
+        inputs: {
+            statusCode: value(node, "statusCode"),
+            body: value(node, "body"),
+            headers: value(node, "headers"),
+            schema: value(node, "schema"),
+        },
+    })),
+    createCompiler("powerautomate.childFlow", (node) => ({
+        type: "Workflow",
+        inputs: {
+            host: { workflowReferenceName: value(node, "workflowId") },
+            body: value(node, "inputs") ?? {},
+        },
+    })),
     createCompiler("control.terminate", (node) => ({
         type: "Terminate",
         inputs: value(node, "inputs"),
@@ -157,6 +173,13 @@ export function compileTrigger(
             type: "Request",
             kind: "Button",
             inputs: compileManualTriggerInputs(node),
+        };
+    }
+
+    if (node.brick === "core.recurrenceTrigger") {
+        return {
+            type: "Recurrence",
+            recurrence: value(node, "recurrence"),
         };
     }
 
