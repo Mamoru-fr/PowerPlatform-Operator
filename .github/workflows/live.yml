@@ -37,7 +37,7 @@ jobs:
       - name: whoami (credential proof)
         run: pnpm run whoami
       - name: Dataverse live regression
-        run: pnpm run regression:dataverse
+        run: ./scripts/dataverse-regression.sh
       - name: Workspace cache (etag-first) regression
         run: pnpm run regression:workspace-cache
       - name: Odyssée real flows regression

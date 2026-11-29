@@ -19,6 +19,7 @@
     "regression:ci-credential": "tsx src/auth/ci-credential-regression.ts",
     "regression:error-catalog": "tsx src/core/error-catalog-regression.ts",
     "regression:fixtures-sweep": "tsx src/compiler/fixtures-sweep-regression.ts",
+    "fixtures:generate": "tsx src/compiler/fixtures-generate.ts",
     "solution:list": "tsx src/cli/index.ts solution list",
     "solution:inspect": "tsx src/cli/index.ts solution inspect",
     "webresource:list": "tsx src/cli/index.ts webresource list",
