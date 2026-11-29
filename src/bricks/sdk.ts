@@ -34,6 +34,7 @@ export const bricks: BrickManifest[] = [
     native("control.until", "Do until", "Control", "HIGH", ["Until"]),
     native("control.scope", "Scope", "Control", "LOW", ["Scope"]),
     native("control.terminate", "Terminate", "Control", "MEDIUM", ["Terminate"]),
+    native("core.response", "Respond to a Power Apps or agent", "HTTP", "MEDIUM", ["Response"]),
     native("powerautomate.childFlow", "Child Flow", "Power Automate", "MEDIUM", ["Workflow"]),
     native("sharepoint.GetOnNewFileItems", "When a file is created", "SharePoint", "LOW", ["OpenApiConnection"]),
     native("sharepoint.GetFileItems", "Get files", "SharePoint", "LOW", ["OpenApiConnection"]),

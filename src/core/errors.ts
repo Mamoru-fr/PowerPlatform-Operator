@@ -157,6 +157,14 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Les relations de conteneur forment un cycle (un conteneur contient son propre ancêtre).",
         suggestion: "Les conteneurs s'imbriquent en arbre, jamais en boucle : retirer l'arête qui referme le cycle.",
     },
+    RESPONSE_STATUS_CODE_MISSING: {
+        message: "La brique Response n'a pas de 'statusCode' renseigné : la réponse HTTP n'est pas définie.",
+        suggestion: "Ajouter `config.statusCode` sur le nœud, par exemple 200 (ou 400, 404, 500 selon le cas métier).",
+    },
+    RESPONSE_STATUS_CODE_INVALID: {
+        message: "Le 'statusCode' de la brique Response doit être un entier HTTP valide (100 à 599).",
+        suggestion: "Corriger `config.statusCode` : un entier entre 100 et 599, par exemple 200.",
+    },
 };
 
 export interface ExplainedIssue {

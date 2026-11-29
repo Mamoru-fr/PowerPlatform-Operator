@@ -101,6 +101,15 @@ export function importNativeConfig(type: string, source: PowerAutomateAction | u
                 inputs: inputs?.body ?? {},
             };
         }
+        case "Response": {
+            const inputs = source?.inputs as Record<string, unknown> | undefined;
+            return {
+                statusCode: inputs?.statusCode,
+                body: inputs?.body,
+                headers: inputs?.headers,
+                schema: inputs?.schema,
+            };
+        }
         case "Request":
             return {
                 kind: source?.kind,
