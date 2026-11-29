@@ -1,5 +1,6 @@
 import type { IRNode } from "../../ir/model.js";
 import type { PowerAutomateAction, PowerAutomateHost, } from "../../power-automate/model.js";
+import { requireRecordField, requireStringField, requireValueField } from "../../core/fields.js";
 import type { DataverseCreateRowConfig, DataverseGetRowConfig, DataverseListRowsConfig, DataverseRowChangedTriggerConfig, DataverseUpdateRowConfig, } from "./types.js";
 export const DATAVERSE_API_ID = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps";
 export const DEFAULT_DATAVERSE_REFERENCE = "shared_commondataserviceforapps";
@@ -20,24 +21,11 @@ function createHost(operationId: string, context: DataverseCompileContext): Powe
         operationId,
     };
 }
-function requireString(value: unknown, field: string, node: IRNode): string {
-    if (typeof value !== "string" || value.trim().length === 0) {
-        throw new Error(`Dataverse node '${node.id}' requires non-empty string config.${field}.`);
-    }
-    return value;
-}
-function requireValue(value: unknown, field: string, node: IRNode): unknown {
-    if (value === undefined || value === null || value === "") {
-        throw new Error(`Dataverse node '${node.id}' requires config.${field}.`);
-    }
-    return value;
-}
-function requireRecord(value: unknown, field: string, node: IRNode): Record<string, unknown> {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
-        throw new Error(`Dataverse node '${node.id}' requires object config.${field}.`);
-    }
-    return value as Record<string, unknown>;
-}
+// Required-field helpers live in the Jupiter core utility brick (core/fields.ts)
+// and are shared by all bricks — never re-implemented per family.
+const requireString = (value: unknown, field: string, node: IRNode): string => requireStringField(value, field, node.id, "Dataverse node");
+const requireValue = (value: unknown, field: string, node: IRNode): unknown => requireValueField(value, field, node.id, "Dataverse node");
+const requireRecord = (value: unknown, field: string, node: IRNode): Record<string, unknown> => requireRecordField(value, field, node.id, "Dataverse node");
 function compileFields(fields: Record<string, unknown>) {
     return Object.fromEntries(Object.entries(fields).map(([name, value]) => [`item/${name}`, value]));
 }

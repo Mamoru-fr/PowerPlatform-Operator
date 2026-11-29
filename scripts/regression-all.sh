@@ -18,6 +18,7 @@ SUITES=(
     "artifact-security-regression.sh"
     "manual-trigger-regression.sh"
     "patcher-regression.sh"
+    "fields-regression.sh"
     "regression-runner.sh"
     "workspace-cache-regression.sh"
     "dataverse-regression.sh"

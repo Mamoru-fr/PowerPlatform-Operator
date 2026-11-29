@@ -165,6 +165,14 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le 'statusCode' de la brique Response doit être un entier HTTP valide (100 à 599).",
         suggestion: "Corriger `config.statusCode` : un entier entre 100 et 599, par exemple 200.",
     },
+    CHILDFLOW_WORKFLOW_ID_MISSING: {
+        message: "La brique child flow n'a pas de 'workflowId' renseigné : aucun flow enfant à appeler.",
+        suggestion: "Ajouter `config.workflowId` avec le GUID du flow enfant (visible dans Power Automate / Dataverse).",
+    },
+    CHILDFLOW_WORKFLOW_ID_INVALID: {
+        message: "Le 'workflowId' de la brique child flow doit être un GUID valide (format 8-4-4-4-12 hexadécimal).",
+        suggestion: "Corriger `config.workflowId` avec le GUID exact du flow enfant à appeler.",
+    },
 };
 
 export interface ExplainedIssue {
