@@ -1,5 +1,5 @@
 import { resolveCredential } from "./identity.js";
-import { describeCiCredentialEnvironment } from "./ci-credential.js";
+import { describeCiCredentialEnvironment, sanitizeSecret } from "./ci-credential.js";
 import type { TokenCredential } from "@azure/identity";
 
 /**
@@ -73,4 +73,20 @@ withEnv(
   },
 );
 
-console.log("PASS: CI credential wiring — delegated mode from environment, secret never exposed");
+// --- pasted-token resilience: terminal wrapping corrupts long secrets ------
+// A 1657-char token copied from a terminal often arrives with embedded
+// newlines/spaces (AADSTS9002313 "malformed"). All whitespace must be
+// stripped before the exchange.
+expect(sanitizeSecret("abc\r\n  def\tghi ") === "abcdefghi", "sanitizeSecret removes every whitespace character");
+withEnv(
+  {
+    OPERATOR_REFRESH_TOKEN: "the\r\n refresh\ttoken",
+    OPERATOR_CI_CLIENT_ID: "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+    AZURE_TENANT_ID: "d640d6e9-ad85-f111-ab0e-0022489d2cae",
+  },
+  () => {
+    expect(describeCiCredentialEnvironment().mode === "delegated-ci", "whitespace-wrapped token still resolves as delegated-ci");
+  },
+);
+
+console.log("PASS: CI credential wiring — delegated mode from environment, pasted-token whitespace resilience, secret never exposed");

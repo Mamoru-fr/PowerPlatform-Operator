@@ -33,6 +33,7 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run fixtures:generate
       - name: whoami (credential proof)
         run: pnpm run whoami
       - name: Dataverse live regression

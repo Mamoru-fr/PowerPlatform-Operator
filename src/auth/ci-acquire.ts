@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
-import { exec } from "node:child_process";
+import { execSync } from "node:child_process";
 import { config } from "../config.js";
 import { decodeAccessTokenClaims } from "./identity.js";
 import { CI_DEFAULT_CLIENT_ID } from "./ci-credential.js";
@@ -25,6 +25,16 @@ interface OAuthTokenResponse {
 
 function base64url(value: Buffer): string {
   return value.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** macOS clipboard: returns true when the value reached the clipboard. */
+function pbcopy(value: string): boolean {
+  try {
+    execSync(`printf '%s' '${value.replace(/'/g, "")}' | pbcopy`, { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function main(): Promise<void> {
@@ -57,7 +67,7 @@ async function main(): Promise<void> {
   console.log("2. Sélectionne le compte à utiliser pour la CI.");
   console.log("");
   console.log("En attente de l'authentification…");
-  exec(`open "${authorizeUrl.toString()}"`);
+  execSync(`open "${authorizeUrl.toString()}"`, { stdio: "ignore" });
 
   const authorization = await new Promise<URLSearchParams>((resolve, reject) => {
     const server = createServer((request, response) => {
@@ -107,19 +117,58 @@ async function main(): Promise<void> {
   console.log(`Tenant : ${tenantId}`);
   console.log(`Ressource : ${resource}`);
   console.log("");
-  console.log("=== À copier dans les SECRETS GitHub (Settings → Secrets and variables → Actions) ===");
+
+  // The refresh token is ~1.7 KB on one line: any manual copy from a terminal
+  // wraps it and corrupts it (AADSTS9002313 on exchange). Never print the raw
+  // value: set the secret through the GitHub API when gh is available, fall
+  // back to the clipboard otherwise.
+  let ghStatus = "gh indisponible";
+  const ghVersion = tryCommand("gh --version");
+  if (ghVersion) {
+    const ghToken = tryCommand("git credential fill <<< $'protocol=https\\nhost=github.com\\n' | grep '^password=' | cut -d= -f2-");
+    if (ghToken) {
+      const setResult = (value: string, name: string): boolean => {
+        try {
+          execSync(`gh secret set ${name} --repo Mamoru-fr/PowerPlatform-Operator --body -`, {
+            input: value,
+            env: { ...process.env, GH_TOKEN: ghToken },
+            stdio: "ignore",
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      const refreshSet = setResult(tokens.refresh_token, "OPERATOR_REFRESH_TOKEN");
+      setResult(clientId, "OPERATOR_CI_CLIENT_ID");
+      setResult(tenantId, "AZURE_TENANT_ID");
+      ghStatus = refreshSet ? "secrets mis à jour directement via gh (aucune copie manuelle)" : "échec de gh secret set — voir presse-papier";
+    } else {
+      ghStatus = "identifiants GitHub introuvables — voir presse-papier";
+    }
+  }
+
+  console.log(`=== Secrets GitHub — ${ghStatus} ===`);
+  if (!ghStatus.startsWith("secrets mis à jour")) {
+    const copied = pbcopy(tokens.refresh_token);
+    console.log("OPERATOR_REFRESH_TOKEN :");
+    console.log(copied
+      ? `  dans le presse-papier (⌘V) — aperçu ${tokens.refresh_token.slice(0, 24)}…${tokens.refresh_token.slice(-12)}`
+      : `  ⚠ copie impossible — ${tokens.refresh_token.slice(0, 24)}…`);
+    console.log(`OPERATOR_CI_CLIENT_ID : ${clientId}`);
+    console.log(`AZURE_TENANT_ID       : ${tenantId}`);
+  }
   console.log("");
-  console.log('Secret "OPERATOR_REFRESH_TOKEN" (valeur ci-dessous — ne pas committer, ne pas partager) :');
-  console.log(tokens.refresh_token);
-  console.log("");
-  console.log('Secret "OPERATOR_CI_CLIENT_ID" :');
-  console.log(clientId);
-  console.log("");
-  console.log('Secret "AZURE_TENANT_ID" :');
-  console.log(tenantId);
-  console.log("");
-  console.log("Note : un refresh token inutilisé expire (~90 jours, politique du tenant) — relancer ce script pour le renouveler.");
-  console.log("Rien n'a été écrit sur disque (décision D7).");
+  console.log("Note : refresh token inutilisé expire (~90 jours, politique du tenant) — relancer ce script pour le renouveler.");
+  console.log("Rien n'est écrit sur disque (décision D7).");
+}
+
+function tryCommand(command: string): string | null {
+  try {
+    return execSync(command, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 void main().then(
