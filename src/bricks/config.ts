@@ -101,6 +101,8 @@ export function importNativeConfig(type: string, source: PowerAutomateAction | u
                 inputs: inputs?.body ?? {},
             };
         }
+        case "Recurrence":
+            return { recurrence: source?.recurrence };
         case "Response": {
             const inputs = source?.inputs as Record<string, unknown> | undefined;
             return {

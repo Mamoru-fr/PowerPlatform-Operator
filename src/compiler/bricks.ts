@@ -176,6 +176,13 @@ export function compileTrigger(
         };
     }
 
+    if (node.brick === "core.recurrenceTrigger") {
+        return {
+            type: "Recurrence",
+            recurrence: value(node, "recurrence"),
+        };
+    }
+
     if (node.brick === "sharepoint.GetOnNewFileItems") {
         return compileNativeOpenApi(node);
     }

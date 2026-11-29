@@ -19,6 +19,7 @@ function native(id: string, label: string, category: string, risk: Risk, powerAu
 }
 export const bricks: BrickManifest[] = [
     native("core.manualTrigger", "Manual Trigger", "Triggers", "LOW", ["Request"]),
+    native("core.recurrenceTrigger", "Recurrence", "Triggers", "LOW", ["Recurrence"]),
     native("core.compose", "Compose", "Data", "LOW", ["Compose"]),
     native("core.parseJson", "Parse JSON", "Data", "LOW", ["ParseJson"]),
     native("core.initializeVariable", "Initialize Variable", "Variables", "LOW", ["InitializeVariable"]),

@@ -88,6 +88,14 @@ export const compilerMatrix: MatrixCase[] = [
         microsoft: "ELIGIBLE",
     },
     {
+        id: "core.recurrenceTrigger",
+        family: "core",
+        fixture: "examples/compiler-recurrence.json",
+        expectedBricks: ["core.recurrenceTrigger", "core.compose"],
+        negatives: [{ fixture: "examples/compiler-recurrence-invalid.json", expectedCodes: ["RECURRENCE_INTERVAL_INVALID"] }],
+        microsoft: "ELIGIBLE",
+    },
+    {
         id: "outlook.Manager_V2",
         family: "outlook",
         fixture: "examples/compiler-outlook-Manager_V2.json",

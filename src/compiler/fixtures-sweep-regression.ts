@@ -48,6 +48,7 @@ const EXPECTED_VALID = new Set([
     "compiler-teams-PostCardToConversation.json",
     "compiler-core-response.json",
     "compiler-childflow.json",
+    "compiler-recurrence.json",
 ]);
 
 // Validates and builds, but round-trip is knowingly divergent.
@@ -87,6 +88,7 @@ const EXPECTED_INVALID = new Set([
     "compiler-teams-PostCardToConversation-invalid.json",
     "compiler-core-response-invalid.json",
     "compiler-childflow-invalid.json",
+    "compiler-recurrence-invalid.json",
 ]);
 
 function loadFixture(name: string): OperatorIR {
