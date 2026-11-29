@@ -17,6 +17,7 @@ $tests = @(
     "odyssee-real-regression.ps1",
     "expression-legacy-regression.ps1",
     "code-first-regression.ps1",
+    "flow-category-regression.ps1",
     "regression-runner.ps1",
     "workspace-cache-regression.ps1",
     "dataverse-regression.ps1",

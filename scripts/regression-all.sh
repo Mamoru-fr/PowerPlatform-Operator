@@ -22,6 +22,7 @@ SUITES=(
     "odyssee-real-regression.sh"
     "expression-legacy-regression.sh"
     "code-first-regression.sh"
+    "flow-category-regression.sh"
     "regression-runner.sh"
     "workspace-cache-regression.sh"
     "dataverse-regression.sh"

@@ -275,7 +275,7 @@ npm run check                       # TypeScript strict (tsc --noEmit)
 | Garde HOLD (gèle d'un flow live, restore vérifié) | ✅ PASS |
 | Politique de sécurité des artefacts (DIAGNOSTIC redacted / RECOVERY exact) | ✅ PASS |
 | Résolution de ressources AUTO / INTERACTIVE / EXPLICIT | ✅ PASS |
-| Indexation workspace + graphe d'impact | ✅ PASS (46 flows, 111 nœuds, 432 arêtes) |
+| Indexation workspace + graphe d'impact — flows TEST exclus de l'impact métier | ✅ PASS (46 flows / 111 nœuds / 432 arêtes ; le flow de jet de test est `category: TEST`, opt-in `includeTestFlows`) |
 | Suites de régression locales (macOS et Windows) | ✅ PASS |
 | **Boucle code-first live** (`flow pull → edit → push → verify → undo`) | ✅ **PASSED_AND_PROVEN** : écriture acceptée par Power Automate, read-back équivalent, **restore bit-exact** (hash avant/après identiques) |
 
