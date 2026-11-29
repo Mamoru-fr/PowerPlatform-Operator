@@ -85,15 +85,15 @@ async function main(): Promise<void> {
     assert(totals.errors.length === 0, `every flow must import without error, got ${totals.errors.length}: ${totals.errors.join(" | ")}`);
     assert(totals.byType["Response"] === undefined, `no opaque Response may remain (A3), found ${totals.byType["Response"] ?? 0}`);
     assert(totals.byType["Workflow"] === undefined, `no opaque Workflow may remain (A4), found ${totals.byType["Workflow"] ?? 0}`);
-    // strict remaining-opacity baseline, measured live 2026-11-29 (A5):
-    // exactly the two bricks still on the roadmap — Recurrence (A7) and the
-    // legacy Expression (A6). Any new opaque type = regression.
-    assert(totals.opaque === 4, `exactly 4 opaque nodes remain (3 Recurrence + 1 Expression), found ${totals.opaque}`);
-    assert(totals.byType["Recurrence"] === 3, `exactly 3 opaque Recurrence (A7 target), found ${totals.byType["Recurrence"] ?? 0}`);
+    // strict remaining-opacity baseline, updated live at A7 (v2.4.9):
+    // Recurrence is now native (A7) — only the legacy Expression (A6) remains.
+    // Any new opaque type = regression.
+    assert(totals.opaque === 1, `exactly 1 opaque node remains (1 Expression, legacy A6), found ${totals.opaque}`);
+    assert(totals.byType["Recurrence"] === undefined, `no opaque Recurrence may remain (A7), found ${totals.byType["Recurrence"] ?? 0}`);
     assert(totals.byType["Expression"] === 1, `exactly 1 opaque Expression (A6 target), found ${totals.byType["Expression"] ?? 0}`);
-    assert(Object.keys(totals.byType).length === 2, `no OTHER opaque type may appear, found: ${Object.keys(totals.byType).join(", ")}`);
+    assert(Object.keys(totals.byType).length === 1, `no OTHER opaque type may appear, found: ${Object.keys(totals.byType).join(", ")}`);
 
-    console.log("PASS: Odyssée real — 46/46 flows import live, 0 Response opaque, 0 Workflow opaque, 4 opaques restants = exactement A7 (Recurrence ×3) + A6 (Expression ×1)");
+    console.log("PASS: Odyssée real — 46/46 flows import live, 0 Response/Workflow/Recurrence opaque, 1 opaque restant = Expression ×1 (A6)");
 }
 
 main().catch((error) => {

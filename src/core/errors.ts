@@ -173,6 +173,18 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le 'workflowId' de la brique child flow doit être un GUID valide (format 8-4-4-4-12 hexadécimal).",
         suggestion: "Corriger `config.workflowId` avec le GUID exact du flow enfant à appeler.",
     },
+    RECURRENCE_SCHEDULE_MISSING: {
+        message: "Le trigger Recurrence n'a pas de bloc 'recurrence' : aucune planification définie.",
+        suggestion: "Ajouter `config.recurrence` avec `interval` et `frequency`, par exemple { interval: 1, frequency: \"Day\", timeZone: \"Romance Standard Time\", schedule: { hours: [\"8\"], minutes: [0] } }.",
+    },
+    RECURRENCE_FREQUENCY_INVALID: {
+        message: "La 'frequency' du trigger Recurrence doit être Second, Minute, Hour, Day, Week ou Month.",
+        suggestion: "Corriger `config.recurrence.frequency` (casse exacte, ex. \"Day\").",
+    },
+    RECURRENCE_INTERVAL_INVALID: {
+        message: "L''interval' du trigger Recurrence doit être un entier entre 1 et 512.",
+        suggestion: "Corriger `config.recurrence.interval` : un entier ≥ 1, par exemple 1 (tous les X 'frequency').",
+    },
 };
 
 export interface ExplainedIssue {

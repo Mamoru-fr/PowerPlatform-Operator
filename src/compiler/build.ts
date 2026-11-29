@@ -5,13 +5,14 @@ import { compileTrigger } from "./bricks.js";
 import type { CompileArtifact } from "./model.js";
 import type { CompilerOptions } from "./options.js";
 import { loadCompilerOptions } from "./options.js";
-import { validateCompilableIR } from "./validate.js";
+import { TRIGGER_BRICKS, validateCompilableIR } from "./validate.js";
 import { powerAutomateName } from "./names.js";
 import { operationMetadata } from "./metadata.js";
 import { createContainerCompilerContext } from "./containers/context.js";
 const SCHEMA = "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#";
 function isTrigger(n: IRNode) {
-    return n.brick === "core.manualTrigger" || n.brick === "dataverse.rowChangedTrigger" || n.brick === "sharepoint.GetOnNewFileItems";
+    // Single source of truth — see TRIGGER_BRICKS in validate.ts.
+    return TRIGGER_BRICKS.has(n.brick);
 }
 function preds(id: string, t: string, e: IREdge[]) {
     return e.filter(x => x.kind === "control" && x.to === id && x.from !== t);

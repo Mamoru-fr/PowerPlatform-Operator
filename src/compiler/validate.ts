@@ -6,9 +6,11 @@ import { createContainerCompilerContext } from "./containers/context.js";
 import { getContainerCompiler } from "./containers/registry.js";
 import { loadCompilerOptions } from "./options.js";
 import { NATIVE_OPENAPI_BRICKS, validateNativeOpenApiNode } from "../bricks/microsoft/compiler.js";
-import { isGuid, isIntegerInRange, isNonEmptyString } from "../core/fields.js";
-export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "powerautomate.childFlow", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
-const TRIGGER_BRICKS = new Set(["core.manualTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
+import { isGuid, isIntegerInRange, isNonEmptyString, isOneOf } from "../core/fields.js";
+export const V23_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "powerautomate.childFlow", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
+// Single source of truth for supported triggers — validate.ts AND build.ts
+// consume it (a hardcoded copy in build.ts caused a build/validate drift).
+export const TRIGGER_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
 const CONTAINER_BRICKS = new Set(["control.condition", "control.scope", "control.foreach", "control.switch", "control.until"]);
 /**
  * Containment integrity — hardening decision (Alexis): the validator must be
@@ -124,6 +126,21 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
             }
             else if (!isGuid(workflowId)) {
                 issues.push({ level: "error", code: "CHILDFLOW_WORKFLOW_ID_INVALID", nodeId: n.id, message: `Child flow brick '${n.id}' has invalid workflowId '${workflowId}': expected the child flow GUID.` });
+            }
+        }
+        if (n.brick === "core.recurrenceTrigger") {
+            const recurrence = n.config.recurrence;
+            if (!recurrence || typeof recurrence !== "object" || Array.isArray(recurrence)) {
+                issues.push({ level: "error", code: "RECURRENCE_SCHEDULE_MISSING", nodeId: n.id, message: `Recurrence trigger '${n.id}' is missing 'recurrence' in config.` });
+            }
+            else {
+                const schedule = recurrence as Record<string, unknown>;
+                if (!isOneOf(schedule.frequency, ["Second", "Minute", "Hour", "Day", "Week", "Month"])) {
+                    issues.push({ level: "error", code: "RECURRENCE_FREQUENCY_INVALID", nodeId: n.id, message: `Recurrence trigger '${n.id}' has invalid frequency '${String(schedule.frequency)}': expected Second, Minute, Hour, Day, Week or Month.` });
+                }
+                if (!isIntegerInRange(schedule.interval, 1, 512)) {
+                    issues.push({ level: "error", code: "RECURRENCE_INTERVAL_INVALID", nodeId: n.id, message: `Recurrence trigger '${n.id}' has invalid interval '${String(schedule.interval)}': expected an integer between 1 and 512.` });
+                }
             }
         }
         if (NATIVE_OPENAPI_BRICKS.has(n.brick)) {

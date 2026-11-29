@@ -22,6 +22,11 @@ export function isIntegerInRange(value: unknown, min: number, max: number): valu
     return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 }
 
+/** True for a string exactly listed in `allowed` (case-sensitive). */
+export function isOneOf<TValue extends string>(value: unknown, allowed: readonly TValue[]): value is TValue {
+    return typeof value === "string" && (allowed as readonly string[]).includes(value);
+}
+
 /**
  * Required-field helpers. `kind` defaults to "Node"; bricks pass their own
  * label (e.g. "Dataverse node") so error messages stay stable per family.
