@@ -260,7 +260,22 @@ npm run check                       # TypeScript strict (tsc --noEmit)
 ```
 
 - Un gate `MISSING` est un échec ; `NOT_APPLICABLE` est réservé aux cas qui ne s'appliquent vraiment pas.
-- **Les négatifs sont obligatoires** : chaque brique prouve qugelle **rejette** correctement les entrées invalides (branches manquantes, expressions absentes, collisions de noms, paramètres requis…).
+- **Les négatifs sont obligatoires** : chaque brique prouve qu'elle rejette correctement les entrées invalides (branches manquantes, expressions absentes, collisions de noms, paramètres requis…).
+
+### CI GitHub (OPS1)
+
+Deux workflows vivent dans `.github/workflows/` :
+
+- **Gates** (`gates.yml`) — à chaque push et PR, sans aucun secret : `tsc` strict, maintenabilité, matrice compilateur, catalogue d'erreurs, sweep des fixtures, toutes les suites de briques (offline), contrat identité + credential CI. Jobs parallèles.
+- **Live** (`live.yml`) — déclenchement manuel uniquement, job unique **séquentiel** (les suites qui écrivent ne doivent jamais se croiser) : `whoami` de preuve, Dataverse, cache workspace, flows réels, et optionnellement la boucle code-first (writes).
+
+Le live s'authentifie en mode délégué (D7) : un refresh token est échangé contre un token frais **à chaque exécution**, rien n'est persisté sur disque. Pour provisionner :
+
+```bash
+./scripts/ci-auth-acquire.sh   # ouvre le navigateur, imprime les 3 valeurs — rien n'est écrit sur disque
+```
+
+Puis coller les trois valeurs dans *Settings → Secrets and variables → Actions* : `OPERATOR_REFRESH_TOKEN`, `OPERATOR_CI_CLIENT_ID`, `AZURE_TENANT_ID`. Le refresh token expire si inutilisé (~90 jours, politique du tenant) : relancer le script pour le renouveler.
 
 ### Ce qui est validé aujourd'hui — prouvé contre du réel, pas contre des fixtures
 
