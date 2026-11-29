@@ -19,6 +19,7 @@ SUITES=(
     "manual-trigger-regression.sh"
     "patcher-regression.sh"
     "fields-regression.sh"
+    "odyssee-real-regression.sh"
     "regression-runner.sh"
     "workspace-cache-regression.sh"
     "dataverse-regression.sh"
