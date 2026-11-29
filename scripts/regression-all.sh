@@ -17,7 +17,7 @@ SUITES=(
     "fixtures-sweep-regression.sh"
     "artifact-security-regression.sh"
     "manual-trigger-regression.sh"
-    "regression-runner.sh",
+    "regression-runner.sh"
     "workspace-cache-regression.sh"
     "dataverse-regression.sh"
     "condition-regression.sh"
