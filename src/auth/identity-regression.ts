@@ -67,4 +67,23 @@ try {
 }
 expect(rejected, "Malformed token must be rejected with a clear error");
 
-console.log("PASS: identity two-mode resolution, injection, per-execution freshness and JWT claim decoding");
+// 6. Mode délégué par token d'accès injecté (OPERATOR_ACCESS_TOKEN) : le broker
+// (UI ou CI) fournit un token frais par exécution ; aucun échange, aucun popup.
+const previousAccessToken = process.env.OPERATOR_ACCESS_TOKEN;
+process.env.OPERATOR_ACCESS_TOKEN = syntheticJwt({ upn: "ci@tenant", tid: "t" });
+try {
+    const staticResolved = resolveCredential();
+    const staticToken = await staticResolved.getToken("https://synthetic.scope/.default");
+    if (staticToken === null || staticToken.token.length === 0) {
+        throw new Error("FAIL: access-token mode must produce a non-empty token without any exchange.");
+    }
+    expect(staticToken.expiresOnTimestamp > Date.now(), "Access-token credential must report a future expiry.");
+} finally {
+    if (previousAccessToken === undefined) {
+        delete process.env.OPERATOR_ACCESS_TOKEN;
+    } else {
+        process.env.OPERATOR_ACCESS_TOKEN = previousAccessToken;
+    }
+}
+
+console.log("PASS: identity three-mode resolution (injected credential, access token, direct), per-execution freshness, JWT claim decoding");

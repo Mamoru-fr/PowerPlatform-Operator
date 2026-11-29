@@ -31,6 +31,17 @@ export function resolveCredential(options: IdentityOptions = {}): TokenCredentia
     if (ciCredential) {
         return ciCredential;
     }
+    // Broker-injected access token (CI single-exchange step, future UI session):
+    // the broker already did the exchange; use the token as-is, no network.
+    const injectedAccessToken = process.env.OPERATOR_ACCESS_TOKEN?.trim();
+    if (injectedAccessToken) {
+        return {
+            getToken: async () => ({
+                token: injectedAccessToken,
+                expiresOnTimestamp: Date.now() + 3600_000,
+            }),
+        };
+    }
     return new InteractiveBrowserCredential({
         redirectUri: BROWSER_REDIRECT_URI,
     });

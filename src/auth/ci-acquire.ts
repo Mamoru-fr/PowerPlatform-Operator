@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
-import { exec } from "node:child_process";
+import { execSync } from "node:child_process";
 import { config } from "../config.js";
 import { decodeAccessTokenClaims } from "./identity.js";
 import { CI_DEFAULT_CLIENT_ID } from "./ci-credential.js";
@@ -25,6 +25,16 @@ interface OAuthTokenResponse {
 
 function base64url(value: Buffer): string {
   return value.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** macOS clipboard: returns true when the value reached the clipboard. */
+function pbcopy(value: string): boolean {
+  try {
+    execSync(`printf '%s' '${value.replace(/'/g, "")}' | pbcopy`, { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function main(): Promise<void> {
@@ -57,7 +67,7 @@ async function main(): Promise<void> {
   console.log("2. Sélectionne le compte à utiliser pour la CI.");
   console.log("");
   console.log("En attente de l'authentification…");
-  exec(`open "${authorizeUrl.toString()}"`);
+  execSync(`open "${authorizeUrl.toString()}"`, { stdio: "ignore" });
 
   const authorization = await new Promise<URLSearchParams>((resolve, reject) => {
     const server = createServer((request, response) => {

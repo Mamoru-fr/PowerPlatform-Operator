@@ -27,11 +27,24 @@ export interface CiCredentialEnvironment {
   /** never contains the token itself */
 }
 
+/**
+ * Secrets pasted from a terminal often arrive wrapped: the 1657-char refresh
+ * token acquires embedded newlines/spaces and the OAuth exchange fails with
+ * AADSTS9002313 "malformed". Secret values never legitimately contain
+ * whitespace — strip it all.
+ */
+export function sanitizeSecret(value: string): string {
+  return value.replace(/\s+/g, "");
+}
+
 function readEnvironment(): { refreshToken?: string; clientId?: string; tenantId?: string } {
+  const refreshToken = process.env[ENV_REFRESH_TOKEN];
+  const clientId = process.env[ENV_CLIENT_ID];
+  const tenantId = process.env[ENV_TENANT_ID];
   return {
-    refreshToken: process.env[ENV_REFRESH_TOKEN]?.trim() || undefined,
-    clientId: process.env[ENV_CLIENT_ID]?.trim() || undefined,
-    tenantId: process.env[ENV_TENANT_ID]?.trim() || undefined,
+    refreshToken: refreshToken ? sanitizeSecret(refreshToken) : undefined,
+    clientId: clientId ? sanitizeSecret(clientId) : undefined,
+    tenantId: tenantId ? sanitizeSecret(tenantId) : undefined,
   };
 }
 
