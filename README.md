@@ -237,6 +237,7 @@ FLOW_ID=<id-du-flow> npm run flow:graph
 | Famille | Commandes `npm run …` | Effet |
 |---|---|---|
 | Flows | `flow:list` `flow:inspect` `flow:graph` `flow:plan` `flow:apply` `flow:rollback` | READ / WRITE (plan = local, apply = WRITE) |
+| **Code-first** | `flow:pull` `flow:push` `flow:push-undo` `flow:verify` | pull/verify = READ · push/undo = WRITE (CONFIRM_WRITE, rollback auto si vérification échoue) |
 | IR | `ir:import` `ir:validate` | local |
 | Compilateur | `compile:validate` `compile:build` `compile:roundtrip` `compile:probe` (+ `dataverse`, `hold`, `restore`) | local / WRITE via probe |
 | Solutions | `solution:list` `solution:inspect` `solution:explore` `solution:context` | READ |
@@ -276,6 +277,7 @@ npm run check                       # TypeScript strict (tsc --noEmit)
 | Résolution de ressources AUTO / INTERACTIVE / EXPLICIT | ✅ PASS |
 | Indexation workspace + graphe d'impact | ✅ PASS (46 flows, 111 nœuds, 432 arêtes) |
 | Suites de régression locales (macOS et Windows) | ✅ PASS |
+| **Boucle code-first live** (`flow pull → edit → push → verify → undo`) | ✅ **PASSED_AND_PROVEN** : écriture acceptée par Power Automate, read-back équivalent, **restore bit-exact** (hash avant/après identiques) |
 
 ### Limites assumées (dites, jamais cachées)
 
