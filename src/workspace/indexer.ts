@@ -10,6 +10,28 @@ import { importFlowToIR } from "../ir/importer.js";
 import type { FlowRecord } from "../flows/model.js";
 import { loadTableCatalog } from "./canonical.js";
 import { buildWorkspaceGraph } from "./graph.js";
+import { flowCategory } from "./categories.js";
+
+/**
+ * Cache migration — category (A10) is a pure function of the flow id, so a
+ * fragment persisted before A10 is re-annotated deterministically instead of
+ * invalidating the etag cache.
+ */
+function migrateFragmentCategories(fragment: FlowFragment): FlowFragment {
+    if (fragment.category !== undefined) {
+        return fragment;
+    }
+    const category = flowCategory(fragment.flowId);
+    return {
+        ...fragment,
+        category,
+        nodes: fragment.nodes.map((node) =>
+            node.id === `flow:${fragment.flowId}` && node.category === undefined
+                ? { ...node, category }
+                : node,
+        ),
+    };
+}
 import type { FlowFragment, IndexedEdge, IndexedNode, WorkspaceIndex, } from "./model.js";
 interface SolutionWorkflowComponent {
     objectid: string;
@@ -85,12 +107,20 @@ function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: strin
     const record = live.body;
     const ir = importFlowToIR(record.workflowid, record.name, record.clientdata);
     const graph = buildWorkspaceGraph(ir);
-    const nodes = canonicalizeNodes(graph.nodes, tableCatalog);
+    const category = flowCategory(flowId);
+    // the flow's own node carries the category (child-flow nodes inherit
+    // theirs from their own fragment via mergeNodes)
+    const nodes = canonicalizeNodes(graph.nodes, tableCatalog).map((node) =>
+        node.id === `flow:${flowId}` && node.category === undefined
+            ? { ...node, category }
+            : node,
+    );
     return {
         flowId,
         flowName: record.name,
         etag: live.etag ?? undefined,
         modifiedOn: record.modifiedon,
+        category,
         nodes,
         edges: createIndexedEdges(graph, nodes, record.workflowid, record.name),
         risk: ir.risk,
@@ -115,7 +145,7 @@ async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, 
             if (cached &&
                 meta.etag &&
                 cached.etag === meta.etag) {
-                state.flows[flowId] = cached;
+                state.flows[flowId] = migrateFragmentCategories(cached);
                 state.counters.cachedFlows++;
                 continue;
             }
@@ -169,6 +199,9 @@ function mergeNodes(flows: Record<string, FlowFragment>): IndexedNode[] {
                     aliases: [...node.aliases],
                 });
                 continue;
+            }
+            if (current.category === undefined && node.category !== undefined) {
+                current.category = node.category;
             }
             current.aliases = [...new Set([
                     ...current.aliases,

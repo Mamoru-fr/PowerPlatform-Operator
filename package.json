@@ -74,6 +74,7 @@
     "regression:odyssee-real": "tsx src/workspace/odyssee-real-regression.ts",
     "regression:expression-legacy": "tsx src/workspace/expression-legacy-regression.ts",
     "regression:code-first": "tsx src/flows/code-first-regression.ts",
+    "regression:flow-category": "tsx src/workspace/flow-category-regression.ts",
     "regression:switch": "tsx src/compiler/switch-regression.ts",
     "regression:switch-roundtrip": "tsx src/compiler/switch-roundtrip-regression.ts",
     "regression:hold-safety": "tsx src/compiler/hold-safety-regression.ts",
