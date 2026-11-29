@@ -14,6 +14,8 @@
     "flow:push-undo": "tsx src/cli/index.ts flow push:undo",
     "flow:verify": "tsx src/cli/index.ts flow verify",
     "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "whoami": "tsx src/cli/index.ts operator whoami",
     "regression:identity": "tsx src/auth/identity-regression.ts",
     "regression:ci-credential": "tsx src/auth/ci-credential-regression.ts",
@@ -99,6 +101,7 @@
   "devDependencies": {
     "@types/node": "latest",
     "tsx": "latest",
-    "typescript": "latest"
+    "typescript": "latest",
+    "vitest": "^5.1.2"
   }
 }
