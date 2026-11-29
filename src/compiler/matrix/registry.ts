@@ -72,6 +72,14 @@ export const compilerMatrix: MatrixCase[] = [
         microsoft: "LOCAL_ONLY",
     },
     {
+        id: "core.response",
+        family: "core",
+        fixture: "examples/compiler-core-response.json",
+        expectedBricks: ["core.response"],
+        negatives: [{ fixture: "examples/compiler-core-response-invalid.json", expectedCodes: ["RESPONSE_STATUS_CODE_INVALID"] }],
+        microsoft: "ELIGIBLE",
+    },
+    {
         id: "outlook.Manager_V2",
         family: "outlook",
         fixture: "examples/compiler-outlook-Manager_V2.json",

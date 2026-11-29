@@ -123,6 +123,15 @@ const compilers: BrickCompiler[] = [
         type: "Query",
         inputs: value(node, "inputs"),
     })),
+    createCompiler("core.response", (node) => ({
+        type: "Response",
+        inputs: {
+            statusCode: value(node, "statusCode"),
+            body: value(node, "body"),
+            headers: value(node, "headers"),
+            schema: value(node, "schema"),
+        },
+    })),
     createCompiler("control.terminate", (node) => ({
         type: "Terminate",
         inputs: value(node, "inputs"),

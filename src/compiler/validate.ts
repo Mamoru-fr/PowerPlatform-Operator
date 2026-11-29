@@ -6,7 +6,7 @@ import { createContainerCompilerContext } from "./containers/context.js";
 import { getContainerCompiler } from "./containers/registry.js";
 import { loadCompilerOptions } from "./options.js";
 import { NATIVE_OPENAPI_BRICKS, validateNativeOpenApiNode } from "../bricks/microsoft/compiler.js";
-export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
+export const V23_BRICKS = new Set(["core.manualTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
 const TRIGGER_BRICKS = new Set(["core.manualTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
 const CONTAINER_BRICKS = new Set(["control.condition", "control.scope", "control.foreach", "control.switch", "control.until"]);
 /**
@@ -106,6 +106,15 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
         if (!V23_BRICKS.has(n.brick)) {
             issues.push({ level: "error", code: "UNSUPPORTED_BRICK", nodeId: n.id, message: `Brick '${n.brick}' is not compilable in V2.3.` });
             continue;
+        }
+        if (n.brick === "core.response") {
+            const statusCode = n.config.statusCode;
+            if (statusCode === undefined || statusCode === null || statusCode === "") {
+                issues.push({ level: "error", code: "RESPONSE_STATUS_CODE_MISSING", nodeId: n.id, message: `Response brick '${n.id}' is missing 'statusCode' in config.` });
+            }
+            else if (typeof statusCode !== "number" || !Number.isInteger(statusCode) || statusCode < 100 || statusCode > 599) {
+                issues.push({ level: "error", code: "RESPONSE_STATUS_CODE_INVALID", nodeId: n.id, message: `Response brick '${n.id}' has invalid statusCode '${String(statusCode)}': expected an integer between 100 and 599.` });
+            }
         }
         if (NATIVE_OPENAPI_BRICKS.has(n.brick)) {
             for (const code of validateNativeOpenApiNode(n)) {

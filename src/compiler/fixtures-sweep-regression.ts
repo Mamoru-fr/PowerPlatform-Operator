@@ -46,6 +46,7 @@ const EXPECTED_VALID = new Set([
     "compiler-sharepoint-GetOnNewFileItems.json",
     "compiler-sharepoint-PatchFileItem.json",
     "compiler-teams-PostCardToConversation.json",
+    "compiler-core-response.json",
 ]);
 
 // Validates and builds, but round-trip is knowingly divergent.
@@ -83,6 +84,7 @@ const EXPECTED_INVALID = new Set([
     "compiler-sharepoint-GetOnNewFileItems-invalid.json",
     "compiler-sharepoint-PatchFileItem-invalid.json",
     "compiler-teams-PostCardToConversation-invalid.json",
+    "compiler-core-response-invalid.json",
 ]);
 
 function loadFixture(name: string): OperatorIR {
