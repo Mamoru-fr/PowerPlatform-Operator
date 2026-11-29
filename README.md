@@ -330,7 +330,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 | A9 | Boucle code-first CLI : `flow pull / push / verify` | à faire | — |
 | A10 | Workspace : `category=TEST` sur le flow de test | à faire | — |
 
-**Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase, une sous-issue par étape (hiérarchie parent/enfant), labels `epic` / `phase-N` / `version:X` / `area:*` / `status:*`. Manifeste prêt à être créé : `.vibe/plans/roadmap-issues.json` (local). La création nécessite la permission **Issues: Read & write** sur l'App GitHub utilisée par Vibe (Settings → Installations) ; le **Project** (board/roadmap) se crée ensuite en 2 clics dans l'UI GitHub en liant ces issues.
+**Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase (#11 Phase 0 · #15 Phase 1 · #17 Phase 2 · #21 Phase 3 · #23 Phase 4 · #41 Phase 5 · #43 Horizon MCP), une sous-issue par étape (hiérarchie parent/enfant), la version de chaque tâche majeure dans son titre (`[A5 · v2.4.5] …`). Manifeste local : `.vibe/plans/roadmap-issues.json` (numéros d'issues + points de version). Le **Project** (créé côté UI) regroupe ces issues.
 
 Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
 
@@ -344,7 +344,7 @@ Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœ
 | `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
 | `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
 
-**Schéma de version** : `majeure.mineure.phase.build.tranche` — chaque tranche (A-x) mergée = +1 tranche ; chaque build fermé = +1 build + tag ; chaque phase clôturée = +1 phase + release (merge par le maître seul) ; majeure/mineure réservées aux refontes (ex. UI web → `3.x`/`4.x`). Baselines de régression obligatoires par version (D5).
+**Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
 
 ### Journal de bord
 
