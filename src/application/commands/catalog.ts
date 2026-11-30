@@ -40,7 +40,7 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "workspace.graph", description: "Build a workspace graph.", effect: "READ" },
     { id: "workspace.index", description: "Build or refresh a solution workspace index.", effect: "READ" },
     { id: "impact.inspect", description: "Inspect inverse resource impact.", effect: "READ" },
-    { id: "brick.list", description: "List Operator bricks.", effect: "READ" },
+// brick.list: real controller lives in ../controllers/bricks.ts
     { id: "compile.validate", description: "Validate compilable IR locally.", effect: "READ" },
     { id: "compile.build", description: "Compile IR to local Power Automate artifacts.", effect: "READ" },
     { id: "compile.roundtrip", description: "Run local semantic compiler round-trip.", effect: "READ" },
