@@ -1,4 +1,4 @@
-import { parseFlow } from "./model.js";
+import { parseFlow } from "../flows/model.js";
 
 /** Shape lâche d'une action/branche Power Automate (JSON libre du clientdata). */
 type PALike = {

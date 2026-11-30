@@ -1,9 +1,9 @@
 import type { ExpressionReference, IREdge, IRNode, OperatorIR, Risk } from "./model.js";
-import { buildFlowGraph } from "../flows/graph.js";
+import { buildFlowGraph } from "./graph.js";
 import { findBrick } from "../bricks/sdk.js";
 import { recognizeConnector } from "../bricks/connectors.js";
 import { importNativeConfig } from "../bricks/config.js";
-import { indexFlowSource } from "../flows/source-index.js";
+import { indexFlowSource } from "../power-automate/source-index.js";
 import { analyzeReferences } from "../expressions/references.js";
 import { isCurrentIterationTarget, normalizeIterationTarget } from "../expressions/iteration-context.js";
 const rank: Record<Risk, number> = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 };

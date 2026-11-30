@@ -1,5 +1,5 @@
 import { recognizeConnector } from "./registry.js";
-import { indexFlowSource } from "../flows/source-index.js";
+import { indexFlowSource } from "../power-automate/source-index.js";
 import { getOpenApiConnectionInputs, } from "../power-automate/guards.js";
 import type { ConnectorRecognition } from "./model.js";
 import type { PowerAutomateHost } from "../power-automate/model.js";
