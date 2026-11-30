@@ -52,7 +52,7 @@
     "condition:validate": "tsx src/lib/compiler/containers/condition-cli.ts validate",
     "condition:build": "tsx src/lib/compiler/containers/condition-cli.ts build",
     "condition:roundtrip": "tsx src/lib/compiler/containers/condition-cli.ts roundtrip",
-    "command:list": "tsx application/command-cli.ts list",
+    "command:list": "tsx src/application/command-cli.ts list",
     "regression": "powershell -ExecutionPolicy Bypass -File ./scripts/regression-runner.ps1",
     "regression:dataverse": "powershell -ExecutionPolicy Bypass -File ./scripts/dataverse-regression.ps1",
     "regression:condition": "powershell -ExecutionPolicy Bypass -File ./scripts/condition-regression.ps1",
