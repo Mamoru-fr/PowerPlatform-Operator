@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { OperatorIR } from "../../../lib/ir/model.js";
-import type { CommandRegistry } from "../../../lib/application/registry.js";
-import { getCommandRegistry } from "../../../lib/application/default-registry.js";
-import { runCommand } from "../../../lib/application/run.js";
-import type { IRValidateOutput } from "../../../lib/application/controllers/ir.js";
-import type { CompileValidateOutput } from "../../../lib/application/controllers/compile.js";
+import type { OperatorIR } from "../../lib/ir/model.js";
+import type { CommandRegistry } from "../../application/registry.js";
+import { getCommandRegistry } from "../../application/default-registry.js";
+import { runCommand } from "../../application/run.js";
+import type { IRValidateOutput } from "../../application/controllers/ir.js";
+import type { CompileValidateOutput } from "../../application/controllers/compile.js";
 
 const registry: CommandRegistry = getCommandRegistry();
 

@@ -1,4 +1,4 @@
-import { OperatorError } from "../core/errors.js";
+import { OperatorError } from "../lib/core/errors.js";
 import type { CommandEffect } from "./command.js";
 export interface CommandPolicyInput {
     effect: CommandEffect;

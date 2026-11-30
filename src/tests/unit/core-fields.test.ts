@@ -7,7 +7,7 @@ import {
     requireRecordField,
     requireStringField,
     requireValueField,
-} from "../../../lib/core/fields.js";
+} from "../../lib/core/fields.js";
 
 describe("core/fields — gardes de type", () => {
     it("isGuid accepte un GUID canonique et rejette le reste", () => {

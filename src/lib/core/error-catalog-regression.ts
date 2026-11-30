@@ -86,7 +86,7 @@ function collectTsFiles(dir: string, out: string[] = []): string[] {
     return out;
 }
 
-const scannedRoots = ["lib/compiler", "lib/core", "lib/auth", "lib/ir"];
+const scannedRoots = ["src/lib/compiler", "src/lib/core", "src/lib/auth", "src/lib/ir"];
 const literalCodes = new Set<string>();
 for (const root of scannedRoots) {
     if (!statSync(root).isDirectory()) continue;
