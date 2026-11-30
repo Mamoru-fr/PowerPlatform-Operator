@@ -1,12 +1,23 @@
+import type { ApplicationCommand } from "./command.js";
 import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
+import { irValidateCommand } from "./controllers/ir.js";
+import { compileValidateCommand } from "./controllers/compile.js";
 import { CommandRegistry } from "./registry.js";
+
+const realControllers: ApplicationCommand<unknown, unknown>[] = [
+    brickListCommand,
+    irValidateCommand,
+    compileValidateCommand,
+];
 
 let registry: CommandRegistry | null = null;
 export function getCommandRegistry(): CommandRegistry {
     if (!registry) {
         registry = new CommandRegistry();
-        registry.register(brickListCommand);
+        for (const controller of realControllers) {
+            registry.register(controller);
+        }
         for (const command of catalogCommands) {
             registry.register(command);
         }
