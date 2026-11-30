@@ -1,23 +1,11 @@
 import type { IREdge, IRNode, OperatorIR } from "../../ir/model.js";
-import type { FlowRunStatus, PowerAutomateAction } from "../../power-automate/model.js";
+import type { FlowRunStatus } from "../../power-automate/model.js";
 import { compileAction } from "../bricks.js";
 import type { CompilerOptions } from "../options.js";
 import { buildActionNameMap, rewriteActionReferences } from "../names.js";
 import { operationMetadata } from "../metadata.js";
+import type { ContainerCompilerContext } from "./context-types.js";
 import { getContainerCompiler } from "./registry.js";
-export interface ContainerCompilerContext {
-    readonly ir: OperatorIR;
-    readonly options: CompilerOptions;
-    readonly names: Map<string, string>;
-    getChildren(parentId: string, branch: string): IRNode[];
-    compileNode(node: IRNode): PowerAutomateAction;
-    compileChildren(parentId: string, branch: string): Record<string, PowerAutomateAction>;
-    internalRunAfter(nodeId: string, siblings: Set<string>): Record<string, FlowRunStatus[]>;
-    rewriteConfig<T>(value: T): T;
-    metadata(nodeId: string): {
-        operationMetadataId: string;
-    };
-}
 function statuses(values?: string[]): FlowRunStatus[] {
     return values?.length ? values as FlowRunStatus[] : ["Succeeded"];
 }

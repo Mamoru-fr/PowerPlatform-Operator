@@ -3,7 +3,7 @@ import { OperatorError } from "../core/errors.js";
 import { parseFlowId } from "../core/identifiers.js";
 import { inspectFlowConnections } from "../connections/inspect.js";
 import { resolveOpenApiHostTemplate } from "../connections/host-template.js";
-import { clearRuntimeCompilerOptions, setRuntimeCompilerOptions } from "./options.js";
+import { clearRuntimeCompilerOptions, setRuntimeCompilerOptions } from "../compiler/options.js";
 import { runCompilerProbe } from "./probe.js";
 const DATAVERSE_API = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps";
 function requireDifferentFlows(target: string, donor: string): void {
