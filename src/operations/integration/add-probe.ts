@@ -11,8 +11,8 @@ import { writeDiagnosticArtifact } from "../../security/artifact-policy.js";
 import { getFlow, updateClientData } from "../../flows/repository.js";
 import type { OperatorIR } from "../../ir/model.js";
 import type { PowerAutomateAction, PowerAutomateClientData } from "../../power-automate/model.js";
-import { compileIR } from "../build.js";
-import { powerAutomateName } from "../names.js";
+import { compileIR } from "../../compiler/build.js";
+import { powerAutomateName } from "../../compiler/names.js";
 import { applyIntegrationParameterOverrides, isolateOpenApiAction, resolveEnvironmentParameters, resolveIntegrationResourceParameters, unresolvedDynamicParameters } from "./dependencies.js";
 
 interface IntegrationReport {

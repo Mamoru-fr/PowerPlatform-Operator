@@ -11,8 +11,8 @@ import { config } from "../core/config.js";
 import { getFlow, updateClientData, } from "../flows/repository.js";
 import { importFlowToIR } from "../ir/importer.js";
 import type { OperatorIR } from "../ir/model.js";
-import { compileIR } from "./build.js";
-import { compareSemanticIR, roundtripIR, } from "./roundtrip.js";
+import { compileIR } from "../compiler/build.js";
+import { compareSemanticIR, roundtripIR, } from "../compiler/roundtrip.js";
 interface ProbeLiveComparison {
     equivalent: boolean;
     differences: string[];

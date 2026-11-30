@@ -6,7 +6,7 @@ import { compileIR } from "../build.js";
 import { roundtripIR } from "../roundtrip.js";
 import { validateCompilableIR } from "../validate.js";
 import { compilerMatrix } from "./registry.js";
-import { findExternalDependencies, isolateOpenApiAction } from "../integration/dependencies.js";
+import { findExternalDependencies, isolateOpenApiAction } from "../../operations/integration/dependencies.js";
 import type { MatrixCase, MatrixCaseResult, MatrixGateResult } from "./model.js";
 
 async function readIR(path: string): Promise<OperatorIR> {
