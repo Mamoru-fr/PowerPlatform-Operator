@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { parse as parseYaml } from "yaml";
 import { parseFlowYaml } from "../../lib/authoring/yaml-parser.js";
 import { irToYaml } from "../../lib/authoring/yaml-exporter.js";
 import type { OperatorIR } from "../../lib/ir/model.js";

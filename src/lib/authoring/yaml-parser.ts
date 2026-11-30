@@ -3,6 +3,20 @@ import { OperatorError } from "../core/errors.js";
 import { bricks } from "../bricks/sdk.js";
 import type { OperatorIR } from "../ir/model.js";
 
+/** Spec YAML lisible d'un flow — la source de vérité de l'authoring (décision D3). */
+export interface FlowYamlSpec {
+    name: string;
+    trigger: { id?: string; brick: string; config?: Record<string, unknown> };
+    actions?: FlowYamlAction[];
+}
+
+export interface FlowYamlAction {
+    id?: string;
+    brick: string;
+    config?: Record<string, unknown>;
+    actions?: FlowYamlAction[];
+}
+
 /**
  * parseFlowYaml — transforme un YAML lisible en IR valide.
  *
@@ -36,11 +50,12 @@ export function parseFlowYaml(yamlText: string): OperatorIR {
         config: spec.trigger.config ?? {},
     });
 
-    // 2. Les actions : chaînage linéaire en edges de contrôle.
+    // 2. Les actions : chaînage linéaire en edges de contrôle. L'edge sortant
+    //    du trigger porte ["Fired"] (convention de l'importer).
     let previousId = triggerId;
     for (const action of spec.actions ?? []) {
         const actionId = addNode(action, nodes, edges);
-        edges.push({ from: previousId, to: actionId, kind: "control", statuses: ["Succeeded"] });
+        edges.push({ from: previousId, to: actionId, kind: "control", statuses: previousId === triggerId ? ["Fired"] : ["Succeeded"] });
         previousId = actionId;
     }
 
@@ -69,14 +84,15 @@ function addNode(action: FlowYamlAction, nodes: OperatorIR["nodes"], edges: Oper
         risk: "LOW",
         config: action.config ?? {},
     });
-    // Sous-actions : le premier enfant est contenu par le parent (edge de
-    // contenance, branch "body"), les suivants sont chaînés entre eux.
+    // Sous-actions : convention de l'importer — CHAQUE enfant est contenu par
+    // le parent (edge de contenance, branch "body"), et les enfants consécutifs
+    // sont chaînés entre eux (edges de contrôle Succeeded, l'ordre de la liste
+    // YAML étant l'ordre d'exécution).
     let previousChildId: string | null = null;
     for (const child of action.actions ?? []) {
         const childId = addNode(child, nodes, edges);
-        if (previousChildId === null) {
-            edges.push({ from: actionId, to: childId, kind: "contains", statuses: [], branch: "body" });
-        } else {
+        edges.push({ from: actionId, to: childId, kind: "contains", statuses: [], branch: "body" });
+        if (previousChildId !== null) {
             edges.push({ from: previousChildId, to: childId, kind: "control", statuses: ["Succeeded"] });
         }
         previousChildId = childId;
