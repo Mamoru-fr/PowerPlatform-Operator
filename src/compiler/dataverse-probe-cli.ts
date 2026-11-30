@@ -1,5 +1,5 @@
 import { getErrorMessage } from "../core/errors.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { runDataverseCompilerProbe } from "./dataverse-probe.js";
 console.log(`Environment: ${config.baseUrl}`);
 console.log("DATAVERSE COMPILER PROBE: temporary live definition replacement with mandatory rollback. Flow execution is not requested.");

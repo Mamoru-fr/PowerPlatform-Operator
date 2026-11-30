@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { getOptionalEnvironmentValue } from "../core/environment.js";
 import { parseSolutionId } from "../core/identifiers.js";
 import { readJsonFile, writeJsonFile, } from "../core/json.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { allPages } from "../dataverse/paging.js";
 import { getFlow, getFlowMeta } from "../flows/repository.js";
 import { importFlowToIR } from "../ir/importer.js";

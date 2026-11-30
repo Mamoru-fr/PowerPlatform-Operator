@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getRequiredEnvironmentValue } from "../core/environment.js";
 import { getErrorMessage } from "../core/errors.js";
 import { inspectConnectionReference } from "./inspect.js";

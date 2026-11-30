@@ -4,7 +4,7 @@ import { sha256 } from "../core/hash.js";
 import { getRequiredEnvironmentValue } from "../core/environment.js";
 import { parseFlowId } from "../core/identifiers.js";
 import { readJsonFile } from "../core/json.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getFlow, updateClientData } from "./repository.js";
 import { importFlowToIR } from "../ir/importer.js";
 import type { OperatorIR } from "../ir/model.js";

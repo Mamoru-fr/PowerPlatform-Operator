@@ -1,7 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { writeRecoveryArtifact, unwrapArtifact } from "../security/artifact-policy.js";
 import { resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 export type Operation = {
     id: string;
     createdAt: string;

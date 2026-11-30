@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../../config.js";
+import { config } from "../../core/config.js";
 import { flowConnectionReferenceValue, resolveEnvironmentConnectionReference } from "../../connection-references/repository.js";
 import { getOptionalEnvironmentValue, getRequiredEnvironmentValue, requireEnvironmentConfirmation } from "../../core/environment.js";
 import { OperatorError } from "../../core/errors.js";

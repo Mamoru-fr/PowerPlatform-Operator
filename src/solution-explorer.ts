@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "./config.js";
+import { config } from "./core/config.js";
 import { allPages } from "./dataverse/paging.js";
 import { dv } from "./dataverse/client.js";
 import { describeType } from "./registry.js";

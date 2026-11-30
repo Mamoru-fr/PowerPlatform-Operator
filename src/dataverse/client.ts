@@ -1,6 +1,6 @@
 import { getTokenProvider } from "../auth/service.js";
 import type { TokenProvider } from "../auth/token-provider.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 
 export interface DvResult<T> {
     status: number;

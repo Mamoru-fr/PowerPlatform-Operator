@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { OperatorError } from "../core/errors.js";
 import { dv } from "../dataverse/client.js";
 import type { ConnectionReferenceBinding, ConnectionReferenceInspection, ConnectionReferenceResource, } from "./model.js";

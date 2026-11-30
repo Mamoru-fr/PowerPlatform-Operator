@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getOptionalEnvironmentValue, getRequiredEnvironmentValue } from "../core/environment.js";
 import { listEnvironmentConnectionReferences, resolveEnvironmentConnectionReference } from "./repository.js";
 import { partiallyMask } from "../security/redaction.js";
