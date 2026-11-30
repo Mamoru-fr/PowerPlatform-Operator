@@ -7,7 +7,7 @@ import { sha256 } from "../core/hash.js";
 import { parseFlowId } from "../core/identifiers.js";
 import { readJsonFile } from "../core/json.js";
 import { writeDiagnosticArtifact } from "../security/artifact-policy.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getFlow, updateClientData, } from "../flows/repository.js";
 import { importFlowToIR } from "../ir/importer.js";
 import type { OperatorIR } from "../ir/model.js";

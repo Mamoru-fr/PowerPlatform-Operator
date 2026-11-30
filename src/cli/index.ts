@@ -1,10 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getFlow } from "../flows/repository.js";
 import { parseFlow } from "../flows/model.js";
 import { inspectSolution, listResource, searchAll, } from "../resources.js";
-import { saveExecution } from "../output.js";
+import { saveExecution } from "../core/output.js";
 import { exploreSolution } from "../solution-explorer.js";
 import { saveFlowContext, saveSolutionContext, } from "../context.js";
 import { applyOperation, plan, rollbackOperation, } from "../operations/service.js";

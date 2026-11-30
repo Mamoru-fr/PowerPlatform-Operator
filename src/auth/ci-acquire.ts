@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
 import { execSync } from "node:child_process";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { decodeAccessTokenClaims } from "./identity.js";
 import { CI_DEFAULT_CLIENT_ID } from "./ci-credential.js";
 

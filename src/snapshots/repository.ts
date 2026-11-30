@@ -1,6 +1,6 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { readJsonFile, writeJsonFile } from "../core/json.js";
 import { writeRecoveryArtifact } from "../security/artifact-policy.js";
 import type { SnapshotManifest } from "./model.js";

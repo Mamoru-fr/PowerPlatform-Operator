@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getOptionalEnvironmentValue } from "../core/environment.js";
 import { parseSolutionId } from "../core/identifiers.js";
 import { allPages } from "../dataverse/paging.js";

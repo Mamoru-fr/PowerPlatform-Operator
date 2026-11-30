@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { getErrorMessage } from "../core/errors.js";
 import { holdCompilerProbe, restoreCompilerHold } from "./hold.js";
 async function main() {

@@ -1,5 +1,5 @@
 import { getErrorMessage } from "../core/errors.js";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { runCompilerProbe } from "./probe.js";
 async function main(): Promise<void> {
     console.log(`Environment: ${config.baseUrl}`);

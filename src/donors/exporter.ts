@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 
 interface DonorGroup {
     key: string;

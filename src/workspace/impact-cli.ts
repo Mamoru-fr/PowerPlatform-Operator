@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { inspectImpact } from "./impact.js";
 import type { WorkspaceIndex } from "./model.js";
 function required(name: string) {

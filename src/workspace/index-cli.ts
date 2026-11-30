@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { config } from "../core/config.js";
 import { buildSolutionIndex } from "./indexer.js";
 console.log(`Environment: ${config.baseUrl}`);
 buildSolutionIndex().then(({ outputPath, index }) => {

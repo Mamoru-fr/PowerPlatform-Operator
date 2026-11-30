@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../../config.js";
+import { config } from "../../core/config.js";
 import type { OperatorIR } from "../../ir/model.js";
 import { compileIR } from "../build.js";
 import { roundtripIR } from "../roundtrip.js";
