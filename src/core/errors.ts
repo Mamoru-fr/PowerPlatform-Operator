@@ -189,6 +189,33 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Cette action utilise le type legacy « Expression », reconnu mais non compilable (décision D8).",
         suggestion: "Retirer l'action du flow ou la remplacer par une action moderne (Compose, Condition…) — l'action legacy reste visible dans l'IR pour l'audit.",
     },
+
+    FLOW_NOT_FOUND: {
+        message: "Le flow demandé est introuvable dans l'environnement (ou l'accès est refusé).",
+        suggestion: "Vérifier l'identifiant du flow et l'environnement cible, puis lister les flows avec `npm run flow:list`.",
+    },
+
+    COMMAND_NOT_FOUND: {
+        message: "Commande inconnue de l'opérateur.",
+        suggestion: "Lister les commandes disponibles avec `npm run command:list` puis corriger l'identifiant.",
+    },
+    DUPLICATE_COMMAND: {
+        message: "Deux commandes portent le même identifiant — enregistrement refusé.",
+        suggestion: "Un contrôleur réel remplace un stub du catalogue : retirer le stub en doublon, pas le contrôleur.",
+    },
+    WRITE_CONFIRMATION_REQUIRED: {
+        message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
+        suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",
+    },
+    CRITICAL_CONFIRMATION_REQUIRED: {
+        message: "Opération critique (rollback, restauration) : double confirmation requise.",
+        suggestion: "Relancer avec les confirmations écriture ET critique (l'UI demandera les deux).",
+    },
+    UNEXPECTED_ERROR: {
+        message: "Erreur inattendue — hors catalogue.",
+        suggestion: "Relancer la commande ; si l'erreur persiste, noter le message brut et ouvrir une issue avec la sortie complète.",
+    },
+
 };
 
 export interface ExplainedIssue {
