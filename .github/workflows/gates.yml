@@ -14,7 +14,7 @@ on:
 jobs:
   unit:
     name: Unit tests (vitest — function level)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,7 +29,7 @@ jobs:
 
   core:
     name: Core (tsc, maintainability, matrix, catalog, sweep)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -50,7 +50,7 @@ jobs:
 
   compiler:
     name: Compiler CLI (validate, build, roundtrip)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -71,7 +71,7 @@ jobs:
 
   flows:
     name: Flow bricks (offline suites)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -104,7 +104,7 @@ jobs:
 
   identity:
     name: Identity & CI credential contract
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
