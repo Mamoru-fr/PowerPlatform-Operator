@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_CATALOG, explainIssue, explainIssues, getErrorMessage } from "../../core/errors.js";
+import { ERROR_CATALOG, explainIssue, explainIssues, getErrorMessage } from "../../../lib/core/errors.js";
 
 describe("core/errors — intégrité du catalogue (D6)", () => {
     it("chaque entrée du catalogue porte un message lisible et une suggestion", () => {

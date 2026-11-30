@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { OperatorError } from "../../core/errors.js";
-import { CommandRegistry } from "../../application/registry.js";
-import type { ApplicationCommand, CommandEffect } from "../../application/command.js";
-import { commandFailure, commandOk, toCommandResult } from "../../application/result.js";
-import type { CommandResult } from "../../application/result.js";
-import { runCommand } from "../../application/run.js";
-import { brickListCommand } from "../../application/controllers/bricks.js";
-import type { BrickListOutput } from "../../application/controllers/bricks.js";
+import { OperatorError } from "../../../lib/core/errors.js";
+import { CommandRegistry } from "../../../lib/application/registry.js";
+import type { ApplicationCommand, CommandEffect } from "../../../lib/application/command.js";
+import { commandFailure, commandOk, toCommandResult } from "../../../lib/application/result.js";
+import type { CommandResult } from "../../../lib/application/result.js";
+import { runCommand } from "../../../lib/application/run.js";
+import { brickListCommand } from "../../../lib/application/controllers/bricks.js";
+import type { BrickListOutput } from "../../../lib/application/controllers/bricks.js";
 
 function localRegistry(commands: ApplicationCommand<unknown, unknown>[]): CommandRegistry {
     const registry = new CommandRegistry();
