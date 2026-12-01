@@ -22,6 +22,10 @@ export const flowPlanCommand: ApplicationCommand<FlowPlanInput, FlowPlanOutput> 
     id: "flow.plan",
     description: "Diff the proposed IR against the live flow (no write).",
     effect: "READ",
+    help: {
+        input: "{ flowId: string (Dataverse workflow id GUID), proposedIR: OperatorIR } — the door to read BEFORE any write.",
+        example: { flowId: "af183d61-9827-f111-8342-0022489a401e", proposedIR: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [], edges: [] } },
+    },
     async execute(input: FlowPlanInput): Promise<FlowPlanOutput> {
         const flowId = parseFlowId(input.flowId);
         const live = await getFlow(flowId);

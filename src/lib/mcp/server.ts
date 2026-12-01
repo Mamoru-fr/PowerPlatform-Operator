@@ -19,7 +19,7 @@ import type { CommandResult } from "../../application/result.js";
 export function createOperatorMcpServer(): McpServer {
     const server = new McpServer(
         { name: "power-operator", version: "2.6.0" },
-        { instructions: "Power Operator — control plane Power Platform. List commands with operator_list, execute with operator_run. WRITE commands require confirmWrite=true, CRITICAL also confirmCritical=true." },
+        { instructions: "Power Operator — control plane Power Platform. Start with operator_run id 'operator.whoami' to check identity, operator_list to discover commands, operator_help on any command before using it, then operator_run. WRITE commands require confirmWrite=true, CRITICAL also confirmCritical=true — pass confirmations only when the human asked for the action." },
     );
 
     server.registerTool(
@@ -62,6 +62,49 @@ export function createOperatorMcpServer(): McpServer {
                 confirmedCritical: confirmCritical === true,
             });
             return { content: [{ type: "text", text: JSON.stringify(result) }], isError: !result.ok };
+        },
+    );
+
+    server.registerTool(
+        "operator_help",
+        {
+            title: "Explain one Operator command",
+            description: "Explain ONE Power Operator command: description, effect, what its input must look like (field names + shape), a copyable example, and whether it runs through operator_run or only via its CLI script. Call this BEFORE the first operator_run of any command you have not used yet.",
+            inputSchema: {
+                command: z.string().describe("The command id to explain, e.g. 'flow.plan'"),
+            },
+        },
+        async (args) => {
+            const { command } = args as { command: string };
+            const registry = getCommandRegistry();
+            const descriptor = registry.list().find((entry) => entry.id === command);
+            if (!descriptor) {
+                const result = {
+                    ok: false as const,
+                    code: "COMMAND_NOT_FOUND",
+                    message: `Unknown command '${command}'.`,
+                    suggestion: "Call operator_list to see the exact command ids.",
+                };
+                return { content: [{ type: "text", text: JSON.stringify(result) }], isError: true };
+            }
+            const help = descriptor.help ?? {};
+            const result = {
+                ok: true as const,
+                data: {
+                    id: descriptor.id,
+                    description: descriptor.description,
+                    effect: descriptor.effect,
+                    runnableThroughOperatorRun: !help.catalogOnly,
+                    input: help.input ?? "(no input hint recorded — inspect the controller source)",
+                    example: help.example,
+                    confirmation: descriptor.effect === "READ"
+                        ? "none"
+                        : descriptor.effect === "WRITE"
+                            ? "confirmWrite: true required"
+                            : "confirmWrite: true AND confirmCritical: true required",
+                },
+            };
+            return { content: [{ type: "text", text: JSON.stringify(result) }] };
         },
     );
 

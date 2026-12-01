@@ -18,10 +18,13 @@ export class CommandRegistry {
     list(): CommandDescriptor[] {
         return [...this.commands.values()]
             .map((command) => ({
-            id: command.id,
-            description: command.description,
-            effect: command.effect,
-        }))
+                id: command.id,
+                description: command.description,
+                effect: command.effect,
+                ...(command.help
+                    ? { help: { ...command.help, catalogOnly: command.help.catalogOnly === true } }
+                    : {}),
+            }))
             .sort((left, right) => left.id.localeCompare(right.id));
     }
 }

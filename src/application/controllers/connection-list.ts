@@ -19,6 +19,10 @@ export const connectionListCommand: ApplicationCommand<void, ConnectionListOutpu
     id: "connection.list",
     description: "List the environment's solution connection references.",
     effect: "READ",
+    help: {
+        input: "none — lists the whole environment; use the returned logicalName values in ir.connections.",
+        example: undefined,
+    },
     async execute(): Promise<ConnectionListOutput> {
         const rows = await listConnectionReferences();
         return {
