@@ -1,4 +1,4 @@
-import { ERROR_CATALOG, explainIssue, OperatorError } from "../core/errors.js";
+import { ERROR_CATALOG, explainIssue, OperatorError } from "../lib/core/errors.js";
 
 /**
  * D9.1 — the single contract every command answers with.

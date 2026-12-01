@@ -33,7 +33,6 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "solution.explore", description: "Explore solution components.", effect: "READ" },
     { id: "solution.context", description: "Build solution context.", effect: "READ" },
     { id: "ir.import", description: "Import a workflow to Operator IR.", effect: "READ" },
-    { id: "ir.validate", description: "Validate Operator IR.", effect: "READ" },
     { id: "connector.inspect", description: "Inspect connector recognition.", effect: "READ" },
     { id: "connection-reference.list", description: "List environment or solution connection references.", effect: "READ" },
     { id: "connection-reference.resolve", description: "Resolve one connection reference for a connector.", effect: "READ" },
@@ -41,7 +40,6 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "workspace.index", description: "Build or refresh a solution workspace index.", effect: "READ" },
     { id: "impact.inspect", description: "Inspect inverse resource impact.", effect: "READ" },
 // brick.list: real controller lives in ../controllers/bricks.ts
-    { id: "compile.validate", description: "Validate compilable IR locally.", effect: "READ" },
     { id: "compile.build", description: "Compile IR to local Power Automate artifacts.", effect: "READ" },
     { id: "compile.roundtrip", description: "Run local semantic compiler round-trip.", effect: "READ" },
     { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },

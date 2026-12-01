@@ -4,7 +4,7 @@ import {
     redactForArtifact,
     redactForConsole,
     redactSensitiveString,
-} from "../../security/redaction.js";
+} from "../../lib/security/redaction.js";
 
 describe("security/redaction — chaînes (politique DIAGNOSTIC)", () => {
     it("masque les paramètres sensibles d'une URL", () => {

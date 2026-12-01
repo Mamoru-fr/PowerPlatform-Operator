@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classify } from "../../safety/risk.js";
-import type { SemanticPatch } from "../../flows/patcher.js";
+import { classify } from "../../lib/safety/risk.js";
+import type { SemanticPatch } from "../../lib/flows/patcher.js";
 
 describe("safety/risk — classification des patchs", () => {
   it("une mise à jour d'entrée d'action est LOW", () => {
