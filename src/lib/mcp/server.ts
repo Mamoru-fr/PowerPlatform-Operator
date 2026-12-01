@@ -75,7 +75,7 @@ async function confirmThroughHuman(server: McpServer, command: string, effect: C
 export function createOperatorMcpServer(): McpServer {
     const server = new McpServer(
         { name: "power-operator", version: "2.6.0" },
-        { instructions: "Power Operator — control plane Power Platform. Start with operator_run id 'operator.whoami' to check identity, operator_list to discover commands, operator_help on any command before using it, then operator_run. WRITE commands require confirmWrite=true, CRITICAL also confirmCritical=true — pass confirmations only when the human asked for the action." },
+        { instructions: "Power Operator — control plane Power Platform. Start with operator_run id 'operator.whoami' to check identity, operator_list to discover commands, operator_help on any command before using it, then operator_run. WRITE commands require confirmWrite=true, CRITICAL also confirmCritical=true — pass confirmations only when the human asked for the action. Glossary: IR = Intermediate Representation — the single normalized flow document that compile/validate/authoring tools all read and write (compile.build compiles IR into Power Automate artifacts; ir.validate checks it). brick = a cataloged, named workflow action unit; a flow is authored as bricks plus edges." },
     );
 
     server.registerTool(

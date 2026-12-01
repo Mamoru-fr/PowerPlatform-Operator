@@ -1,22 +1,81 @@
 import type { ApplicationCommand } from "./command.js";
 import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
-import { irValidateCommand } from "./controllers/ir.js";
-import { compileValidateCommand } from "./controllers/compile.js";
+import { irValidateCommand, irImportCommand } from "./controllers/ir.js";
+import { compileValidateCommand, compileBuildCommand, compileRoundtripCommand } from "./controllers/compile.js";
+import { connectorInspectCommand } from "./controllers/connectors.js";
 import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { flowCreateCommand } from "./controllers/flow-create.js";
+import {
+    flowGraphCommand,
+    flowInspectCommand,
+    flowListCommand,
+} from "./controllers/flows.js";
+import {
+    impactInspectCommand,
+    workspaceGraphCommand,
+    workspaceIndexCommand,
+} from "./controllers/workspace.js";
+import {
+    solutionContextCommand,
+    solutionExploreCommand,
+    solutionInspectCommand,
+    solutionListCommand,
+} from "./controllers/solutions.js";
+import {
+    environmentVariableListCommand,
+    environmentVariableResolveCommand,
+} from "./controllers/environment-variables.js";
+import {
+    connectionReferenceListCommand,
+    connectionReferenceResolveCommand,
+} from "./controllers/connection-references.js";
 import { connectionListCommand } from "./controllers/connection-list.js";
 import { whoamiCommand } from "./controllers/whoami.js";
+import {
+    snapshotCreateCommand,
+    snapshotDeriveCommand,
+    snapshotDiffCommand,
+    snapshotDiffRawCommand,
+    snapshotImportCommand,
+    snapshotInspectCommand,
+    snapshotListCommand,
+} from "./controllers/snapshots.js";
 import { CommandRegistry } from "./registry.js";
 
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
     brickListCommand,
     irValidateCommand,
+    irImportCommand,
     compileValidateCommand,
+    compileBuildCommand,
+    compileRoundtripCommand,
+    connectorInspectCommand,
+    impactInspectCommand,
+    workspaceGraphCommand,
+    workspaceIndexCommand,
     flowPlanCommand,
     flowCreateCommand,
+    flowListCommand,
+    flowInspectCommand,
+    flowGraphCommand,
+    solutionListCommand,
+    solutionInspectCommand,
+    solutionExploreCommand,
+    solutionContextCommand,
+    environmentVariableListCommand,
+    environmentVariableResolveCommand,
+    connectionReferenceListCommand,
+    connectionReferenceResolveCommand,
     connectionListCommand,
     whoamiCommand,
+    snapshotListCommand,
+    snapshotInspectCommand,
+    snapshotCreateCommand,
+    snapshotDeriveCommand,
+    snapshotImportCommand,
+    snapshotDiffCommand,
+    snapshotDiffRawCommand,
 ];
 
 let registry: CommandRegistry | null = null;

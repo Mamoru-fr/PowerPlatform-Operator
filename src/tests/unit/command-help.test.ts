@@ -14,9 +14,11 @@ describe("command help (Phase M — self-describing registry)", () => {
     });
 
     it("flags catalog-only commands honestly (the README never lies)", () => {
-        const flowList = getCommandRegistry().require("flow.list");
-        expect(flowList.help?.catalogOnly).toBe(true);
-        expect(flowList.help?.input).toContain("CLI");
+        // flow.list est un contrôleur réel (catalog completion batch 2) ;
+        // le témoignage catalogOnly se lit sur un stub restant (tranche WRITE).
+        const flowApply = getCommandRegistry().require("flow.apply");
+        expect(flowApply.help?.catalogOnly).toBe(true);
+        expect(flowApply.help?.input).toContain("CLI");
     });
 
     it("exposes help through list() descriptors", () => {

@@ -1,4 +1,5 @@
 import { allPages } from "../dataverse/paging.js";
+import { OperatorError } from "../core/errors.js";
 
 interface DefinitionRow {
     environmentvariabledefinitionid?: string;
@@ -39,7 +40,7 @@ export async function listEnvironmentVariables(): Promise<EnvironmentVariableInf
     return definitions.map((definition) => {
         const id = definition.environmentvariabledefinitionid ?? "";
         const candidates = [...(byDefinition.get(id.toLowerCase()) ?? [])]
-            .sort((a, b) => String(b.createdon ?? "").localeCompare(String(a.createdon ?? "")));
+            .toSorted((a, b) => String(b.createdon ?? "").localeCompare(String(a.createdon ?? "")));
         const selected = candidates.find((item) => item.value !== undefined && item.value !== null);
         const currentValue = selected?.value ?? "";
         const defaultValue = definition.defaultvalue ?? "";
@@ -53,11 +54,11 @@ export async function listEnvironmentVariables(): Promise<EnvironmentVariableInf
             effectiveValue: currentValue || defaultValue,
             ...(selected?.environmentvariablevalueid ? { valueId: selected.environmentvariablevalueid } : {}),
         };
-    }).sort((a, b) => a.schemaName.localeCompare(b.schemaName));
+    }).toSorted((a, b) => a.schemaName.localeCompare(b.schemaName));
 }
 export async function resolveEnvironmentVariable(schemaName: string): Promise<EnvironmentVariableInfo> {
     const match = (await listEnvironmentVariables()).find((item) => item.schemaName.toLowerCase() === schemaName.toLowerCase());
-    if (!match) throw new Error(`ENVIRONMENT_VARIABLE_NOT_FOUND: '${schemaName}'.`);
-    if (!match.effectiveValue) throw new Error(`ENVIRONMENT_VARIABLE_VALUE_MISSING: '${schemaName}' has no current or default value.`);
+    if (!match) throw new OperatorError("ENVIRONMENT_VARIABLE_NOT_FOUND", `No environment variable matches schema name '${schemaName}'.`);
+    if (!match.effectiveValue) throw new OperatorError("ENVIRONMENT_VARIABLE_VALUE_MISSING", `'${schemaName}' has no current or default value.`);
     return match;
 }
