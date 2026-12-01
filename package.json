@@ -95,7 +95,8 @@
     "environment-variable:list": "tsx src/lib/environment-variables/cli.ts list",
     "environment-variable:resolve": "tsx src/lib/environment-variables/cli.ts resolve",
     "regression:resource-resolution": "tsx src/lib/resolution/auto-regression.ts",
-    "regression:artifact-security": "tsx src/lib/security/artifact-security-regression.ts"
+    "regression:artifact-security": "tsx src/lib/security/artifact-security-regression.ts",
+    "regression:authoring": "tsx src/lib/authoring/authoring-roundtrip-regression.ts"
   },
   "dependencies": {
     "@azure/identity": "latest",

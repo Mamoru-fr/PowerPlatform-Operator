@@ -2,7 +2,7 @@ name: Gates
 
 # Offline gates: every push and PR runs the full non-live regression net in
 # parallel jobs. No secrets needed — live suites live in live.yml.
-# Repo uses pnpm (pnpm-lock.yaml). The examples/ fixtures are gitignored:
+# Repo uses npm (package-lock.json). The examples/ fixtures are gitignored:
 # each job regenerates them from src/compiler/fixtures-bundle.ts before the
 # suites (ephemeral artifacts, discarded with the workspace).
 
@@ -41,6 +41,7 @@ jobs:
       - run: npm run regression:matrix
       - run: npm run regression:error-catalog
       - run: npm run regression:fixtures-sweep
+      - run: npm run regression:authoring
 
   compiler:
     name: Compiler CLI (validate, build, roundtrip)
