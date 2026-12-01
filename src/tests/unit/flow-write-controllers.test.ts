@@ -177,13 +177,12 @@ describe("contrôleurs flow.apply / flow.rollback (WRITE — la chaîne policy �
         }
     });
 
-    it("flow.apply et flow.rollback sont enregistrés comme contrôleurs réels (plus catalogOnly)", () => {
+    it("flow.apply et flow.rollback sont enregistrés comme contrôleurs réels", () => {
         const registry = getCommandRegistry();
         for (const id of ["flow.apply", "flow.rollback"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
             expect(descriptor?.effect).toBe("WRITE");
-            expect(descriptor?.help?.catalogOnly).toBe(false);
             expect(descriptor?.help?.input).toContain("flowId");
         }
     });

@@ -191,12 +191,11 @@ describe("contrôleurs snapshot.* (READ, offline — la chaîne registre → run
         }
     });
 
-    it("les snapshot.* READ sont enregistrés comme contrôleurs réels (plus catalogOnly)", () => {
+    it("les snapshot.* READ sont enregistrés comme contrôleurs réels", () => {
         const registry: CommandRegistry = getCommandRegistry();
         for (const id of ["snapshot.list", "snapshot.inspect", "snapshot.create", "snapshot.derive", "snapshot.import", "snapshot.diff", "snapshot.diff.raw"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });
@@ -295,11 +294,10 @@ describe("contrôleur snapshot.restore (WRITE — safety snapshot puis restaurat
         expect(updateClientDataMock).not.toHaveBeenCalled();
     });
 
-    it("snapshot.restore est enregistré comme contrôleur réel (WRITE, plus catalogOnly)", () => {
+    it("snapshot.restore est enregistré comme contrôleur réel (WRITE)", () => {
         const descriptor = getCommandRegistry().list().find((command) => command.id === "snapshot.restore");
         expect(descriptor).toBeDefined();
         expect(descriptor?.effect).toBe("WRITE");
-        expect(descriptor?.help?.catalogOnly).toBe(false);
         expect(descriptor?.help?.input).toContain("snapshotId");
     });
 });

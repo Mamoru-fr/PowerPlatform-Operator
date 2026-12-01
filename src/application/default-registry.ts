@@ -1,5 +1,4 @@
 import type { ApplicationCommand } from "./command.js";
-import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
 import { irValidateCommand, irImportCommand } from "./controllers/ir.js";
 import { compileValidateCommand, compileBuildCommand, compileRoundtripCommand } from "./controllers/compile.js";
@@ -93,9 +92,6 @@ export function getCommandRegistry(): CommandRegistry {
         registry = new CommandRegistry();
         for (const controller of realControllers) {
             registry.register(controller);
-        }
-        for (const command of catalogCommands) {
-            registry.register(command);
         }
     }
     return registry;

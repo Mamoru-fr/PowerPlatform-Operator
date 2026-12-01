@@ -107,11 +107,10 @@ describe("contrôleur compile.probe (WRITE — probe puis rollback dans le même
         expect(updateClientDataMock).not.toHaveBeenCalled();
     });
 
-    it("compile.probe est enregistré comme contrôleur réel (WRITE, plus catalogOnly)", () => {
+    it("compile.probe est enregistré comme contrôleur réel (WRITE)", () => {
         const descriptor = getCommandRegistry().list().find((command) => command.id === "compile.probe");
         expect(descriptor).toBeDefined();
         expect(descriptor?.effect).toBe("WRITE");
-        expect(descriptor?.help?.catalogOnly).toBe(false);
         expect(descriptor?.help?.input).toContain("flowId");
     });
 });

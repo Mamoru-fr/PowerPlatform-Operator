@@ -182,10 +182,11 @@ async function main(): Promise<void> {
         assertEqual("operator_help.flow.plan.runnable", helpedResult.data.runnableThroughOperatorRun, true);
         assertEqual("operator_help.flow.plan.confirmation", helpedResult.data.confirmation, "none");
 
-        // operator_help — entrée catalog-only : honnêteté (README ne ment jamais)
+        // operator_help — flow.list est un contrôleur réel (catalog completion) :
+        // les 37 commandes sont toutes appelables via operator_run.
         const helpedCatalog = await client.call("operator_help", { command: "flow.list" });
         const helpedCatalogResult = JSON.parse(helpedCatalog.text) as { ok: boolean; data: { runnableThroughOperatorRun: boolean } };
-        assertEqual("operator_help.flow.list.runnable", helpedCatalogResult.data.runnableThroughOperatorRun, false);
+        assertEqual("operator_help.flow.list.runnable", helpedCatalogResult.data.runnableThroughOperatorRun, true);
 
         // operator_help — commande inconnue : suggestion vers operator_list
         const helpedUnknown = await client.call("operator_help", { command: "nope.nope" });

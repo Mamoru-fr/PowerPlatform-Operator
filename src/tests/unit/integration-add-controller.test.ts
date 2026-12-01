@@ -164,11 +164,10 @@ describe("contrôleur integration.add (WRITE — ajoute, vérifie le read-back, 
         expect(updateClientDataMock).not.toHaveBeenCalled();
     });
 
-    it("integration.add est enregistré comme contrôleur réel (WRITE, plus catalogOnly)", () => {
+    it("integration.add est enregistré comme contrôleur réel (WRITE)", () => {
         const descriptor = getCommandRegistry().list().find((command) => command.id === "integration.add");
         expect(descriptor).toBeDefined();
         expect(descriptor?.effect).toBe("WRITE");
-        expect(descriptor?.help?.catalogOnly).toBe(false);
         expect(descriptor?.help?.input).toContain("nodeId");
     });
 });

@@ -119,13 +119,12 @@ describe("contrôleurs environment-variable.* READ (offline — mock paging, rep
         }
     });
 
-    it("les environment-variable.* READ sont enregistrés comme contrôleurs réels (plus catalogOnly)", async () => {
+    it("les environment-variable.* READ sont enregistrés comme contrôleurs réels", async () => {
         const { getCommandRegistry } = await import("../../application/default-registry.js");
         const registry = getCommandRegistry();
         for (const id of ["environment-variable.list", "environment-variable.resolve"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });
