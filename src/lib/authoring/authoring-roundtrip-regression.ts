@@ -73,12 +73,14 @@ function run(): void {
     const report = roundtripIR(ir);
     expect(report.equivalent, `round-trip non équivalent : ${report.differences.join(" ; ")}`);
 
-    // 4. aller-retour YAML : export -> re-parse -> mêmes noeuds/bricks
+    // 4. aller-retour YAML : export -> re-parse -> mêmes noeuds/bricks (ordre indifférent)
     const yaml = irToYaml(ir);
     const irPrime = parseFlowYaml(yaml);
+    const bricksPrime = new Map(irPrime.nodes.map((n) => [n.id, n.brick]));
+    const bricks = new Map(ir.nodes.map((n) => [n.id, n.brick]));
     expect(
-        JSON.stringify(irPrime.nodes.map((n) => [n.id, n.brick]).toSorted()) ===
-        JSON.stringify(ir.nodes.map((n) => [n.id, n.brick]).toSorted()),
+        bricksPrime.size === bricks.size &&
+        [...bricks].every(([id, brick]) => bricksPrime.get(id) === brick),
         "aller-retour YAML a perdu des noeuds ou des bricks",
     );
 
