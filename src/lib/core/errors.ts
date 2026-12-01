@@ -195,6 +195,16 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         suggestion: "Vérifier l'identifiant du flow et l'environnement cible, puis lister les flows avec `npm run flow:list`.",
     },
 
+    DATAVERSE_NOT_FOUND: {
+        message: "L'entité Dataverse demandée (flow, table, enregistrement) est introuvable dans cet environnement.",
+        suggestion: "Vérifier l'identifiant et l'environnement (URL DATAVERSE_URL), puis relister avec la commande list du domaine.",
+    },
+
+    DATAVERSE_ETAG_CONFLICT: {
+        message: "Conflit de concurrence : le flow a été modifié ailleurs depuis sa dernière lecture (ETag périmé).",
+        suggestion: "Relire le flow (pull) pour récupérer l'ETag frais, réappliquer la modification, puis pousser de nouveau.",
+    },
+
     COMMAND_NOT_FOUND: {
         message: "Commande inconnue de l'opérateur.",
         suggestion: "Lister les commandes disponibles avec `npm run command:list` puis corriger l'identifiant.",
