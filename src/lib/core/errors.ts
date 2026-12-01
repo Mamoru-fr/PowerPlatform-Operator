@@ -224,6 +224,7 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
     FLOW_NAME_MISSING: {
         message: "Aucun nom de flow : ni FLOW_NAME, ni name/role dans l'IR d'authoring.",
         suggestion: "Nommer le flow dans l'IR (« name: » ou « solutionCode + role: » pour « [code solution] - [rôle] »), ou fournir FLOW_NAME.",
+    },
     BUSINESS_EVENT_TABLE_MISSING: {
         message: "Le trigger Business Event n'a pas de table : 'table' est requis dans la config.",
         suggestion: "Renseigner config.table avec le nom logique de la table (ex : agl_demande) — voir le flow Odyssée de référence.",
