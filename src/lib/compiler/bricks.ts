@@ -7,6 +7,7 @@ import type { IRNode } from "../ir/model.js";
 import type { PowerAutomateAction } from "../power-automate/model.js";
 import type { CompilerOptions } from "./options.js";
 import { compileNativeOpenApi, NATIVE_OPENAPI_BRICKS } from "../bricks/microsoft/compiler.js";
+import { requireRecordField, requireStringField } from "../core/fields.js";
 
 interface BrickCompiler {
     readonly brick: string;
@@ -143,6 +144,24 @@ const compilers: BrickCompiler[] = [
         type: "Terminate",
         inputs: value(node, "inputs"),
     })),
+    createCompiler("aibuilder.runCustomPrompt", (node) => {
+        // Contrat réel Odyssée (OCRDocument) : prompt custom = recordId dans
+        // les parameters, entrées dynamiques (item/...), connexion Dataverse.
+        const config = node.config as Record<string, unknown>;
+        const parameters = requireRecordField(config.parameters, "parameters", node.id, "AI Builder node");
+        const promptId = requireStringField(config.promptId, "promptId", node.id, "AI Builder node");
+        return {
+            type: "OpenApiConnection",
+            inputs: {
+                host: {
+                    apiId: "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+                    operationId: "aibuilderpredict_customprompt",
+                    connectionName: "shared_commondataserviceforapps",
+                },
+                parameters: { recordId: promptId, ...parameters },
+            },
+        };
+    }),
     ...[
         "dataverse.getRow",
         "dataverse.listRows",
