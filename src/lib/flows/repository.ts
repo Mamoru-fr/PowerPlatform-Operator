@@ -52,3 +52,33 @@ export async function getFlowMeta(id: string) {
 export async function updateClientData(id: string, clientdata: string, etag: string) {
     return dv(`workflows(${id})`, { method: "PATCH", headers: { "If-Match": etag }, body: JSON.stringify({ clientdata }) });
 }
+
+/**
+ * Crée un flow cloud Power Automate en brouillon (category 5, statecode 0).
+ * Le POST ne renvoie pas l'id (header OData-EntityId non exposé par dv) :
+ * la vérification se fait par relecture via findFlowByName — le contrôleur
+ * flow.create échoue en FLOW_CREATE_NOT_VERIFIED si elle ne trouve rien.
+ */
+export async function createFlow(name: string, clientdata: string) {
+    return dv<null>("workflows", {
+        method: "POST",
+        body: JSON.stringify({
+            name,
+            category: 5,
+            statecode: 0,
+            statuscode: 1,
+            type: 1,
+            primaryentity: "none",
+            clientdata,
+        }),
+    });
+}
+
+/** Relecture par nom exact (les apostrophes sont échappées OData). */
+export async function findFlowByName(name: string) {
+    const escaped = name.replace(/'/g, "''");
+    const page = await getPage(
+        `workflows?$select=workflowid,name,statecode,statuscode,modifiedon&$filter=category eq 5 and name eq '${escaped}'`,
+    );
+    return page.body.value[0] ?? null;
+}

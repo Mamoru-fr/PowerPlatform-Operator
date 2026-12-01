@@ -27,6 +27,7 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "environment-variable.list", description: "List Dataverse environment variable definitions and effective values.", effect: "READ" },
     { id: "environment-variable.resolve", description: "Resolve one Dataverse environment variable by schema name.", effect: "READ" },
     { id: "flow.apply", description: "Apply a planned flow mutation.", effect: "WRITE" },
+    // flow.create: contrôleur réel dans ../controllers/flow-create.ts
     { id: "flow.rollback", description: "Rollback an applied flow mutation.", effect: "WRITE" },
     { id: "solution.list", description: "List solutions.", effect: "READ" },
     { id: "solution.inspect", description: "Inspect a solution.", effect: "READ" },

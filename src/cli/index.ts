@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { handlePlanPushCommand } from "./actions/plan-push.js";
+import { handleFlowCreateCommand } from "./actions/flow-create.js";
 import { config } from "../lib/core/config.js";
 import { getFlow } from "../lib/flows/repository.js";
 import { parseFlow } from "../lib/flows/model.js";
@@ -249,6 +250,9 @@ async function handleFlowCommand(): Promise<boolean> {
             originalClientdata: "[stored locally]",
             patchedClientdata: "[stored locally]",
         }, null, 2));
+        return true;
+    }
+    if (await handleFlowCreateCommand(command)) {
         return true;
     }
     if (await handlePlanPushCommand(command)) {

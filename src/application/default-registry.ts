@@ -4,6 +4,7 @@ import { brickListCommand } from "./controllers/bricks.js";
 import { irValidateCommand } from "./controllers/ir.js";
 import { compileValidateCommand } from "./controllers/compile.js";
 import { flowPlanCommand } from "./controllers/flow-plan.js";
+import { flowCreateCommand } from "./controllers/flow-create.js";
 import { CommandRegistry } from "./registry.js";
 
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
@@ -11,6 +12,7 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     irValidateCommand,
     compileValidateCommand,
     flowPlanCommand,
+    flowCreateCommand,
 ];
 
 let registry: CommandRegistry | null = null;
