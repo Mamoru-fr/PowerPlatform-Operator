@@ -11,6 +11,7 @@
     "flow:plan-ir": "tsx src/cli/index.ts flow plan-push",
     "flow:create": "tsx src/cli/index.ts flow create",
     "connection:list": "tsx src/cli/index.ts connection list",
+    "connector:scaffold": "tsx src/cli/index.ts connector scaffold",
     "flow:rollback": "tsx src/cli/index.ts flow rollback",
     "flow:pull": "tsx src/cli/index.ts flow pull",
     "flow:push": "tsx src/cli/index.ts flow push",
