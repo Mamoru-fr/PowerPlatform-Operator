@@ -23,7 +23,7 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "flow.list", description: "List cloud flows.", effect: "READ" },
     { id: "flow.inspect", description: "Inspect one cloud flow.", effect: "READ" },
     { id: "flow.graph", description: "Build a flow graph.", effect: "READ" },
-    { id: "flow.plan", description: "Create a local mutation plan.", effect: "READ" },
+// flow.plan: contrôleur réel dans ../controllers/flow-plan.ts
     { id: "environment-variable.list", description: "List Dataverse environment variable definitions and effective values.", effect: "READ" },
     { id: "environment-variable.resolve", description: "Resolve one Dataverse environment variable by schema name.", effect: "READ" },
     { id: "flow.apply", description: "Apply a planned flow mutation.", effect: "WRITE" },
