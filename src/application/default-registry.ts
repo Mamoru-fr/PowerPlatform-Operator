@@ -5,6 +5,11 @@ import { irValidateCommand } from "./controllers/ir.js";
 import { compileValidateCommand } from "./controllers/compile.js";
 import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { flowCreateCommand } from "./controllers/flow-create.js";
+import {
+    flowGraphCommand,
+    flowInspectCommand,
+    flowListCommand,
+} from "./controllers/flows.js";
 import { connectionListCommand } from "./controllers/connection-list.js";
 import { whoamiCommand } from "./controllers/whoami.js";
 import {
@@ -24,6 +29,9 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     compileValidateCommand,
     flowPlanCommand,
     flowCreateCommand,
+    flowListCommand,
+    flowInspectCommand,
+    flowGraphCommand,
     connectionListCommand,
     whoamiCommand,
     snapshotListCommand,

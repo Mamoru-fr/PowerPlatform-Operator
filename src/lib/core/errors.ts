@@ -237,6 +237,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le chemin du fichier clientdata à importer est requis.",
         suggestion: "Fournir file (chemin vers un export clientdata.json valide, tel que produit par le designer Power Automate).",
     },
+    FLOW_ID_MISSING: {
+        message: "L'identifiant du flow est requis pour cette commande.",
+        suggestion: "Fournir flowId (GUID Dataverse du workflow) — les ids se lisent avec `flow.list` (ou `npm run flow:list`).",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",
