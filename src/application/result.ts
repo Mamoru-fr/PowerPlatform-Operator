@@ -49,6 +49,17 @@ export function toCommandResult(error: unknown): CommandResult<never> {
                 details: error.details,
             };
         }
+        // Codes HTTP dynamiques (DATAVERSE_HTTP_xxx) : lisibles malgré tout (D6).
+        const httpMatch = /^DATAVERSE_HTTP_(\d+)$/.exec(error.code);
+        if (httpMatch) {
+            return {
+                ok: false,
+                code: error.code,
+                message: `Dataverse a répondu HTTP ${httpMatch[1]} — ${error.message}`,
+                suggestion: "400 : payload invalide · 403 : droits insuffisants · 429 : quota — corriger l'entrée puis relancer.",
+                details: error.details,
+            };
+        }
         return { ok: false, code: error.code, message: error.message, details: error.details };
     }
     const message = error instanceof Error ? error.message : String(error);

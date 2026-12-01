@@ -9,6 +9,7 @@
     "flow:plan": "tsx src/cli/index.ts flow plan",
     "flow:apply": "tsx src/cli/index.ts flow apply",
     "flow:plan-ir": "tsx src/cli/index.ts flow plan-push",
+    "flow:create": "tsx src/cli/index.ts flow create",
     "flow:rollback": "tsx src/cli/index.ts flow rollback",
     "flow:pull": "tsx src/cli/index.ts flow pull",
     "flow:push": "tsx src/cli/index.ts flow push",
