@@ -28,23 +28,20 @@ jobs:
       SOLUTION_ID: c648c73b-fa1d-f111-8341-6045bdde7f5d
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run fixtures:generate
+          cache: npm
+      - run: npm ci
+      - run: npm run fixtures:generate
       - name: whoami (credential proof)
-        run: pnpm run whoami
+        run: npm run whoami
       - name: Dataverse live regression
         run: ./scripts/dataverse-regression.sh
       - name: Workspace cache (etag-first) regression
-        run: pnpm run regression:workspace-cache
+        run: npm run regression:workspace-cache
       - name: Odyssée real flows regression
-        run: pnpm run regression:odyssee-real
+        run: npm run regression:odyssee-real
       - name: Code-first live loop (optional, writes)
         if: ${{ inputs.include_code_first }}
-        run: pnpm run regression:code-first
+        run: npm run regression:code-first
