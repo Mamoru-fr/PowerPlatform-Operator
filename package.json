@@ -116,5 +116,17 @@
     "tsx": "latest",
     "typescript": "latest",
     "vitest": "^5.1.2"
-  }
+  },
+  "author": {
+    "name": "Alexis Santos",
+    "email": "alexisamsantos@gmail.com",
+    "url": "https://github.com/Mamoru-fr"
+  },
+  "license": "UNLICENSED",
+  "description": "Power Operator — the unified Power Platform control plane (Power Automate, Dataverse).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mamoru-fr/PowerPlatform-Operator.git"
+  },
+  "homepage": "https://github.com/Mamoru-fr/PowerPlatform-Operator#readme"
 }
