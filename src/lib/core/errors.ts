@@ -221,6 +221,14 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le flow a peut-être été créé, mais la relecture par nom ne le trouve pas — état non vérifié.",
         suggestion: "Relancer flow:list (ou workspace:index) pour retrouver le flow par son nom exact ; si absent, le POST a échoué silencieusement — vérifier les erreurs Dataverse précédentes.",
     },
+    BUSINESS_EVENT_TABLE_MISSING: {
+        message: "Le trigger Business Event n'a pas de table : 'table' est requis dans la config.",
+        suggestion: "Renseigner config.table avec le nom logique de la table (ex : agl_demande) — voir le flow Odyssée de référence.",
+    },
+    BUSINESS_EVENT_SDK_MESSAGE_MISSING: {
+        message: "Le trigger Business Event n'a pas de message SDK : 'sdkMessage' est requis dans la config.",
+        suggestion: "Renseigner config.sdkMessage avec le nom du business event (ex : agl_SendToValidation).",
+    },
     CRITICAL_CONFIRMATION_REQUIRED: {
         message: "Opération critique (rollback, restauration) : double confirmation requise.",
         suggestion: "Relancer avec les confirmations écriture ET critique (l'UI demandera les deux).",

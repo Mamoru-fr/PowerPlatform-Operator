@@ -96,6 +96,15 @@ export const compilerMatrix: MatrixCase[] = [
         microsoft: "ELIGIBLE",
     },
     {
+        id: "dataverse.businessEventTrigger",
+        family: "dataverse",
+        fixture: "examples/compiler-dataverse-businessevent.json",
+        expectedBricks: ["dataverse.businessEventTrigger", "core.compose"],
+        expectedOpenApi: { operationId: "BusinessEventsTrigger", parameterKeys: ["catalog", "category", "subscriptionRequest/entityname", "subscriptionRequest/sdkmessagename"], placement: "trigger" },
+        negatives: [{ fixture: "examples/compiler-dataverse-businessevent-invalid.json", expectedCodes: ["BUSINESS_EVENT_SDK_MESSAGE_MISSING", "BUSINESS_EVENT_TABLE_MISSING"] }],
+        microsoft: "ELIGIBLE",
+    },
+    {
         id: "outlook.Manager_V2",
         family: "outlook",
         fixture: "examples/compiler-outlook-Manager_V2.json",

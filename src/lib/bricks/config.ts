@@ -23,6 +23,13 @@ export function importConnectorConfig(operationId: string, parameters: Record<st
                 filteringAttributes: parameters["subscriptionRequest/filteringattributes"],
                 runAs: parameters["subscriptionRequest/runas"],
             };
+        case "BusinessEventsTrigger":
+            return {
+                table: getDataverseTable(parameters),
+                sdkMessage: parameters["subscriptionRequest/sdkmessagename"],
+                catalog: parameters.catalog,
+                category: parameters.category,
+            };
         case "GetItem":
         case "GetRecord":
             return {

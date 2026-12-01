@@ -186,7 +186,7 @@ export function compileTrigger(
     if (node.brick === "sharepoint.GetOnNewFileItems") {
         return compileNativeOpenApi(node);
     }
-    if (node.brick === "dataverse.rowChangedTrigger") {
+    if (node.brick === "dataverse.rowChangedTrigger" || node.brick === "dataverse.businessEventTrigger") {
         return compileDataverseTrigger(
             node,
             dataverseContext(options),
