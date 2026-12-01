@@ -13,12 +13,15 @@ describe("command help (Phase M — self-describing registry)", () => {
         expect(descriptor?.help?.catalogOnly).toBe(false);
     });
 
-    it("flags catalog-only commands honestly (the README never lies)", () => {
-        // snapshot.restore est un contrôleur réel (tranche WRITE) ; le témoignage
-        // catalogOnly se lit sur un stub restant.
-        const compileProbe = getCommandRegistry().require("compile.probe");
-        expect(compileProbe.help?.catalogOnly).toBe(true);
-        expect(compileProbe.help?.input).toContain("CLI");
+    it("plus AUCUNE commande n'est catalog-only (fin de la dette)", () => {
+        // Les 37 commandes ont désormais un contrôleur réel : aucun témoin
+        // catalogOnly ne reste — c'est la vraie fin de la dette.
+        const descriptors = getCommandRegistry().list();
+        expect(descriptors.length).toBe(37);
+        for (const descriptor of descriptors) {
+            expect(descriptor?.help?.catalogOnly ?? false).toBe(false);
+            expect(descriptor?.help?.input).toBeTruthy();
+        }
     });
 
     it("exposes help through list() descriptors", () => {

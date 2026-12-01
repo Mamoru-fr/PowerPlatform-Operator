@@ -38,8 +38,8 @@ const definitions: CatalogCommandDefinition[] = [
     // ir.import: contrôleur réel dans ../controllers/ir.ts
     // connector.inspect: contrôleur réel dans ../controllers/connectors.ts
     // compile.build/roundtrip: contrôleurs réels dans ../controllers/compile.ts
-    { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },
-    { id: "integration.add", description: "Add one compiled action to a disposable live flow, verify read-back, then restore.", effect: "WRITE" },
+    // compile.probe: contrôleur réel dans ../controllers/compile-probe.ts
+    // integration.add: contrôleur réel dans ../controllers/integration-add.ts
     // snapshot.list/inspect/create/derive/import/diff/diff.raw/restore: real controllers live in ../controllers/snapshots.ts
 ];
 

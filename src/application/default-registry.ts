@@ -12,6 +12,8 @@ import {
     flowListCommand,
 } from "./controllers/flows.js";
 import { flowApplyCommand, flowRollbackCommand } from "./controllers/flow-write.js";
+import { compileProbeCommand } from "./controllers/compile-probe.js";
+import { integrationAddCommand } from "./controllers/integration-add.js";
 import {
     impactInspectCommand,
     workspaceGraphCommand,
@@ -52,6 +54,8 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     compileValidateCommand,
     compileBuildCommand,
     compileRoundtripCommand,
+    compileProbeCommand,
+    integrationAddCommand,
     connectorInspectCommand,
     impactInspectCommand,
     workspaceGraphCommand,
