@@ -14,11 +14,11 @@ describe("command help (Phase M — self-describing registry)", () => {
     });
 
     it("flags catalog-only commands honestly (the README never lies)", () => {
-        // flow.apply est un contrôleur réel (tranche WRITE) ; le témoignage
+        // snapshot.restore est un contrôleur réel (tranche WRITE) ; le témoignage
         // catalogOnly se lit sur un stub restant.
-        const snapshotRestore = getCommandRegistry().require("snapshot.restore");
-        expect(snapshotRestore.help?.catalogOnly).toBe(true);
-        expect(snapshotRestore.help?.input).toContain("CLI");
+        const compileProbe = getCommandRegistry().require("compile.probe");
+        expect(compileProbe.help?.catalogOnly).toBe(true);
+        expect(compileProbe.help?.input).toContain("CLI");
     });
 
     it("exposes help through list() descriptors", () => {

@@ -117,10 +117,10 @@ describe("runCommand (D9.2 — the station master)", () => {
     });
 
     it("answers catalog-only stubs with the cataloged CATALOG_ONLY_COMMAND code, not UNEXPECTED_ERROR", async () => {
-        // flow.apply est un contrôleur réel (tranche WRITE) ; le stub témoin
-        // est un restant de la même tranche.
+        // snapshot.restore est un contrôleur réel (tranche WRITE) ; le stub
+        // témoin est un restant de la même tranche.
         const registry = localRegistry(
-            catalogCommands.filter((command) => command.id === "snapshot.restore"),
+            catalogCommands.filter((command) => command.id === "compile.probe"),
         );
         const context: ApplicationContext = {
             auth: {
@@ -136,7 +136,7 @@ describe("runCommand (D9.2 — the station master)", () => {
         };
         // les stubs restants sont WRITE : la confirmation d'écriture est
         // nécessaire pour atteindre le stub lui-même (le chef de gare bloque avant).
-        const result = await runCommand("snapshot.restore", undefined, { registry, context, confirmedWrite: true });
+        const result = await runCommand("compile.probe", undefined, { registry, context, confirmedWrite: true });
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("CATALOG_ONLY_COMMAND");

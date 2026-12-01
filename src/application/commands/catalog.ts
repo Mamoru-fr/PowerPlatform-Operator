@@ -40,8 +40,7 @@ const definitions: CatalogCommandDefinition[] = [
     // compile.build/roundtrip: contrôleurs réels dans ../controllers/compile.ts
     { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },
     { id: "integration.add", description: "Add one compiled action to a disposable live flow, verify read-back, then restore.", effect: "WRITE" },
-    // snapshot.list/inspect/create/derive/import/diff/diff.raw: real controllers live in ../controllers/snapshots.ts
-    { id: "snapshot.restore", description: "Restore a selected snapshot after creating a safety snapshot.", effect: "WRITE" },
+    // snapshot.list/inspect/create/derive/import/diff/diff.raw/restore: real controllers live in ../controllers/snapshots.ts
 ];
 
 export const catalogCommands = definitions.map(createCatalogCommand);

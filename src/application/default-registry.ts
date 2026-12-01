@@ -41,6 +41,7 @@ import {
     snapshotImportCommand,
     snapshotInspectCommand,
     snapshotListCommand,
+    snapshotRestoreCommand,
 } from "./controllers/snapshots.js";
 import { CommandRegistry } from "./registry.js";
 
@@ -79,6 +80,7 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     snapshotImportCommand,
     snapshotDiffCommand,
     snapshotDiffRawCommand,
+    snapshotRestoreCommand,
 ];
 
 let registry: CommandRegistry | null = null;
