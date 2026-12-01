@@ -3,12 +3,14 @@ import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
 import { irValidateCommand } from "./controllers/ir.js";
 import { compileValidateCommand } from "./controllers/compile.js";
+import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { CommandRegistry } from "./registry.js";
 
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
     brickListCommand,
     irValidateCommand,
     compileValidateCommand,
+    flowPlanCommand,
 ];
 
 let registry: CommandRegistry | null = null;

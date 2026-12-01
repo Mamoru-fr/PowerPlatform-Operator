@@ -1,6 +1,7 @@
 import { getTokenProvider } from "../auth/service.js";
 import type { TokenProvider } from "../auth/token-provider.js";
 import { config } from "../core/config.js";
+import { OperatorError } from "../core/errors.js";
 
 export interface DvResult<T> {
     status: number;
@@ -42,7 +43,14 @@ function createHeaders(init: RequestInit, accessToken: string): HeadersInit {
 async function parseResponseBody<T>(response: Response): Promise<T> {
     const text = await response.text();
     if (!response.ok) {
-        throw new Error(`Dataverse ${response.status}: ${text}`);
+        // Codes catalogués D6 : chaque statut HTTP Dataverse devient lisible.
+        // 404 = entité introuvable ; 412 = conflit d'ETag ; le reste = générique.
+        const code = response.status === 404
+            ? "DATAVERSE_NOT_FOUND"
+            : response.status === 412
+                ? "DATAVERSE_ETAG_CONFLICT"
+                : `DATAVERSE_HTTP_${response.status}`;
+        throw new OperatorError(code, `Dataverse ${response.status}: ${text.slice(0, 400)}`);
     }
     return (text
         ? JSON.parse(text)
