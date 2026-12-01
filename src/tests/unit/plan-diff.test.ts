@@ -105,4 +105,55 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
         expect(plan.changed).toHaveLength(0);
         expect(plan.summary).toContain("ne change rien");
     });
+
+    it("réconcilie un IR d'authoring en ids plats avec un flow live en ids hiérarchiques", () => {
+        // Schéma canonique = hiérarchique (l'importer, comme Power Automate).
+        // Un IR écrit de zéro en ids plats ne doit pas exploser le diff :
+        // même action = même action, pas "tout ajouté + tout supprimé".
+        const live = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
+            { id: "actions/Process_items/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+            { id: "actions/Process_items/actions/Named_item", brick: "core.compose", config: { value: "@items('Process_items')" } },
+        ]);
+        live.edges = [
+            { from: "actions/Process_items", to: "actions/Process_items/actions/Current_item", kind: "contains", branch: "body" },
+            { from: "actions/Process_items", to: "actions/Process_items/actions/Named_item", kind: "contains", branch: "body" },
+            { from: "trigger:manual", to: "actions/Process_items", kind: "control" },
+        ];
+        const proposed = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
+            { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+            { id: "actions/Named_item", brick: "core.compose", config: { value: "@items('Process_items')" } },
+        ]);
+        proposed.edges = [
+            { from: "actions/Process_items", to: "actions/Current_item", kind: "contains", branch: "body" },
+            { from: "trigger:manual", to: "actions/Process_items", kind: "control" },
+            { from: "actions/Current_item", to: "actions/Named_item", kind: "control" },
+        ];
+        const plan = planPushDiff(live, proposed);
+        expect(plan.added).toHaveLength(0);
+        expect(plan.removed).toHaveLength(0);
+        expect(plan.changed).toHaveLength(0);
+        // Named_item a perdu son arête contains côté authoring : déplacée hors boucle.
+        expect(plan.moved.map((m) => m.id)).toContain("actions/Process_items/actions/Named_item");
+    });
+
+    it("ne réconcilie pas en cas d'ambiguïté (deux actions au même nom court)", () => {
+        const live = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/LoopA/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+            { id: "actions/LoopB/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+        ]);
+        const proposed = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+        ]);
+        const plan = planPushDiff(live, proposed);
+        // Ambigu : l'action plate ne correspond à rien de sûr -> visible en ajout,
+        // les deux live en suppression. Jamais de supposition silencieuse.
+        expect(plan.added.map((a) => a.id)).toContain("actions/Current_item");
+        expect(plan.removed).toHaveLength(2);
+    });
 });

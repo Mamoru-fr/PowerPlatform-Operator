@@ -54,9 +54,59 @@ function containerOf(ir: OperatorIR, nodeId: string): string | null {
     return edge.branch ? `${edge.from}#${edge.branch}` : edge.from;
 }
 
+/** Nom court d'une action : dernier segment du chemin (le nom Power Automate). */
+function shortName(id: string): string {
+    return id.split("/").pop() ?? id;
+}
+
+/**
+ * Réconciliation des schémas d'ids : le canonique est hiérarchique
+ * (l'importer, comme Power Automate : `actions/Foreach/actions/Enfant`).
+ * Un IR d'authoring écrit de zéro peut utiliser des ids plats — on les
+ * renomme vers l'id canonique du live quand le nom court est unique des
+ * deux côtés. Ambiguïté = pas de réconciliation (ajout/suppression visibles,
+ * jamais de supposition silencieuse).
+ */
+function reconcileProposedIds(liveIR: OperatorIR, proposedIR: OperatorIR): OperatorIR {
+    const liveIds = new Set(liveIR.nodes.map((node) => node.id));
+    const claimedLiveIds = new Set(liveIR.nodes.map((node) => node.id).filter((id) => proposedIR.nodes.some((n) => n.id === id)));
+    const liveByShort = new Map<string, string[]>();
+    for (const node of liveIR.nodes) {
+        const short = shortName(node.id);
+        liveByShort.set(short, [...(liveByShort.get(short) ?? []), node.id]);
+    }
+    const proposedByShort = new Map<string, number>();
+    for (const node of proposedIR.nodes) {
+        const short = shortName(node.id);
+        proposedByShort.set(short, (proposedByShort.get(short) ?? 0) + 1);
+    }
+    const rename = new Map<string, string>();
+    for (const node of proposedIR.nodes) {
+        if (liveIds.has(node.id)) continue;
+        const short = shortName(node.id);
+        const liveCandidates = liveByShort.get(short);
+        if (
+            liveCandidates?.length === 1 &&
+            (proposedByShort.get(short) ?? 0) === 1 &&
+            !claimedLiveIds.has(liveCandidates[0])
+        ) {
+            rename.set(node.id, liveCandidates[0]);
+            claimedLiveIds.add(liveCandidates[0]);
+        }
+    }
+    if (rename.size === 0) return proposedIR;
+    const renameId = (id: string): string => rename.get(id) ?? id;
+    return {
+        ...proposedIR,
+        nodes: proposedIR.nodes.map((node) => rename.has(node.id) ? { ...node, id: renameId(node.id) } : node),
+        edges: proposedIR.edges.map((edge) => ({ ...edge, from: renameId(edge.from), to: renameId(edge.to) })),
+    };
+}
+
 export function planPushDiff(liveIR: OperatorIR, proposedIR: OperatorIR): PushPlan {
+    const proposed = reconcileProposedIds(liveIR, proposedIR);
     const liveNodes = new Map(liveIR.nodes.map((node) => [node.id, node]));
-    const proposedNodes = new Map(proposedIR.nodes.map((node) => [node.id, node]));
+    const proposedNodes = new Map(proposed.nodes.map((node) => [node.id, node]));
 
     const added: PlanActionEntry[] = [];
     const removed: PlanActionEntry[] = [];
@@ -70,7 +120,7 @@ export function planPushDiff(liveIR: OperatorIR, proposedIR: OperatorIR): PushPl
             added.push({ id, brick: node.brick });
         } else {
             const fromContainer = containerOf(liveIR, id);
-            const toContainer = containerOf(proposedIR, id);
+            const toContainer = containerOf(proposed, id);
             if (fromContainer !== toContainer) {
                 moved.push({ id, brick: node.brick, fromContainer, toContainer });
             }
