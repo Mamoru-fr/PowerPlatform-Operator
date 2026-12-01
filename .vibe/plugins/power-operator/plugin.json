@@ -1,0 +1,11 @@
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    "name": "power-operator",
+    "version": "2.7.3",
+    "description": "Power Operator — the unified Power Platform control plane (Power Automate, Dataverse) as MCP tools. Copyright (c) 2026 Alexis Santos, all rights reserved.",
+    "author": { "name": "Alexis Santos", "email": "alexisamsantos@gmail.com", "url": "https://github.com/Mamoru-fr" },
+    "license": "UNLICENSED",
+    "homepage": "https://github.com/Mamoru-fr/PowerPlatform-Operator",
+    "repository": "https://github.com/Mamoru-fr/PowerPlatform-Operator.git",
+    "keywords": ["power-platform", "power-automate", "dataverse", "mcp"]
+}
