@@ -4,7 +4,7 @@ import { getFlow, listFlows } from "../../lib/flows/repository.js";
 import { parseFlow } from "../../lib/flows/model.js";
 import { buildFlowContext } from "../../lib/context.js";
 
-function requireFlowId(value: unknown): string {
+export function requireFlowId(value: unknown): string {
     if (typeof value !== "string" || value.trim() === "") {
         throw new OperatorError("FLOW_ID_MISSING", "Field 'flowId' is required.");
     }

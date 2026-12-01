@@ -33,15 +33,12 @@ const definitions: CatalogCommandDefinition[] = [
     // flow.create: contrôleur réel dans ../controllers/flow-create.ts
     { id: "flow.rollback", description: "Rollback an applied flow mutation.", effect: "WRITE" },
     // solution.list/inspect/explore/context: contrôleurs réels dans ../controllers/solutions.ts
-    { id: "ir.import", description: "Import a workflow to Operator IR.", effect: "READ" },
-    { id: "connector.inspect", description: "Inspect connector recognition.", effect: "READ" },
     // connection-reference.list/resolve: contrôleurs réels dans ../controllers/connection-references.ts
-    { id: "workspace.graph", description: "Build a workspace graph.", effect: "READ" },
-    { id: "workspace.index", description: "Build or refresh a solution workspace index.", effect: "READ" },
-    { id: "impact.inspect", description: "Inspect inverse resource impact.", effect: "READ" },
+    // workspace.graph/index + impact.inspect: contrôleurs réels dans ../controllers/workspace.ts
 // brick.list: real controller lives in ../controllers/bricks.ts
-    { id: "compile.build", description: "Compile IR to local Power Automate artifacts.", effect: "READ" },
-    { id: "compile.roundtrip", description: "Run local semantic compiler round-trip.", effect: "READ" },
+    // ir.import: contrôleur réel dans ../controllers/ir.ts
+    // connector.inspect: contrôleur réel dans ../controllers/connectors.ts
+    // compile.build/roundtrip: contrôleurs réels dans ../controllers/compile.ts
     { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },
     { id: "integration.add", description: "Add one compiled action to a disposable live flow, verify read-back, then restore.", effect: "WRITE" },
     // snapshot.list/inspect/create/derive/import/diff/diff.raw: real controllers live in ../controllers/snapshots.ts

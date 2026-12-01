@@ -1,8 +1,9 @@
 import type { ApplicationCommand } from "./command.js";
 import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
-import { irValidateCommand } from "./controllers/ir.js";
-import { compileValidateCommand } from "./controllers/compile.js";
+import { irValidateCommand, irImportCommand } from "./controllers/ir.js";
+import { compileValidateCommand, compileBuildCommand, compileRoundtripCommand } from "./controllers/compile.js";
+import { connectorInspectCommand } from "./controllers/connectors.js";
 import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { flowCreateCommand } from "./controllers/flow-create.js";
 import {
@@ -10,6 +11,11 @@ import {
     flowInspectCommand,
     flowListCommand,
 } from "./controllers/flows.js";
+import {
+    impactInspectCommand,
+    workspaceGraphCommand,
+    workspaceIndexCommand,
+} from "./controllers/workspace.js";
 import {
     solutionContextCommand,
     solutionExploreCommand,
@@ -40,7 +46,14 @@ import { CommandRegistry } from "./registry.js";
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
     brickListCommand,
     irValidateCommand,
+    irImportCommand,
     compileValidateCommand,
+    compileBuildCommand,
+    compileRoundtripCommand,
+    connectorInspectCommand,
+    impactInspectCommand,
+    workspaceGraphCommand,
+    workspaceIndexCommand,
     flowPlanCommand,
     flowCreateCommand,
     flowListCommand,

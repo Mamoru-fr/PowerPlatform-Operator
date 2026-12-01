@@ -285,6 +285,22 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Dataverse a renvoyé une référence de connexion sans son id ni son nom logique.",
         suggestion: "Vérifier la table connectionreference dans Dataverse — l'enregistrement est incomplet.",
     },
+    SOLUTION_ID_INVALID: {
+        message: "L'identifiant de la solution n'est pas un GUID valide.",
+        suggestion: "Fournir solutionId au format GUID Dataverse (8-4-4-4-12 hexadécimal) — les ids se lisent avec `solution.list`.",
+    },
+    IMPACT_QUERY_MISSING: {
+        message: "La ressource dont on veut l'impact est requise (query manquant).",
+        suggestion: "Fournir query : id canonique, id, nom ou alias d'un nœud de l'index (ex : agl_demande) — construit par `workspace.index`.",
+    },
+    WORKSPACE_INDEX_NOT_FOUND: {
+        message: "Aucun index de workspace n'existe pour cette solution : l'impact ne peut pas se lire.",
+        suggestion: "Construire l'index d'abord avec `workspace.index` (ou `npm run workspace:index`), puis relancer l'inspection d'impact.",
+    },
+    COMPILE_NOT_COMPILABLE: {
+        message: "L'IR fournie n'est pas compilable en local — la compilation s'arrête avant tout write.",
+        suggestion: "Corriger les problèmes listés dans le message (ou les voir en clair avec `compile.validate`), puis relancer.",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",
