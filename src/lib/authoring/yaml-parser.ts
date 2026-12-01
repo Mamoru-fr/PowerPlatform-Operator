@@ -14,7 +14,15 @@ export interface FlowYamlAction {
     id?: string;
     brick: string;
     config?: Record<string, unknown>;
+    /** Enfants d'un conteneur simple (foreach, scope...) — branch "body". */
     actions?: FlowYamlAction[];
+    /** Enfants par branche nommée (condition : true/false). */
+    branches?: FlowYamlBranch[];
+}
+
+export interface FlowYamlBranch {
+    name: string;
+    actions: FlowYamlAction[];
 }
 
 /**
@@ -85,9 +93,9 @@ function addNode(action: FlowYamlAction, nodes: OperatorIR["nodes"], edges: Oper
         config: action.config ?? {},
     });
     // Sous-actions : convention de l'importer — CHAQUE enfant est contenu par
-    // le parent (edge de contenance, branch "body"), et les enfants consécutifs
-    // sont chaînés entre eux (edges de contrôle Succeeded, l'ordre de la liste
-    // YAML étant l'ordre d'exécution).
+    // le parent (edge de contenance), et les enfants consécutifs sont chaînés
+    // entre eux (edges de contrôle Succeeded, l'ordre de la liste YAML étant
+    // l'ordre d'exécution).
     let previousChildId: string | null = null;
     for (const child of action.actions ?? []) {
         const childId = addNode(child, nodes, edges);
@@ -96,6 +104,18 @@ function addNode(action: FlowYamlAction, nodes: OperatorIR["nodes"], edges: Oper
             edges.push({ from: previousChildId, to: childId, kind: "control", statuses: ["Succeeded"] });
         }
         previousChildId = childId;
+    }
+    // Branches nommées (condition true/false) : chaque branche a ses enfants.
+    for (const branch of action.branches ?? []) {
+        previousChildId = null;
+        for (const child of branch.actions) {
+            const childId = addNode(child, nodes, edges);
+            edges.push({ from: actionId, to: childId, kind: "contains", statuses: [], branch: String(branch.name) });
+            if (previousChildId !== null) {
+                edges.push({ from: previousChildId, to: childId, kind: "control", statuses: ["Succeeded"] });
+            }
+            previousChildId = childId;
+        }
     }
     return actionId;
 }
