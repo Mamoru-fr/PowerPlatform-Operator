@@ -1,5 +1,6 @@
 import { allPages } from "../dataverse/paging.js";
 import { guid } from "../dataverse/query.js";
+import { OperatorError } from "../core/errors.js";
 import { resolveResourceCandidate } from "../resolution/auto.js";
 
 export interface EnvironmentConnectionReference {
@@ -22,6 +23,20 @@ interface SolutionComponent {
 }
 function normalizeConnectorId(value: string): string {
     return value.trim().toLowerCase().replace(/\/$/, "");
+}
+/**
+ * D6 — la résolution AUTO lève des Error au préfixe "CONNECTION_REFERENCE_…" ;
+ * elles deviennent des OperatorError cataloguées pour que operator_run
+ * réponde code + message + suggestion, jamais un UNEXPECTED_ERROR brut.
+ */
+function toCatalogedError(error: unknown): unknown {
+    if (error instanceof Error) {
+        const match = /^(CONNECTION_REFERENCE_[A-Z_]+):/.exec(error.message);
+        if (match) {
+            return new OperatorError(match[1], error.message);
+        }
+    }
+    return error;
 }
 export async function listEnvironmentConnectionReferences(solutionId?: string): Promise<EnvironmentConnectionReference[]> {
     let allowedIds: Set<string> | undefined;
@@ -62,9 +77,11 @@ export async function resolveEnvironmentConnectionReference(input: {
         requestedId: input.logicalName,
         id: (item) => item.logicalName,
         label: (item) => `${item.displayName || item.logicalName} [${item.logicalName}]`,
+    }).catch((error: unknown) => {
+        throw toCatalogedError(error);
     });
     if (!selected.connectionId) {
-        throw new Error(`CONNECTION_REFERENCE_INCOMPLETE: '${selected.logicalName}' has no connectionId.`);
+        throw new OperatorError("CONNECTION_REFERENCE_INCOMPLETE", `'${selected.logicalName}' has no connectionId.`);
     }
     return selected;
 }

@@ -28,19 +28,14 @@ function createCatalogCommand(
 const definitions: CatalogCommandDefinition[] = [
     // flow.list/inspect/graph: contrôleurs réels dans ../controllers/flows.ts
     // flow.plan: contrôleur réel dans ../controllers/flow-plan.ts
-    { id: "environment-variable.list", description: "List Dataverse environment variable definitions and effective values.", effect: "READ" },
-    { id: "environment-variable.resolve", description: "Resolve one Dataverse environment variable by schema name.", effect: "READ" },
+    // environment-variable.list/resolve: contrôleurs réels dans ../controllers/environment-variables.ts
     { id: "flow.apply", description: "Apply a planned flow mutation.", effect: "WRITE" },
     // flow.create: contrôleur réel dans ../controllers/flow-create.ts
     { id: "flow.rollback", description: "Rollback an applied flow mutation.", effect: "WRITE" },
-    { id: "solution.list", description: "List solutions.", effect: "READ" },
-    { id: "solution.inspect", description: "Inspect a solution.", effect: "READ" },
-    { id: "solution.explore", description: "Explore solution components.", effect: "READ" },
-    { id: "solution.context", description: "Build solution context.", effect: "READ" },
+    // solution.list/inspect/explore/context: contrôleurs réels dans ../controllers/solutions.ts
     { id: "ir.import", description: "Import a workflow to Operator IR.", effect: "READ" },
     { id: "connector.inspect", description: "Inspect connector recognition.", effect: "READ" },
-    { id: "connection-reference.list", description: "List environment or solution connection references.", effect: "READ" },
-    { id: "connection-reference.resolve", description: "Resolve one connection reference for a connector.", effect: "READ" },
+    // connection-reference.list/resolve: contrôleurs réels dans ../controllers/connection-references.ts
     { id: "workspace.graph", description: "Build a workspace graph.", effect: "READ" },
     { id: "workspace.index", description: "Build or refresh a solution workspace index.", effect: "READ" },
     { id: "impact.inspect", description: "Inspect inverse resource impact.", effect: "READ" },

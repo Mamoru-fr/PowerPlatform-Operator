@@ -10,6 +10,20 @@ import {
     flowInspectCommand,
     flowListCommand,
 } from "./controllers/flows.js";
+import {
+    solutionContextCommand,
+    solutionExploreCommand,
+    solutionInspectCommand,
+    solutionListCommand,
+} from "./controllers/solutions.js";
+import {
+    environmentVariableListCommand,
+    environmentVariableResolveCommand,
+} from "./controllers/environment-variables.js";
+import {
+    connectionReferenceListCommand,
+    connectionReferenceResolveCommand,
+} from "./controllers/connection-references.js";
 import { connectionListCommand } from "./controllers/connection-list.js";
 import { whoamiCommand } from "./controllers/whoami.js";
 import {
@@ -32,6 +46,14 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     flowListCommand,
     flowInspectCommand,
     flowGraphCommand,
+    solutionListCommand,
+    solutionInspectCommand,
+    solutionExploreCommand,
+    solutionContextCommand,
+    environmentVariableListCommand,
+    environmentVariableResolveCommand,
+    connectionReferenceListCommand,
+    connectionReferenceResolveCommand,
     connectionListCommand,
     whoamiCommand,
     snapshotListCommand,

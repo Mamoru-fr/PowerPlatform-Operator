@@ -241,6 +241,50 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "L'identifiant du flow est requis pour cette commande.",
         suggestion: "Fournir flowId (GUID Dataverse du workflow) — les ids se lisent avec `flow.list` (ou `npm run flow:list`).",
     },
+    SOLUTION_ID_MISSING: {
+        message: "L'identifiant de la solution est requis pour cette commande.",
+        suggestion: "Fournir solutionId (GUID Dataverse) — les ids se lisent avec `solution.list` (ou `npm run solution:list`).",
+    },
+    ENV_VAR_NAME_MISSING: {
+        message: "Le nom logique (schema name) de la variable d'environnement est requis.",
+        suggestion: "Fournir schemaName (ex : agl_SiteUrl) — les noms se lisent avec `environment-variable.list`.",
+    },
+    ENVIRONMENT_VARIABLE_NOT_FOUND: {
+        message: "Aucune variable d'environnement ne correspond à ce schema name dans cet environnement.",
+        suggestion: "Relire les noms disponibles avec `environment-variable.list` et corriger le schemaName (la casse est ignorée).",
+    },
+    ENVIRONMENT_VARIABLE_VALUE_MISSING: {
+        message: "La variable d'environnement n'a ni valeur courante ni valeur par défaut : rien à résoudre.",
+        suggestion: "Renseigner une valeur courante ou une valeur par défaut dans Dataverse (table environmentvariablevalue), puis relancer.",
+    },
+    CONNECTOR_ID_MISSING: {
+        message: "L'identifiant du connecteur est requis pour résoudre une référence de connexion.",
+        suggestion: "Fournir connectorId (URL du connecteur, ex : https://unitedstates001.dynamics.com/commondataserviceforapps) — les références existantes se lisent avec `connection-reference.list`.",
+    },
+    CONNECTION_REFERENCE_INCOMPLETE: {
+        message: "La référence de connexion n'a pas de connectionId : le flow serait créé débranché.",
+        suggestion: "Créer la connexion dans l'environnement Dataverse (portal Power Platform), puis relancer la résolution.",
+    },
+    CONNECTION_REFERENCE_NOT_FOUND: {
+        message: "Aucune référence de connexion ne correspond à ce connecteur dans cet environnement.",
+        suggestion: "Relire les références disponibles avec `connection-reference.list` et corriger connectorId ou logicalName.",
+    },
+    CONNECTION_REFERENCE_AMBIGUOUS: {
+        message: "Plusieurs références de connexion correspondent à ce connecteur.",
+        suggestion: "Fournir logicalName pour désigner la bonne référence (les candidats sont listés dans le message d'erreur).",
+    },
+    CONNECTION_REFERENCE_DUPLICATE_ID: {
+        message: "Deux références de connexion portent le même nom logique.",
+        suggestion: "Corriger les doublons dans Dataverse (table connectionreference), puis relancer.",
+    },
+    CONNECTION_REFERENCE_EXPLICIT_REQUIRED: {
+        message: "Le mode EXPLICIT exige un nom logique explicite pour la résolution.",
+        suggestion: "Fournir logicalName ou repasser OPERATOR_RESOLUTION_MODE sur AUTO.",
+    },
+    CONNECTION_REFERENCE_INVALID: {
+        message: "Dataverse a renvoyé une référence de connexion sans son id ni son nom logique.",
+        suggestion: "Vérifier la table connectionreference dans Dataverse — l'enregistrement est incomplet.",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",

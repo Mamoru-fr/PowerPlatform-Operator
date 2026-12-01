@@ -1,4 +1,5 @@
 import { allPages } from "../dataverse/paging.js";
+import { OperatorError } from "../core/errors.js";
 
 interface DefinitionRow {
     environmentvariabledefinitionid?: string;
@@ -57,7 +58,7 @@ export async function listEnvironmentVariables(): Promise<EnvironmentVariableInf
 }
 export async function resolveEnvironmentVariable(schemaName: string): Promise<EnvironmentVariableInfo> {
     const match = (await listEnvironmentVariables()).find((item) => item.schemaName.toLowerCase() === schemaName.toLowerCase());
-    if (!match) throw new Error(`ENVIRONMENT_VARIABLE_NOT_FOUND: '${schemaName}'.`);
-    if (!match.effectiveValue) throw new Error(`ENVIRONMENT_VARIABLE_VALUE_MISSING: '${schemaName}' has no current or default value.`);
+    if (!match) throw new OperatorError("ENVIRONMENT_VARIABLE_NOT_FOUND", `No environment variable matches schema name '${schemaName}'.`);
+    if (!match.effectiveValue) throw new OperatorError("ENVIRONMENT_VARIABLE_VALUE_MISSING", `'${schemaName}' has no current or default value.`);
     return match;
 }

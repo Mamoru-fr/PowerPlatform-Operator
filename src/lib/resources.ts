@@ -14,18 +14,18 @@ export async function listResource(kind: keyof typeof fields) {
         throw new Error(`Global ${kind} scan blocked. Add a WHERE_ filter or set ALLOW_GLOBAL_SCAN=YES.`);
     if (kind === "flow") {
         const f: Filter[] = [{ field: "category", op: "eq", value: 5 }, ...extra];
-        return allPages(q("workflows?$select=workflowid,name,statecode,statuscode,modifiedon", buildFilter(f, new Set([...fields.flow, "category"])), "modifiedon desc"));
+        return allPages<Record<string, unknown>>(q("workflows?$select=workflowid,name,statecode,statuscode,modifiedon", buildFilter(f, new Set([...fields.flow, "category"])), "modifiedon desc"));
     }
     if (kind === "solution")
-        return allPages(q("solutions?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon", buildFilter(extra, fields.solution), "modifiedon desc"));
+        return allPages<Record<string, unknown>>(q("solutions?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon", buildFilter(extra, fields.solution), "modifiedon desc"));
     if (kind === "webresource")
-        return allPages(q("webresourceset?$select=webresourceid,name,displayname,webresourcetype,modifiedon", buildFilter(extra, fields.webresource), "modifiedon desc"));
+        return allPages<Record<string, unknown>>(q("webresourceset?$select=webresourceid,name,displayname,webresourcetype,modifiedon", buildFilter(extra, fields.webresource), "modifiedon desc"));
     const componentFilters = extra.map(f => f.field === "solutionid" ? { ...f, field: "_solutionid_value" } : f);
     const componentAllowed = new Set(["solutioncomponentid", "_solutionid_value", "objectid", "componenttype"]);
-    return allPages(q("solutioncomponents?$select=solutioncomponentid,_solutionid_value,objectid,componenttype", buildFilter(componentFilters, componentAllowed)));
+    return allPages<Record<string, unknown>>(q("solutioncomponents?$select=solutioncomponentid,_solutionid_value,objectid,componenttype", buildFilter(componentFilters, componentAllowed)));
 }
 export async function inspectSolution(id: string) {
-    return (await dv(`solutions(${guid(id)})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`)).body;
+    return (await dv<Record<string, unknown>>(`solutions(${guid(id)})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`)).body;
 }
 const normalize = (resourceType: string, row: Record<string, unknown>) => ({ resourceType, id: row.workflowid ?? row.solutionid ?? row.webresourceid, name: row.name ?? row.friendlyname ?? row.displayname ?? row.uniquename, modifiedOn: row.modifiedon ?? null, logicalName: row.uniquename ?? null, raw: row });
 export async function searchAll(term: string) {
