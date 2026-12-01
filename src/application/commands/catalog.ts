@@ -28,10 +28,9 @@ function createCatalogCommand(
 const definitions: CatalogCommandDefinition[] = [
     // flow.list/inspect/graph: contrôleurs réels dans ../controllers/flows.ts
     // flow.plan: contrôleur réel dans ../controllers/flow-plan.ts
+    // flow.apply/rollback: contrôleurs réels dans ../controllers/flow-write.ts
     // environment-variable.list/resolve: contrôleurs réels dans ../controllers/environment-variables.ts
-    { id: "flow.apply", description: "Apply a planned flow mutation.", effect: "WRITE" },
     // flow.create: contrôleur réel dans ../controllers/flow-create.ts
-    { id: "flow.rollback", description: "Rollback an applied flow mutation.", effect: "WRITE" },
     // solution.list/inspect/explore/context: contrôleurs réels dans ../controllers/solutions.ts
     // connection-reference.list/resolve: contrôleurs réels dans ../controllers/connection-references.ts
     // workspace.graph/index + impact.inspect: contrôleurs réels dans ../controllers/workspace.ts

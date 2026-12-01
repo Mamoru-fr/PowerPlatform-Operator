@@ -241,6 +241,50 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "L'identifiant du flow est requis pour cette commande.",
         suggestion: "Fournir flowId (GUID Dataverse du workflow) — les ids se lisent avec `flow.list` (ou `npm run flow:list`).",
     },
+    FLOW_IR_MISSING: {
+        message: "L'IR (Intermediate Representation) du flow est requise pour cette commande.",
+        suggestion: "Fournir ir (objet OperatorIR complet) — l'IR se lit avec `flow pull` ou `ir.import`, et le diff se prédit avec `flow.plan` avant d'appliquer.",
+    },
+    FLOW_IR_INVALID: {
+        message: "L'objet fourni n'est pas une IR Operator valide.",
+        suggestion: "Fournir un objet avec version, kind, metadata, nodes (tableau) et edges — la forme exacte se lit avec `flow pull` ; valider d'abord avec `ir.validate`.",
+    },
+    FLOW_NODE_ID_MISSING: {
+        message: "L'identifiant du nœud à intégrer est requis pour cette commande.",
+        suggestion: "Fournir nodeId — l'id d'une action (pas un trigger) de l'IR fournie, tel qu'il apparaît dans ir.nodes[].id.",
+    },
+    INTEGRATION_ANCHOR_MISSING: {
+        message: "L'action d'ancrage est requise : la nouvelle action s'exécute « après » elle.",
+        suggestion: "Fournir afterAction — le nom d'une action existante du flow live (les noms se lisent avec `flow.inspect`).",
+    },
+    INTEGRATION_NODE_NOT_FOUND: {
+        message: "Le nœud désigné n'existe pas dans l'IR fournie.",
+        suggestion: "Corriger nodeId — les ids disponibles se lisent dans ir.nodes[].id de l'IR fournie.",
+    },
+    INTEGRATION_ANCHOR_NOT_FOUND: {
+        message: "L'action d'ancrage n'existe pas dans le flow live.",
+        suggestion: "Corriger afterAction — les noms réels des actions se lisent avec `flow.inspect` sur le flow ciblé.",
+    },
+    INTEGRATION_ACTION_REQUIRED: {
+        message: "L'intégration accepte une action, pas un trigger.",
+        suggestion: "Choisir un nœud action (ex : compose, OpenApi) — les triggers vivent déjà dans la définition du flow.",
+    },
+    FLOW_IDENTITY_MISMATCH: {
+        message: "L'identité du flow ne correspond pas : l'IR vise un autre flow que le flow live.",
+        suggestion: "Vérifier que l'IR cible bien ce flowId (metadata.name identique au nom du flow live) — relire avec `flow.inspect` puis corriger l'IR.",
+    },
+    MISSING_ETAG: {
+        message: "Le flow live n'expose pas d'ETag : l'écriture optimiste est impossible.",
+        suggestion: "Relire le flow (pull) pour obtenir un ETag frais ; si l'erreur persiste, vérifier l'état du flow dans Dataverse.",
+    },
+    LOCAL_ROUNDTRIP_FAILED: {
+        message: "Le round-trip local de l'IR n'est pas sans perte : la compilation s'arrête avant tout write.",
+        suggestion: "Corriger les différences listées dans le message (voir `compile.roundtrip` pour le détail), puis relancer.",
+    },
+    FLOW_ROLLBACK_RECORD_MISSING: {
+        message: "Aucun enregistrement de push à annuler pour ce flow.",
+        suggestion: "Le rollback s'appuie sur l'enregistrement écrit par un push précédent — appliquer d'abord `flow.apply` (ou `npm run flow:push`), ou restaurer un `snapshot.restore`.",
+    },
     SOLUTION_ID_MISSING: {
         message: "L'identifiant de la solution est requis pour cette commande.",
         suggestion: "Fournir solutionId (GUID Dataverse) — les ids se lisent avec `solution.list` (ou `npm run solution:list`).",

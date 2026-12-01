@@ -11,6 +11,7 @@ import {
     flowInspectCommand,
     flowListCommand,
 } from "./controllers/flows.js";
+import { flowApplyCommand, flowRollbackCommand } from "./controllers/flow-write.js";
 import {
     impactInspectCommand,
     workspaceGraphCommand,
@@ -56,6 +57,8 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     workspaceIndexCommand,
     flowPlanCommand,
     flowCreateCommand,
+    flowApplyCommand,
+    flowRollbackCommand,
     flowListCommand,
     flowInspectCommand,
     flowGraphCommand,
