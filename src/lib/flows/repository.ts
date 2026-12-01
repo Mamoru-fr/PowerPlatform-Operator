@@ -82,3 +82,21 @@ export async function findFlowByName(name: string) {
     );
     return page.body.value[0] ?? null;
 }
+
+export interface ConnectionReferenceRow {
+    connectionreferencelogicalname: string;
+    connectorid: string;
+    connectionid: string | null;
+}
+
+/**
+ * Les références de connexion de solution de l'environnement (table
+ * connectionreference) — ce sont elles qui branchent les flows à
+ * l'ouverture (la leçon C1 : un flow créé sans référence arrive débranché).
+ */
+export async function listConnectionReferences(): Promise<ConnectionReferenceRow[]> {
+    const page = await getPage(
+        "connectionreferences?$select=connectionreferencelogicalname,connectorid,connectionid&$orderby=connectionreferencelogicalname",
+    );
+    return page.body.value as unknown as ConnectionReferenceRow[];
+}

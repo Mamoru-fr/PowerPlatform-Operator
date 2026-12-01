@@ -229,6 +229,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le trigger Business Event n'a pas de message SDK : 'sdkMessage' est requis dans la config.",
         suggestion: "Renseigner config.sdkMessage avec le nom du business event (ex : agl_SendToValidation).",
     },
+    CONNECTION_REFERENCE_MISSING: {
+        message: "Un connecteur du flow n'a aucune connexion déclarée : le flow serait créé débranché.",
+        suggestion: "Lancer `npm run connection:list` pour voir les références disponibles, puis déclarer la section `connections:` dans l'authoring (nom de référence API -> logical name), ou fournir FLOW_CONNECTIONS.",
+    },
     CRITICAL_CONFIRMATION_REQUIRED: {
         message: "Opération critique (rollback, restauration) : double confirmation requise.",
         suggestion: "Relancer avec les confirmations écriture ET critique (l'UI demandera les deux).",
