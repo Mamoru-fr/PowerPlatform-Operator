@@ -70,6 +70,26 @@ describe("action CLI flow create (le câblage, pas la logique)", () => {
         );
     });
 
+    it("sans FLOW_NAME : le nom vient de l'IR (règle de nommage authoring)", async () => {
+        delete process.env.FLOW_NAME;
+        readFileSyncMock.mockReturnValue(JSON.stringify({
+            version: 1,
+            kind: "workflow",
+            metadata: { sourceId: "demo", name: "224590 - Send Demande to Validation" },
+            nodes: [],
+            edges: [],
+            warnings: [],
+            risk: "LOW",
+        }));
+        runCommandMock.mockResolvedValue(CREATE_OK);
+        await handleFlowCreateCommand("create");
+        expect(runCommandMock).toHaveBeenCalledWith(
+            "flow.create",
+            expect.objectContaining({ name: "224590 - Send Demande to Validation" }),
+            { confirmedWrite: true },
+        );
+    });
+
     it("affiche l'id du flow créé", async () => {
         const logs: string[] = [];
         vi.spyOn(console, "log").mockImplementation((line: string) => logs.push(line));
