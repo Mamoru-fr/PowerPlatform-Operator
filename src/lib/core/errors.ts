@@ -217,6 +217,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",
     },
+    WRITE_CONFIRMATION_DENIED: {
+        message: "L'humain a refusé (ou n'a pas pu confirmer) cette écriture via la demande de confirmation.",
+        suggestion: "Redemander la confirmation à l'humain, puis relancer avec confirmWrite: true — ou abandonner l'action. Un refus n'est jamais contournable.",
+    },
     FLOW_CREATE_NOT_VERIFIED: {
         message: "Le flow a peut-être été créé, mais la relecture par nom ne le trouve pas — état non vérifié.",
         suggestion: "Relancer flow:list (ou workspace:index) pour retrouver le flow par son nom exact ; si absent, le POST a échoué silencieusement — vérifier les erreurs Dataverse précédentes.",

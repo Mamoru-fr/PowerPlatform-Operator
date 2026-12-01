@@ -174,7 +174,7 @@ async function handleSearchCommand(): Promise<boolean> {
         term,
         environment: config.baseUrl,
     });
-    console.log(`Found ${rows.length} result(s) across resources. ` + `Complete output: ${outputDirectory}`);
+    console.log(`Found ${rows.length} result(s) across resources. Complete output: ${outputDirectory}`);
     console.table(rows
         .slice(0, getConsoleLimit())
         .map((row) => {

@@ -3,6 +3,59 @@ import { z } from "zod";
 import { getCommandRegistry } from "../../application/default-registry.js";
 import { runCommand } from "../../application/run.js";
 import type { CommandResult } from "../../application/result.js";
+import type { CommandEffect } from "../../application/command.js";
+
+interface HumanConfirmation {
+    accepted: boolean;
+    confirmedCritical: boolean;
+    reason?: string;
+}
+
+/**
+ * Demande la confirmation À L'HUMAIN via elicitation MCP (tranche 3, D7).
+ * Un refus, une annulation, un client sans support elicitation ou toute
+ * erreur → refus (fail safe) : jamais d'écriture tacite.
+ */
+async function confirmThroughHuman(server: McpServer, command: string, effect: CommandEffect): Promise<HumanConfirmation> {
+    try {
+        const write = await server.server.elicitInput({
+            message: `Power Operator veut exécuter '${command}' (effect ${effect}) — cela MODIFIE l'environnement. Autoriser ?`,
+            requestedSchema: {
+                type: "object",
+                properties: {
+                    confirm: { type: "boolean", title: "Autoriser cette écriture", default: false },
+                },
+                required: ["confirm"],
+            },
+        });
+        if (write.action !== "accept") {
+            return { accepted: false, confirmedCritical: false, reason: `elicitation ${write.action}` };
+        }
+        if (effect !== "CRITICAL") {
+            return { accepted: true, confirmedCritical: false };
+        }
+        const critical = await server.server.elicitInput({
+            message: `'${command}' est une opération CRITIQUE (double confirmation requise). Confirmer définitivement ?`,
+            requestedSchema: {
+                type: "object",
+                properties: {
+                    confirmCritical: { type: "boolean", title: "Confirmer l'opération critique", default: false },
+                },
+                required: ["confirmCritical"],
+            },
+        });
+        if (critical.action !== "accept") {
+            return { accepted: false, confirmedCritical: false, reason: `critical elicitation ${critical.action}` };
+        }
+        return { accepted: true, confirmedCritical: true };
+    } catch (error: unknown) {
+        return {
+            accepted: false,
+            confirmedCritical: false,
+            reason: `elicitation unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        };
+    }
+}
 
 /**
  * Phase M — le pont IA. Le serveur MCP expose exactement DEUX tools :
@@ -57,9 +110,33 @@ export function createOperatorMcpServer(): McpServer {
                 confirmWrite?: boolean;
                 confirmCritical?: boolean;
             };
+            // Phase M tranche 3 — la confirmation d'écriture est demandée À
+            // L'HUMAIN via elicitation MCP (D7 : le LLM ne s'auto-confirme pas).
+            // Les flags explicites restent acceptés (parité CLI) ; sans flag ni
+            // elicitation possible, refus — jamais d'écriture tacite.
+            let confirmedWrite = confirmWrite === true;
+            let confirmedCritical = confirmCritical === true;
+            if (!confirmedWrite) {
+                const descriptor = getCommandRegistry().list().find((entry) => entry.id === command);
+                if (descriptor && descriptor.effect !== "READ") {
+                    const elicitation = await confirmThroughHuman(server, command, descriptor.effect);
+                    if (!elicitation.accepted) {
+                        const denial = {
+                            ok: false as const,
+                            code: "WRITE_CONFIRMATION_DENIED",
+                            message: `L'humain a refusé (ou n'a pas pu confirmer) l'écriture '${command}'.`,
+                            suggestion: "Redemander la confirmation à l'humain, puis relancer operator_run avec confirmWrite: true — ou abandonner l'action.",
+                            details: elicitation.reason ? { reason: elicitation.reason } : undefined,
+                        };
+                        return { content: [{ type: "text", text: JSON.stringify(denial) }], isError: true };
+                    }
+                    confirmedWrite = true;
+                    confirmedCritical = elicitation.confirmedCritical;
+                }
+            }
             const result = await runCommand(command, input, {
-                confirmedWrite: confirmWrite === true,
-                confirmedCritical: confirmCritical === true,
+                confirmedWrite,
+                confirmedCritical,
             });
             return { content: [{ type: "text", text: JSON.stringify(result) }], isError: !result.ok };
         },

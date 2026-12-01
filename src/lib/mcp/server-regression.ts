@@ -5,8 +5,11 @@ import { resolve } from "node:path";
  * M (Phase MCP) — filet anti-régression du serveur MCP, OFFLINE.
  * Le serveur est spawné comme le fera un vrai client MCP (stdio),
  * puis on lui parle JSON-RPC : initialize → tools/list → tools/call.
- * Les négatifs sont obligatoires : WRITE sans confirmation refusé,
- * commande inconnue refusée — tout en CommandResult (D9).
+ * Les négatifs sont obligatoires : WRITE sans confirmation refusé
+ * (elicitation déclinée → WRITE_CONFIRMATION_DENIED), commande inconnue
+ * refusée — tout en CommandResult (D9).
+ * Tranche 3 : auth déléguée D7 (OPERATOR_ACCESS_TOKEN → whoami sans popup)
+ * et elicitation MCP (l'humain confirme, le client répond accept/decline).
  */
 
 interface JsonRpcResponse {
@@ -16,18 +19,37 @@ interface JsonRpcResponse {
     error?: { message: string };
 }
 
+type ElicitationAnswer = "accept" | "decline";
+
+function fakeJwt(claims: Record<string, unknown>): string {
+    const encode = (value: object): string =>
+        Buffer.from(JSON.stringify(value)).toString("base64url");
+    return `${encode({ alg: "none" })}.${encode(claims)}.signature`;
+}
+
+const DELEGATED_TOKEN = fakeJwt({
+    upn: "alexis.santos@example.com",
+    name: "Alexis Santos",
+    tid: "088e9b00-ffd0-458e-bfa1-acf4c596d3cb",
+    oid: "11111111-2222-3333-4444-555555555555",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+});
+
 class McpTestClient {
     private readonly child: ReturnType<typeof spawn>;
     private buffer = "";
     private nextId = 1;
     private pending = new Map<number, (response: JsonRpcResponse) => void>();
+    private readonly elicitationScript: ElicitationAnswer[];
 
-    constructor(entryPath: string) {
+    constructor(entryPath: string, options: { env?: Record<string, string>; elicitation?: ElicitationAnswer[] } = {}) {
+        this.elicitationScript = [...(options.elicitation ?? [])];
         // spawn tsx (node seul ne peut pas exécuter du TypeScript)
         const tsxCli = resolve(import.meta.dirname, "../../../node_modules/tsx/dist/cli.mjs");
         this.child = spawn(process.execPath, [tsxCli, entryPath], {
             cwd: resolve(import.meta.dirname, "../../.."),
             stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, ...options.env },
         });
         const stdout = this.child.stdout;
         const stderr = this.child.stderr;
@@ -42,17 +64,30 @@ class McpTestClient {
                 const line = this.buffer.slice(0, newline).trim();
                 this.buffer = this.buffer.slice(newline + 1);
                 if (line.length > 0) {
-                    const response = JSON.parse(line) as JsonRpcResponse;
-                    const settle = this.pending.get(response.id);
-                    if (settle) {
-                        this.pending.delete(response.id);
-                        settle(response);
-                    }
+                    this.handleMessage(JSON.parse(line) as JsonRpcResponse & { method?: string; params?: unknown });
                 }
                 newline = this.buffer.indexOf("\n");
             }
         });
         stderr.on("data", () => { /* logs serveur ignorés */ });
+    }
+
+    /** Répond aux requêtes serveur→client (elicitation/create) selon le script. */
+    private handleMessage(message: JsonRpcResponse & { method?: string; params?: unknown }): void {
+        if (typeof message.method === "string" && typeof message.id === "number") {
+            const action = this.elicitationScript.shift() ?? "decline";
+            this.child.stdin?.write(JSON.stringify({
+                jsonrpc: "2.0",
+                id: message.id,
+                result: { action },
+            }) + "\n");
+            return;
+        }
+        const settle = this.pending.get(message.id);
+        if (settle) {
+            this.pending.delete(message.id);
+            settle(message);
+        }
     }
 
     request(method: string, params: unknown): Promise<JsonRpcResponse> {
@@ -107,26 +142,31 @@ function assertEqual(name: string, actual: unknown, expected: unknown): void {
     console.log(`PASS: ${name}`);
 }
 
+async function handshake(client: McpTestClient): Promise<void> {
+    const init = await client.request("initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: { elicitation: {} },
+        clientInfo: { name: "operator-regression", version: "0.0.0" },
+    });
+    const serverInfo = (init.result as { serverInfo: { name: string } }).serverInfo;
+    assertEqual("initialize.serverName", serverInfo.name, "power-operator");
+    await client.notify("notifications/initialized", {});
+}
+
 async function main(): Promise<void> {
     const entryPath = resolve(import.meta.dirname, "../../cli/mcp-cli.ts");
-    const client = new McpTestClient(entryPath);
-    try {
-        // 1. initialize (handshake MCP)
-        const init = await client.request("initialize", {
-            protocolVersion: "2025-06-18",
-            capabilities: {},
-            clientInfo: { name: "operator-regression", version: "0.0.0" },
-        });
-        const serverInfo = (init.result as { serverInfo: { name: string } }).serverInfo;
-        assertEqual("initialize.serverName", serverInfo.name, "power-operator");
-        await client.notify("notifications/initialized", {});
 
-        // 2. tools/list — les trois tools du pont
+    // ===== Client 1 — sans auth déléguée : catalogue, help, négatifs de policy =====
+    const client = new McpTestClient(entryPath, { elicitation: ["decline"] });
+    try {
+        await handshake(client);
+
+        // tools/list — les trois tools du pont
         const list = await client.request("tools/list", {});
         const tools = (list.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name).sort();
         assertEqual("tools.list", tools, ["operator_help", "operator_list", "operator_run"]);
 
-        // 3. operator_list — READ, offline, 37 commandes cataloguées (36 + operator.whoami)
+        // operator_list — READ, offline, 37 commandes cataloguées
         const listed = await client.call("operator_list", {});
         assertEqual("operator_list.isError", listed.isError, false);
         const listedResult = JSON.parse(listed.text) as { ok: boolean; data: Array<{ id: string }> };
@@ -134,7 +174,7 @@ async function main(): Promise<void> {
         assertEqual("operator_list.count", listedResult.data.length, 37);
         assertEqual("operator_list.first", listedResult.data[0].id, "brick.list");
 
-        // 3bis. operator_help — l'IA sait comment appeler AVANT d'appeler
+        // operator_help — l'IA sait comment appeler AVANT d'appeler
         const helped = await client.call("operator_help", { command: "flow.plan" });
         assertEqual("operator_help.flow.plan.isError", helped.isError, false);
         const helpedResult = JSON.parse(helped.text) as { ok: boolean; data: { effect: string; runnableThroughOperatorRun: boolean; confirmation: string } };
@@ -142,28 +182,28 @@ async function main(): Promise<void> {
         assertEqual("operator_help.flow.plan.runnable", helpedResult.data.runnableThroughOperatorRun, true);
         assertEqual("operator_help.flow.plan.confirmation", helpedResult.data.confirmation, "none");
 
-        // 3ter. operator_help — entrée catalog-only : honnêteté (README ne ment jamais)
+        // operator_help — entrée catalog-only : honnêteté (README ne ment jamais)
         const helpedCatalog = await client.call("operator_help", { command: "flow.list" });
         const helpedCatalogResult = JSON.parse(helpedCatalog.text) as { ok: boolean; data: { runnableThroughOperatorRun: boolean } };
         assertEqual("operator_help.flow.list.runnable", helpedCatalogResult.data.runnableThroughOperatorRun, false);
 
-        // 3quater. operator_help — commande inconnue : suggestion vers operator_list
+        // operator_help — commande inconnue : suggestion vers operator_list
         const helpedUnknown = await client.call("operator_help", { command: "nope.nope" });
         const helpedUnknownResult = JSON.parse(helpedUnknown.text) as { ok: boolean; code: string };
         assertEqual("operator_help.unknown.code", helpedUnknownResult.code, "COMMAND_NOT_FOUND");
 
-        // 4. operator_run — commande locale READ (offline)
+        // operator_run — commande locale READ (offline)
         const ran = await client.call("operator_run", { command: "brick.list" });
         assertEqual("operator_run.brick.list.isError", ran.isError, false);
         assertEqual("operator_run.brick.list.ok", (JSON.parse(ran.text) as { ok: boolean }).ok, true);
 
-        // 5. NÉGATIF — WRITE sans confirmation : refusé par la policy, code catalogué
-        const unconfirmed = await client.call("operator_run", { command: "flow.create" });
-        assertEqual("operator_run.unconfirmed.isError", unconfirmed.isError, true);
-        const unconfirmedResult = JSON.parse(unconfirmed.text) as { ok: boolean; code: string };
-        assertEqual("operator_run.unconfirmed.code", unconfirmedResult.code, "WRITE_CONFIRMATION_REQUIRED");
+        // NÉGATIF — WRITE sans confirmation explicite : elicitation déclinée par l'humain
+        const denied = await client.call("operator_run", { command: "flow.create" });
+        assertEqual("operator_run.elicitation.declined.isError", denied.isError, true);
+        const deniedResult = JSON.parse(denied.text) as { ok: boolean; code: string };
+        assertEqual("operator_run.elicitation.declined.code", deniedResult.code, "WRITE_CONFIRMATION_DENIED");
 
-        // 6. NÉGATIF — commande inconnue
+        // NÉGATIF — commande inconnue
         const unknown = await client.call("operator_run", { command: "nope.doesNotExist" });
         assertEqual("operator_run.unknown.isError", unknown.isError, true);
         const unknownResult = JSON.parse(unknown.text) as { ok: boolean; code: string };
@@ -171,6 +211,39 @@ async function main(): Promise<void> {
     } finally {
         client.stop();
     }
+
+    // ===== Client 2 — auth déléguée D7 + elicitation acceptée =====
+    const delegated = new McpTestClient(entryPath, {
+        env: { OPERATOR_ACCESS_TOKEN: DELEGATED_TOKEN },
+        elicitation: ["accept"],
+    });
+    try {
+        await handshake(delegated);
+
+        // whoami SANS popup navigateur : le token vient du client (D7 délégué)
+        const who = await delegated.call("operator_run", { command: "operator.whoami" });
+        assertEqual("operator_run.whoami.isError", who.isError, false);
+        const whoResult = JSON.parse(who.text) as { ok: boolean; data: { identifier: string } };
+        assertEqual("operator_run.whoami.ok", whoResult.ok, true);
+        assertEqual("operator_run.whoami.identifier", whoResult.data.identifier, "alexis.santos@example.com");
+
+        // WRITE confirmé PAR ELICITATION (l'humain accepte) : atteint les gates locales
+        // (IR vide → rejet par le compilateur, aucun appel live — preuve que la
+        // confirmation elicitation débloque la policy sans flag LLM)
+        const accepted = await delegated.call("operator_run", {
+            command: "flow.create",
+            input: { name: "224590 - elicitation test", ir: { version: 1, kind: "workflow", metadata: { sourceId: "x", name: "x" }, nodes: [], edges: [] } },
+        });
+        const acceptedResult = JSON.parse(accepted.text) as { ok: boolean; code: string };
+        assertEqual("operator_run.elicitation.accepted.rejectedByCompiler", acceptedResult.ok, false);
+        if (acceptedResult.code === "WRITE_CONFIRMATION_REQUIRED" || acceptedResult.code === "WRITE_CONFIRMATION_DENIED") {
+            throw new Error(`elicitation accept should pass the policy stage, got '${acceptedResult.code}'`);
+        }
+        console.log("PASS: operator_run.elicitation.accepted.reachedLocalGates");
+    } finally {
+        delegated.stop();
+    }
+
     console.log("MCP server regression PASSED.");
 }
 
