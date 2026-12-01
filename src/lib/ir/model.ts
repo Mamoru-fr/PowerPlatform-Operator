@@ -53,4 +53,6 @@ export interface OperatorIR {
     edges: IREdge[];
     warnings: string[];
     risk: Risk;
+    /** Connexions déclarées : nom de référence API -> référence de connexion de solution (logical name). */
+    connections?: Record<string, string>;
 }

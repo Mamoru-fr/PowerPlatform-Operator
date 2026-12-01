@@ -50,16 +50,21 @@ function createTableEffect(kind: ResourceEffect["kind"], context: ConnectorRecog
 }
 function recognizeWebhook(context: ConnectorRecognitionContext): ConnectorRecognition {
     const base = createBaseRecognition(context);
+    // Le type OpenApiConnectionWebhook est partagé : l'operationId décide
+    // de la brique (rowChanged vs business event).
+    const brick = context.operationId === "BusinessEventsTrigger"
+        ? "dataverse.businessEventTrigger"
+        : "dataverse.rowChangedTrigger";
     return {
         ...base,
-        brick: "dataverse.rowChangedTrigger",
+        brick,
         support: "native",
         risk: "HIGH",
         effects: [{
                 ...createTableEffect("TRIGGERS_ON", context),
                 details: {
                     operationId: context.operationId,
-                    filteringAttributes: context.parameters["subscriptionRequest/filteringattributes"],
+                    ...(brick === "dataverse.businessEventTrigger" ? { sdkMessage: context.parameters["subscriptionRequest/sdkmessagename"] } : { filteringAttributes: context.parameters["subscriptionRequest/filteringattributes"] }),
                 },
             }],
     };

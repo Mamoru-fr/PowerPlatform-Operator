@@ -35,6 +35,8 @@ const EXPECTED_VALID = new Set([
     "compiler-until.json",
     "compiler-dataverse.json",
     "compiler-dataverse-trigger.json",
+    "compiler-dataverse-businessevent.json",
+    "compiler-aibuilder-prompt.json",
     "compiler-data-ops.json",
     "compiler-outlook-Manager_V2.json",
     "compiler-outlook-SearchUserV2.json",
@@ -89,6 +91,8 @@ const EXPECTED_INVALID = new Set([
     "compiler-core-response-invalid.json",
     "compiler-childflow-invalid.json",
     "compiler-recurrence-invalid.json",
+    "compiler-dataverse-businessevent-invalid.json",
+    "compiler-aibuilder-prompt-invalid.json",
 ]);
 
 function loadFixture(name: string): OperatorIR {

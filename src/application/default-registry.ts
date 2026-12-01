@@ -5,6 +5,7 @@ import { irValidateCommand } from "./controllers/ir.js";
 import { compileValidateCommand } from "./controllers/compile.js";
 import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { flowCreateCommand } from "./controllers/flow-create.js";
+import { connectionListCommand } from "./controllers/connection-list.js";
 import { CommandRegistry } from "./registry.js";
 
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
@@ -13,6 +14,7 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     compileValidateCommand,
     flowPlanCommand,
     flowCreateCommand,
+    connectionListCommand,
 ];
 
 let registry: CommandRegistry | null = null;

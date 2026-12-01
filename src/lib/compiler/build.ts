@@ -25,10 +25,17 @@ function usesDv(ir: OperatorIR) {
 }
 function refs(ir: OperatorIR, o: CompilerOptions) {
     const references: Record<string, unknown> = {};
+    const declared = ir.connections ?? {};
+    // Dataverse : la connexion déclarée prime, sinon l'option dédiée, sinon Invoker.
     if (usesDv(ir)) {
         const name = o.dataverseConnectionReferenceName ?? DEFAULT_DATAVERSE_REFERENCE;
-        const fallback = { source: "Invoker", id: DATAVERSE_API_ID, api: { id: DATAVERSE_API_ID } };
-        references[name] = o.dataverseConnectionReference ? JSON.parse(JSON.stringify(o.dataverseConnectionReference)) : fallback;
+        const declaredLogical = declared[name];
+        if (declaredLogical) {
+            references[name] = { runtimeSource: "embedded", connection: { connectionReferenceLogicalName: declaredLogical }, api: { name } };
+        } else {
+            const fallback = { source: "Invoker", id: DATAVERSE_API_ID, api: { id: DATAVERSE_API_ID } };
+            references[name] = o.dataverseConnectionReference ? JSON.parse(JSON.stringify(o.dataverseConnectionReference)) : fallback;
+        }
     }
     for (const node of ir.nodes) {
         // Deux conventions d'authoring : node.connector (projection importer)
@@ -46,7 +53,13 @@ function refs(ir: OperatorIR, o: CompilerOptions) {
         if (!name || !apiId || references[name]) {
             continue;
         }
-        references[name] = { source: "Invoker", id: apiId, api: { id: apiId } };
+        if (typeof declared[name] === "string") {
+            // Forme solution (celle du package Odyssée réel) : la référence
+            // de connexion branchée à l'ouverture du flow.
+            references[name] = { runtimeSource: "embedded", connection: { connectionReferenceLogicalName: declared[name] }, api: { name } };
+        } else {
+            references[name] = { source: "Invoker", id: apiId, api: { id: apiId } };
+        }
     }
     return references;
 }

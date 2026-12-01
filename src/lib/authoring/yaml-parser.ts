@@ -10,6 +10,12 @@ export interface FlowYamlSpec {
     solutionCode?: string;
     /** Rôle du flow — sert au nom par défaut : « [code solution] - [rôle] ». */
     role?: string;
+    /**
+     * Connexions : nom de référence API -> référence de connexion de solution
+     * (logical name, ex : agl_sharedcommondataserviceforapps_cdf1f).
+     * Voir `npm run connection:list` pour les références disponibles.
+     */
+    connections?: Record<string, string>;
     trigger: { id?: string; brick: string; config?: Record<string, unknown> };
     actions?: FlowYamlAction[];
 }
@@ -96,6 +102,7 @@ export function parseFlowYaml(yamlText: string): OperatorIR {
         version: 1,
         kind: "workflow",
         metadata: { sourceId: slugify(spec.name ?? defaultFlowName(spec)), name: spec.name ?? defaultFlowName(spec) },
+        connections: spec.connections && Object.keys(spec.connections).length > 0 ? spec.connections : undefined,
         nodes,
         edges,
         warnings: [],

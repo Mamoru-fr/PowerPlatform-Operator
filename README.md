@@ -2,7 +2,7 @@
 
 > **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-![Version](https://img.shields.io/badge/version-2.5.0-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.6.0-blue?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
@@ -351,7 +351,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 
 **Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase (#11 Phase 0 · #15 Phase 1 · #17 Phase 2 · #21 Phase 3 · #23 Phase 4 · #41 Phase 5 · #43 Horizon MCP), une sous-issue par étape (hiérarchie parent/enfant), la version de chaque tâche majeure dans son titre (`[A5 · v2.4.5] …`). Manifeste local : `.vibe/plans/roadmap-issues.json` (numéros d'issues + points de version). Le **Project** (créé côté UI) regroupe ces issues.
 
-Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
+Séquencement : la phase 1 est **la** priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
 
 ---
 
@@ -363,6 +363,8 @@ Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœ
 | `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
 | `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
 | **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression Odyssée réel (0 opaque, 100 % des 802 nœuds réels), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
+| `2.5.1` (2026-11-29) | Phase C close : `dataverse.businessEventTrigger` (matrice 23/23 = 100 % des briques réelles Odyssée), C1 connection references end-to-end (`connection:list`, authoring `connections:`, refs préservées au push), `aibuilder.runCustomPrompt` (dernier connecteur réel Odyssée), règles de nommage `[code solution] - [rôle]`, `connector:scaffold`, CI GitHub Actions (matrix + regression + auth via secrets). |
+| **`2.6.0`** | **Phase D — documentation** : `npm run docs:reference` génère `docs/reference/bricks.md` + `commands.md` **depuis les registres réels** (zéro divergence possible), guide d'authoring complet (`docs/reference/authoring.md`), README v4. |
 
 **Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
 
@@ -396,6 +398,9 @@ Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis 
 | Document | Rôle |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
+| [docs/reference/bricks.md](docs/reference/bricks.md) | **Généré** — catalogue des 38 briques depuis le registre réel (`npm run docs:reference`) |
+| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 36 commandes avec leur effect (READ/WRITE/CRITICAL) |
+| [docs/reference/authoring.md](docs/reference/authoring.md) | **Maintenu** — guide complet : créer un flow de A à Z, modifier un flow existant, connection references, scaffold de connecteur, gates |
 
 ---
 

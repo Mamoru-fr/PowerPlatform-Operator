@@ -2,7 +2,8 @@ node_modules/
 dist/
 output/
 examples/
-docs/
+docs/cartographie-odyssee.md
+docs/odyssee-
 .env
 operator-source.txt
 .operator-backup/

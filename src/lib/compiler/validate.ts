@@ -7,10 +7,10 @@ import { getContainerCompiler } from "./containers/registry.js";
 import { loadCompilerOptions } from "./options.js";
 import { NATIVE_OPENAPI_BRICKS, validateNativeOpenApiNode } from "../bricks/microsoft/compiler.js";
 import { isGuid, isIntegerInRange, isNonEmptyString, isOneOf } from "../core/fields.js";
-export const V23_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "powerautomate.childFlow", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", ...NATIVE_OPENAPI_BRICKS.keys()]);
+export const V23_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "core.compose", "core.parseJson", "core.initializeVariable", "core.setVariable", "core.incrementVariable", "core.appendString", "core.appendArray", "core.select", "core.filterArray", "core.response", "powerautomate.childFlow", "control.condition", "control.scope", "control.foreach", "control.switch", "control.until", "control.terminate", "dataverse.rowChangedTrigger", "dataverse.businessEventTrigger", "dataverse.getRow", "dataverse.listRows", "dataverse.createRow", "dataverse.updateRow", "aibuilder.runCustomPrompt", ...NATIVE_OPENAPI_BRICKS.keys()]);
 // Single source of truth for supported triggers — validate.ts AND build.ts
 // consume it (a hardcoded copy in build.ts caused a build/validate drift).
-export const TRIGGER_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "dataverse.rowChangedTrigger", "sharepoint.GetOnNewFileItems"]);
+export const TRIGGER_BRICKS = new Set(["core.manualTrigger", "core.recurrenceTrigger", "dataverse.rowChangedTrigger", "dataverse.businessEventTrigger", "sharepoint.GetOnNewFileItems"]);
 const CONTAINER_BRICKS = new Set(["control.condition", "control.scope", "control.foreach", "control.switch", "control.until"]);
 /**
  * Containment integrity — hardening decision (Alexis): the validator must be
@@ -145,6 +145,24 @@ export function validateCompilableIR(ir: OperatorIR): CompileValidation {
                 if (!isIntegerInRange(schedule.interval, 1, 512)) {
                     issues.push({ level: "error", code: "RECURRENCE_INTERVAL_INVALID", nodeId: n.id, message: `Recurrence trigger '${n.id}' has invalid interval '${String(schedule.interval)}': expected an integer between 1 and 512.` });
                 }
+            }
+        }
+        if (n.brick === "dataverse.businessEventTrigger") {
+            const config = n.config as Record<string, unknown>;
+            if (!isNonEmptyString(config.table)) {
+                issues.push({ level: "error", code: "BUSINESS_EVENT_TABLE_MISSING", nodeId: n.id, message: `Business event trigger '${n.id}' is missing a non-empty 'table' in config.` });
+            }
+            if (!isNonEmptyString(config.sdkMessage)) {
+                issues.push({ level: "error", code: "BUSINESS_EVENT_SDK_MESSAGE_MISSING", nodeId: n.id, message: `Business event trigger '${n.id}' is missing a non-empty 'sdkMessage' in config.` });
+            }
+        }
+        if (n.brick === "aibuilder.runCustomPrompt") {
+            const config = n.config as Record<string, unknown>;
+            if (!isNonEmptyString(config.promptId)) {
+                issues.push({ level: "error", code: "AIBUILDER_PROMPT_ID_MISSING", nodeId: n.id, message: `AI Builder prompt '${n.id}' is missing a non-empty 'promptId' in config.` });
+            }
+            if (!config.parameters || typeof config.parameters !== "object" || Array.isArray(config.parameters)) {
+                issues.push({ level: "error", code: "AIBUILDER_PARAMETERS_MISSING", nodeId: n.id, message: `AI Builder prompt '${n.id}' requires a 'parameters' object in config.` });
             }
         }
         if (NATIVE_OPENAPI_BRICKS.has(n.brick)) {

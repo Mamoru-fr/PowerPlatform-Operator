@@ -104,6 +104,36 @@ export async function pullFlow(rawFlowId: string): Promise<PullResult> {
     };
 }
 
+/**
+ * C1 — préservation des connexions au push. Le compilateur émet des refs
+ * « Invoker » pour tout connecteur utilisé ; si l'IR authoring ne déclare
+ * pas de connexions et que le flow live en possède, on garde les refs du
+ * live (sinon le push débrancherait le flow — la leçon C1 inversée).
+ * Retourne le clientDataObject ET la chaîne clientdata à pousser.
+ */
+export function preserveLiveConnectionReferences(
+    compiled: ReturnType<typeof compileIR>,
+    liveClientdata: string,
+    irConnections: Record<string, string> | undefined,
+): { clientDataObject: ReturnType<typeof compileIR>["clientDataObject"]; clientdata: string } {
+    if (irConnections && Object.keys(irConnections).length > 0) {
+        return { clientDataObject: compiled.clientDataObject, clientdata: compiled.clientdata };
+    }
+    let liveRefs: Record<string, unknown> | undefined;
+    try {
+        const parsed = JSON.parse(liveClientdata) as { properties?: { connectionReferences?: Record<string, unknown> } };
+        liveRefs = parsed.properties?.connectionReferences;
+    } catch {
+        liveRefs = undefined;
+    }
+    if (!liveRefs || Object.keys(liveRefs).length === 0) {
+        return { clientDataObject: compiled.clientDataObject, clientdata: compiled.clientdata };
+    }
+    const clientDataObject = structuredClone(compiled.clientDataObject) as typeof compiled.clientDataObject;
+    clientDataObject.properties.connectionReferences = JSON.parse(JSON.stringify(liveRefs)) as typeof clientDataObject.properties.connectionReferences;
+    return { clientDataObject, clientdata: JSON.stringify(clientDataObject) };
+}
+
 export async function pushFlow(rawFlowId: string, irPath: string, options?: { confirmWrite?: string }): Promise<PushResult> {
     const confirm = options?.confirmWrite ?? process.env.CONFIRM_WRITE;
     if (confirm !== "YES") {
@@ -130,6 +160,13 @@ export async function pushFlow(rawFlowId: string, irPath: string, options?: { co
 
     const compiled = compileIR(ir);
     const original = await getFlow(flowId);
+
+    // Garde C1 — ne jamais débrancher un flow existant : si l'IR authoring
+    // ne déclare pas de connexions, on réutilise celles du flow live.
+    const preserved = preserveLiveConnectionReferences(compiled, original.body.clientdata, ir.connections);
+    compiled.clientDataObject = preserved.clientDataObject;
+    compiled.clientdata = preserved.clientdata;
+
     if (original.body.name !== ir.metadata.name) {
         throw new Error(`Flow identity mismatch: local IR targets '${ir.metadata.name}', live flow is '${original.body.name}'.`);
     }
