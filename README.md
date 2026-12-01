@@ -2,7 +2,7 @@
 
 > **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-![Version](https://img.shields.io/badge/version-2.6.0-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.7.0-blue?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
@@ -330,7 +330,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 | **3 — Code-first** | Authoring YAML (D3), packaging versionné, génération IA derrière les gates | `3.0.0` | à venir — jalon « utilisable au quotidien » |
 | **4 — Interface web** | Next.js + React Flow + Monaco : low-code visuel + code, broker d'auth UI (D7), erreurs lisibles | `4.0.0` | à venir |
 | **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | `4.1.0` | à venir |
-| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `5.0.0` | exploratoire |
+| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `2.7.0` | **livré** (v1) |
 
 ### Étapes détaillées (une branche `feature/<étape>` par étape, une PR par étape, `Closes #N`)
 
@@ -365,6 +365,7 @@ Séquencement : la phase 1 est **la** priorité (la boucle code-first est le cœ
 | **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression Odyssée réel (0 opaque, 100 % des 802 nœuds réels), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
 | `2.5.1` (2026-11-29) | Phase C close : `dataverse.businessEventTrigger` (matrice 23/23 = 100 % des briques réelles Odyssée), C1 connection references end-to-end (`connection:list`, authoring `connections:`, refs préservées au push), `aibuilder.runCustomPrompt` (dernier connecteur réel Odyssée), règles de nommage `[code solution] - [rôle]`, `connector:scaffold`, CI GitHub Actions (matrix + regression + auth via secrets). |
 | **`2.6.0`** | **Phase D — documentation** : `npm run docs:reference` génère `docs/reference/bricks.md` + `commands.md` **depuis les registres réels** (zéro divergence possible), guide d'authoring complet (`docs/reference/authoring.md`), README v4. |
+| **`2.7.0`** | **Phase M — le pont IA (MCP v1)** : serveur MCP stdio (`npm run mcp`) qui expose `operator_list` + `operator_run` **à travers `runCommand`** — le même chef de gare que le CLI : policy WRITE/CRITICAL, CommandResult (D9), contexte D7. L'IA refuse comme le CLI refuse. Filet : `regression:mcp` (12 assertions offline, spawn stdio réel, 2 négatifs). M2 clos : **0 cycle runtime** (audit rejoué). |
 
 **Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
 

@@ -33,7 +33,8 @@ $tests = @(
     "until-regression.ps1",
     "hold-safety-regression.ps1",
     "matrix-regression.ps1",
-    "snapshot-derive-regression.ps1"
+    "snapshot-derive-regression.ps1",
+    "mcp-server-regression.ps1"
 )
 
 foreach ($test in $tests) {

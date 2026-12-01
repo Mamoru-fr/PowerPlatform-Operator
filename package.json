@@ -1,6 +1,6 @@
 {
   "name": "power-platform-operator",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -100,11 +100,15 @@
     "regression:resource-resolution": "tsx src/lib/resolution/auto-regression.ts",
     "regression:artifact-security": "tsx src/lib/security/artifact-security-regression.ts",
     "regression:authoring": "tsx src/lib/authoring/authoring-roundtrip-regression.ts",
-    "docs:reference": "tsx src/cli/docs-reference-cli.ts"
+    "docs:reference": "tsx src/cli/docs-reference-cli.ts",
+    "mcp": "tsx src/cli/mcp-cli.ts",
+    "regression:mcp": "tsx src/lib/mcp/server-regression.ts"
   },
   "dependencies": {
     "@azure/identity": "latest",
-    "yaml": "^2.9.1"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "latest",
