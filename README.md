@@ -2,7 +2,7 @@
 
 > **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-![Version](https://img.shields.io/badge/version-2.7.1-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.7.2-blue?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
@@ -369,6 +369,7 @@ Séquencement : la phase 1 est **la** priorité (la boucle code-first est le cœ
 | **`2.6.0`** | **Phase D — documentation** : `npm run docs:reference` génère `docs/reference/bricks.md` + `commands.md` **depuis les registres réels** (zéro divergence possible), guide d'authoring complet (`docs/reference/authoring.md`), README v4. |
 | **`2.7.0`** | **Phase M — le pont IA (MCP v1)** : serveur MCP stdio (`npm run mcp`) qui expose `operator_list` + `operator_run` **à travers `runCommand`** — le même chef de gare que le CLI : policy WRITE/CRITICAL, CommandResult (D9), contexte D7. L'IA refuse comme le CLI refuse. Filet : `regression:mcp` (12 assertions offline, spawn stdio réel, 2 négatifs). M2 clos : **0 cycle runtime** (audit rejoué). |
 | **`2.7.1`** | **Phase M — l'humain garde la main** : **elicitation MCP** (un WRITE déclenche une demande de confirmation dans le client ; refus/annulation/client sans support = `WRITE_CONFIRMATION_DENIED`, fail-safe) + **auth déléguée D7** (`OPERATOR_ACCESS_TOKEN` en env du serveur : zéro popup, expiration du claim `exp`, rien sur disque) + registre auto-descriptif (`operator_help`, `operator.whoami`, 37 commandes, help/exemple par commande). Filet MCP : 18 assertions, 2 clients spawnés (dont un avec token délégué). |
+| **`2.7.2`** | **Phase M — budget de sortie** : `operator_run` accepte `maxChars` (défaut 30 000) — au-delà, réponse tronquée honnêtement (`truncated: true`, `totalChars`, `preview`, `hint`) : le contexte de l'IA survit aux gros résultats (workspace 46 flows ≈ 100+ KB). Droits du projet : **© Alexis Santos, tous droits réservés** (LICENSE, package.json, README). |
 
 **Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
 
@@ -427,6 +428,9 @@ IA → operator_run (WRITE)   → **elicitation MCP : l'HUMAIN confirme dans son
 1er appel live sans token   → popup Azure (D7 direct, SSO) → token en mémoire uniquement
 auth déléguée (D7)          → OPERATOR_ACCESS_TOKEN (JWT) en env du serveur :
                               zéro popup, expiration lue du claim `exp`, rien sur disque
+gros résultat               → budget de sortie : maxChars (défaut 30 000) — tronqué
+                              honnêtement (truncated + totalChars + preview + hint) :
+                              le contexte de l'IA survit aux workspaces de 46 flows
 ```
 
 Les tools **offline** (`operator_list`, `operator_help`, `brick.list`, `ir.validate`, `compile.validate`) fonctionnent **sans authentification** — la plomberie se teste sans se connecter.

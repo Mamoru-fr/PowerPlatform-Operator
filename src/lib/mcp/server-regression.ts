@@ -212,6 +212,33 @@ async function main(): Promise<void> {
         client.stop();
     }
 
+    // ===== Client 3 — budget de sortie (le contexte de l'IA survit aux gros résultats) =====
+    const budgeted = new McpTestClient(entryPath, {});
+    try {
+        await handshake(budgeted);
+
+        // gros résultat + maxChars petit → tronqué, honnête, jamais de JSON cassé
+        const big = await budgeted.call("operator_run", { command: "brick.list", maxChars: 500 });
+        assertEqual("operator_run.budget.big.isError", big.isError, false);
+        const bigResult = JSON.parse(big.text) as { ok: boolean; truncated: boolean; totalChars: number; preview: string; hint: string };
+        assertEqual("operator_run.budget.big.truncated", bigResult.truncated, true);
+        if (bigResult.totalChars <= 500) {
+            throw new Error(`expected totalChars > 500, got ${bigResult.totalChars}`);
+        }
+        console.log(`PASS: operator_run.budget.big.totalChars (${bigResult.totalChars})`);
+        assertEqual("operator_run.budget.big.previewBounded", bigResult.preview.length <= 500, true);
+        assertEqual("operator_run.budget.big.hint", typeof bigResult.hint === "string" && bigResult.hint.length > 0, true);
+        assertEqual("operator_run.budget.big.ok", bigResult.ok, true);
+
+        // petit résultat sans maxChars → aucune troncature (comportement inchangé)
+        const small = await budgeted.call("operator_run", { command: "brick.list" });
+        const smallResult = JSON.parse(small.text) as { ok: boolean; truncated?: boolean };
+        assertEqual("operator_run.budget.small.untouched", "truncated" in smallResult, false);
+        assertEqual("operator_run.budget.small.ok", smallResult.ok, true);
+    } finally {
+        budgeted.stop();
+    }
+
     // ===== Client 2 — auth déléguée D7 + elicitation acceptée =====
     const delegated = new McpTestClient(entryPath, {
         env: { OPERATOR_ACCESS_TOKEN: DELEGATED_TOKEN },
