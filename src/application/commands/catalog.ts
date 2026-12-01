@@ -51,13 +51,7 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "compile.roundtrip", description: "Run local semantic compiler round-trip.", effect: "READ" },
     { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },
     { id: "integration.add", description: "Add one compiled action to a disposable live flow, verify read-back, then restore.", effect: "WRITE" },
-    { id: "snapshot.list", description: "List stored flow snapshots.", effect: "READ" },
-    { id: "snapshot.inspect", description: "Inspect one stored flow snapshot.", effect: "READ" },
-    { id: "snapshot.create", description: "Capture the current live flow definition.", effect: "READ" },
-    { id: "snapshot.derive", description: "Create a local diagnostic variant from a snapshot.", effect: "READ" },
-    { id: "snapshot.import", description: "Import local clientdata into the snapshot store.", effect: "READ" },
-    { id: "snapshot.diff", description: "Compare two stored flow snapshots.", effect: "READ" },
-    { id: "snapshot.diff.raw", description: "Compare raw clientdata for two snapshots.", effect: "READ" },
+    // snapshot.list/inspect/create/derive/import/diff/diff.raw: real controllers live in ../controllers/snapshots.ts
     { id: "snapshot.restore", description: "Restore a selected snapshot after creating a safety snapshot.", effect: "WRITE" },
 ];
 

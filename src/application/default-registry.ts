@@ -7,6 +7,15 @@ import { flowPlanCommand } from "./controllers/flow-plan.js";
 import { flowCreateCommand } from "./controllers/flow-create.js";
 import { connectionListCommand } from "./controllers/connection-list.js";
 import { whoamiCommand } from "./controllers/whoami.js";
+import {
+    snapshotCreateCommand,
+    snapshotDeriveCommand,
+    snapshotDiffCommand,
+    snapshotDiffRawCommand,
+    snapshotImportCommand,
+    snapshotInspectCommand,
+    snapshotListCommand,
+} from "./controllers/snapshots.js";
 import { CommandRegistry } from "./registry.js";
 
 const realControllers: ApplicationCommand<unknown, unknown>[] = [
@@ -17,6 +26,13 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     flowCreateCommand,
     connectionListCommand,
     whoamiCommand,
+    snapshotListCommand,
+    snapshotInspectCommand,
+    snapshotCreateCommand,
+    snapshotDeriveCommand,
+    snapshotImportCommand,
+    snapshotDiffCommand,
+    snapshotDiffRawCommand,
 ];
 
 let registry: CommandRegistry | null = null;

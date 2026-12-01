@@ -217,6 +217,26 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Cette commande est cataloguée mais n'a pas encore de contrôleur branché à operator_run.",
         suggestion: "C'est un cas prévu, pas un bug : exécuter la commande via son script CLI dédié (voir les scripts `npm run`) en attendant son contrôleur.",
     },
+    SNAPSHOT_ID_MISSING: {
+        message: "L'identifiant du snapshot est requis pour cette commande.",
+        suggestion: "Fournir snapshotId (fromId/toId pour un diff, sourceSnapshotId pour une dérivation) — la liste des ids se lit avec `npm run snapshot:list`.",
+    },
+    SNAPSHOT_NOT_FOUND: {
+        message: "Aucun snapshot ne correspond à cet identifiant dans le magasin local.",
+        suggestion: "Relire les ids disponibles avec snapshot.list (ou `npm run snapshot:list`) et corriger l'identifiant.",
+    },
+    SNAPSHOT_KIND_INVALID: {
+        message: "Le kind du snapshot n'est pas un SnapshotKind connu.",
+        suggestion: "Utiliser l'un des kinds supportés : MANUAL, BEFORE_HOLD, HELD, BEFORE_RESTORE, BEFORE_WRITE, DESIGNER_SAVE, BASELINE.",
+    },
+    SNAPSHOT_PRESET_INVALID: {
+        message: "Le preset de dérivation n'est pas un preset connu.",
+        suggestion: "Utiliser l'un des presets supportés : manual-required, template-name, remove-connections, legacy-normalization.",
+    },
+    SNAPSHOT_FILE_MISSING: {
+        message: "Le chemin du fichier clientdata à importer est requis.",
+        suggestion: "Fournir file (chemin vers un export clientdata.json valide, tel que produit par le designer Power Automate).",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",

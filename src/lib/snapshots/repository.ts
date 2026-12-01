@@ -1,6 +1,7 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { config } from "../core/config.js";
+import { OperatorError } from "../core/errors.js";
 import { readJsonFile, writeJsonFile } from "../core/json.js";
 import { writeRecoveryArtifact } from "../security/artifact-policy.js";
 import type { SnapshotManifest } from "./model.js";
@@ -19,7 +20,15 @@ export async function saveSnapshotClientdata(id: string, clientdata: string): Pr
     await writeRecoveryArtifact(resolve(snapshotDirectory(id), "clientdata.json"), JSON.parse(clientdata));
 }
 export async function loadSnapshotManifest(id: string): Promise<SnapshotManifest> {
-    return readJsonFile<SnapshotManifest>(resolve(snapshotDirectory(id), "manifest.json"));
+    try {
+        return await readJsonFile<SnapshotManifest>(resolve(snapshotDirectory(id), "manifest.json"));
+    }
+    catch (error: unknown) {
+        if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT") {
+            throw new OperatorError("SNAPSHOT_NOT_FOUND", `No snapshot '${id}' in the local store.`, { snapshotId: id });
+        }
+        throw error;
+    }
 }
 export async function loadSnapshotClientdata(id: string): Promise<string> {
     const value = await readJsonFile<unknown>(resolve(snapshotDirectory(id), "clientdata.json"));
