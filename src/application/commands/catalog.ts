@@ -1,3 +1,4 @@
+import { OperatorError } from "../../lib/core/errors.js";
 import type { ApplicationCommand, CommandEffect } from "../command.js";
 
 interface CatalogCommandDefinition {
@@ -16,7 +17,8 @@ function createCatalogCommand(
             catalogOnly: true,
         },
         async execute(): Promise<never> {
-            throw new Error(
+            throw new OperatorError(
+                "CATALOG_ONLY_COMMAND",
                 `Command '${definition.id}' is catalog-only. Existing CLI execution remains unchanged.`,
             );
         },

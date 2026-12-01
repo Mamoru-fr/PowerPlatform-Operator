@@ -213,6 +213,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Deux commandes portent le même identifiant — enregistrement refusé.",
         suggestion: "Un contrôleur réel remplace un stub du catalogue : retirer le stub en doublon, pas le contrôleur.",
     },
+    CATALOG_ONLY_COMMAND: {
+        message: "Cette commande est cataloguée mais n'a pas encore de contrôleur branché à operator_run.",
+        suggestion: "C'est un cas prévu, pas un bug : exécuter la commande via son script CLI dédié (voir les scripts `npm run`) en attendant son contrôleur.",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",

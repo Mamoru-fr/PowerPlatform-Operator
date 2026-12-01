@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { AccessToken } from "@azure/identity";
 import { OperatorError } from "../../lib/core/errors.js";
 import { CommandRegistry } from "../../application/registry.js";
 import type { ApplicationCommand, CommandEffect } from "../../application/command.js";
+import type { ApplicationContext } from "../../application/context.js";
+import { catalogCommands } from "../../application/commands/catalog.js";
 import { commandFailure, commandOk, toCommandResult } from "../../application/result.js";
 import type { CommandResult } from "../../application/result.js";
 import { runCommand } from "../../application/run.js";
@@ -111,6 +114,30 @@ describe("runCommand (D9.2 — the station master)", () => {
         const allowed = await runCommand("demo.write", undefined, { registry, confirmedWrite: true });
         expect(allowed.ok).toBe(true);
         expect(executed).toBe(true);
+    });
+
+    it("answers catalog-only stubs with the cataloged CATALOG_ONLY_COMMAND code, not UNEXPECTED_ERROR", async () => {
+        const registry = localRegistry(
+            catalogCommands.filter((command) => command.id === "flow.list"),
+        );
+        const context: ApplicationContext = {
+            auth: {
+                tokenProvider: {
+                    async getToken(): Promise<AccessToken> {
+                        throw new Error("offline test — no token expected");
+                    },
+                    clearMemoryCache(): void {
+                        /* offline test */
+                    },
+                },
+            },
+        };
+        const result = await runCommand("flow.list", undefined, { registry, context });
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+            expect(result.code).toBe("CATALOG_ONLY_COMMAND");
+            expect(result.suggestion).toContain("CLI");
+        }
     });
 
     it("converts an OperatorError thrown by execute into a failure result", async () => {
