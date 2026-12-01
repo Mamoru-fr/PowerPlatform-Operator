@@ -1,7 +1,7 @@
 import type { IRNode } from "../../ir/model.js";
 import type { PowerAutomateAction, PowerAutomateHost, } from "../../power-automate/model.js";
 import { requireRecordField, requireStringField, requireValueField } from "../../core/fields.js";
-import type { DataverseCreateRowConfig, DataverseGetRowConfig, DataverseListRowsConfig, DataverseRowChangedTriggerConfig, DataverseUpdateRowConfig, } from "./types.js";
+import type { DataverseBusinessEventTriggerConfig, DataverseCreateRowConfig, DataverseGetRowConfig, DataverseListRowsConfig, DataverseRowChangedTriggerConfig, DataverseUpdateRowConfig, } from "./types.js";
 export const DATAVERSE_API_ID = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps";
 export const DEFAULT_DATAVERSE_REFERENCE = "shared_commondataserviceforapps";
 export interface DataverseCompileContext {
@@ -30,6 +30,17 @@ function compileFields(fields: Record<string, unknown>) {
     return Object.fromEntries(Object.entries(fields).map(([name, value]) => [`item/${name}`, value]));
 }
 export function compileDataverseTrigger(node: IRNode, context: DataverseCompileContext): PowerAutomateAction {
+    if (node.brick === "dataverse.businessEventTrigger") {
+        const config = node.config as unknown as DataverseBusinessEventTriggerConfig;
+        // catalog/category émis seulement s'ils sont fournis : injecter des
+        // défauts casserait le round-trip (re-import = config élargie).
+        return { type: "OpenApiConnectionWebhook", inputs: { host: createHost("BusinessEventsTrigger", context), parameters: {
+                    ...(config.catalog !== undefined ? { catalog: requireString(config.catalog, "catalog", node) } : {}),
+                    ...(config.category !== undefined ? { category: requireString(config.category, "category", node) } : {}),
+                    "subscriptionRequest/entityname": requireString(config.table, "table", node),
+                    "subscriptionRequest/sdkmessagename": requireString(config.sdkMessage, "sdkMessage", node),
+                } } };
+    }
     if (node.brick !== "dataverse.rowChangedTrigger")
         throw new Error(`Unsupported Dataverse trigger '${node.brick}'.`);
     const config = node.config as unknown as DataverseRowChangedTriggerConfig;

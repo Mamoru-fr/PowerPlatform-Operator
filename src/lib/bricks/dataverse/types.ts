@@ -9,6 +9,12 @@ export interface DataverseRowChangedTriggerConfig {
     filteringAttributes?: string;
     runAs?: number | string;
 }
+export interface DataverseBusinessEventTriggerConfig {
+    table: string;
+    sdkMessage: string;
+    catalog?: string;
+    category?: string;
+}
 export interface DataverseGetRowConfig {
     table: string;
     rowId: DataverseValue;
