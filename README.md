@@ -35,6 +35,7 @@
 12. [Versions et audit](#12-versions-et-audit)
 13. [FAQ](#13-faq)
 14. [Documentation](#14-documentation)
+15. [Brancher le MCP — utiliser Operator depuis une IA](#15-brancher-le-mcp--utiliser-operator-depuis-une-ia)
 
 ---
 
@@ -400,8 +401,97 @@ Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis 
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
 | [docs/reference/bricks.md](docs/reference/bricks.md) | **Généré** — catalogue des 38 briques depuis le registre réel (`npm run docs:reference`) |
-| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 36 commandes avec leur effect (READ/WRITE/CRITICAL) |
+| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 37 commandes avec leur effect (READ/WRITE/CRITICAL) |
 | [docs/reference/authoring.md](docs/reference/authoring.md) | **Maintenu** — guide complet : créer un flow de A à Z, modifier un flow existant, connection references, scaffold de connecteur, gates |
+
+---
+
+## 15. Brancher le MCP — utiliser Operator depuis une IA
+
+Operator s'expose en **serveur MCP stdio** (`npm run mcp` — `src/cli/mcp-cli.ts`). Tout client MCP (Vibe, Claude Desktop, Cursor, Claude Code…) le lance comme un processus et lui parle JSON-RPC. L'IA obtient alors **3 tools** :
+
+| Tool | Rôle |
+|---|---|
+| `operator_list` | Les 37 commandes avec leur effect (READ/WRITE/CRITICAL) — depuis le registre réel |
+| `operator_help` | **Explique une commande AVANT de l'appeler** : forme d'entrée exacte, exemple copiable, confirmations requises, dispo via MCP ou CLI-only |
+| `operator_run` | Exécute une commande — **le même chef de gare que le CLI** (`runCommand`) : policy WRITE/CRITICAL, réponse `CommandResult`, contexte D7 |
+
+```
+IA → operator_list          → 37 commandes avec effect
+IA → operator_help          → forme d'entrée + exemple copiable
+IA → operator_run (READ)    → exécution immédiate
+IA → operator_run (WRITE)   → refusée sans confirmWrite:true — l'IA doit demander à l'humain
+1er appel live              → popup Azure (D7, SSO) → token en mémoire uniquement, jamais sur disque
+```
+
+Les tools **offline** (`operator_list`, `operator_help`, `brick.list`, `ir.validate`, `compile.validate`) fonctionnent **sans authentification** — la plomberie se teste sans se connecter.
+
+### 15.1 La commande à déclarer
+
+⚠️ **Piège** : `npx tsx …` résout `tsx` selon le cwd du client (souvent le home) → échec. Pointez `node` directement sur les binaires du repo :
+
+```bash
+node <repo>/node_modules/tsx/dist/cli.mjs <repo>/src/cli/mcp-cli.ts
+```
+
+(`<repo>` = `/Users/alexissantos/Documents/PowerPlatformOperator` sur le Mac d'Alexis — adaptez à votre clone. Prérequis : Node ≥ 20 et `npm install` dans le repo.)
+
+### 15.2 Vibe
+
+Une commande shell :
+
+```bash
+vibe mcp add power-operator --transport stdio \
+  --command node \
+  --arg <repo>/node_modules/tsx/dist/cli.mjs \
+  --arg <repo>/src/cli/mcp-cli.ts
+```
+
+Ou en config (`~/.vibe/config.toml` pour global, `.vibe/config.toml` du projet pour local) :
+
+```toml
+[[mcp_servers]]
+name = "power-operator"
+transport = "stdio"
+command = "node"
+args = [
+  "<repo>/node_modules/tsx/dist/cli.mjs",
+  "<repo>/src/cli/mcp-cli.ts",
+]
+```
+
+Vérification : `/mcp` dans Vibe → statut `stdio` + les 3 tools listés.
+
+### 15.3 Claude Desktop et Cursor
+
+```json
+{
+  "mcpServers": {
+    "power-operator": {
+      "command": "node",
+      "args": [
+        "<repo>/node_modules/tsx/dist/cli.mjs",
+        "<repo>/src/cli/mcp-cli.ts"
+      ]
+    }
+  }
+}
+```
+
+(Claude Desktop : `claude_desktop_config.json` · Cursor : `~/.cursor/mcp.json` · Claude Code : `claude mcp add`.)
+
+### 15.4 Test de recette
+
+Une phrase suffit — l'IA doit enchaîner toute seule :
+
+> « liste les flows de ma solution et montre-moi celui de test »
+
+Séquence attendue : `operator.whoami` (identité) → `flow.list` → `flow.inspect`. Et le négatif : demandez une écriture sans confirmer — l'IA doit **refuser proprement** (`WRITE_CONFIRMATION_REQUIRED`) et vous demander la confirmation, jamais la passer en silence.
+
+### 15.5 Feuille de route MCP
+
+- Tranche 3 : sorties à budget (résumé par défaut, drill-down opt-in) · confirmations via **elicitation MCP** (l'humain confirme vraiment, pas le LLM) · auth déléguée par le client MCP (D7 complet).
+- Tranche 4 envisagée : plugin projet `.vibe/plugins/power-operator/` avec `mcp.json` — toute session Vibe ouverte sur le repo branche le MCP automatiquement, zéro config.
 
 ---
 

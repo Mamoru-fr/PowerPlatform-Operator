@@ -1,7 +1,7 @@
 # Catalogue des commandes (généré)
 
 > **Généré depuis le registre réel** (`npm run docs:reference`) — ne pas éditer à la main.
-> 36 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
+> 37 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
 
 | Commande | Effect | Description |
 |---|---|---|
@@ -27,6 +27,7 @@
 | `integration.add` | WRITE | Add one compiled action to a disposable live flow, verify read-back, then restore. |
 | `ir.import` | READ | Import a workflow to Operator IR. |
 | `ir.validate` | READ | Validate one Operator IR locally. |
+| `operator.whoami` | READ | Identify the authenticated account and tenant. |
 | `snapshot.create` | READ | Capture the current live flow definition. |
 | `snapshot.derive` | READ | Create a local diagnostic variant from a snapshot. |
 | `snapshot.diff` | READ | Compare two stored flow snapshots. |
