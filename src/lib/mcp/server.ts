@@ -5,6 +5,9 @@ import { runCommand } from "../../application/run.js";
 import type { CommandResult } from "../../application/result.js";
 import type { CommandEffect } from "../../application/command.js";
 
+/** Budget de sortie par défaut (caractères) — protège le contexte de l'IA. */
+const DEFAULT_OUTPUT_BUDGET_CHARS = 30_000;
+
 interface HumanConfirmation {
     accepted: boolean;
     confirmedCritical: boolean;
@@ -101,14 +104,16 @@ export function createOperatorMcpServer(): McpServer {
                 input: z.unknown().optional().describe("The command input object (command-specific); omit for commands without input"),
                 confirmWrite: z.boolean().optional().describe("Explicit write confirmation — required for WRITE commands"),
                 confirmCritical: z.boolean().optional().describe("Explicit critical confirmation — required for CRITICAL commands (in addition to confirmWrite)"),
+                maxChars: z.number().int().positive().optional().describe("Output budget in characters (default 30000). Above it the answer is truncated with truncated:true, totalChars and a preview — narrow the command input (ids, filters) or raise maxChars to get more."),
             },
         },
         async (args) => {
-            const { command, input, confirmWrite, confirmCritical } = args as {
+            const { command, input, confirmWrite, confirmCritical, maxChars } = args as {
                 command: string;
                 input?: unknown;
                 confirmWrite?: boolean;
                 confirmCritical?: boolean;
+                maxChars?: number;
             };
             // Phase M tranche 3 — la confirmation d'écriture est demandée À
             // L'HUMAIN via elicitation MCP (D7 : le LLM ne s'auto-confirme pas).
@@ -138,7 +143,22 @@ export function createOperatorMcpServer(): McpServer {
                 confirmedWrite,
                 confirmedCritical,
             });
-            return { content: [{ type: "text", text: JSON.stringify(result) }], isError: !result.ok };
+            // Phase M tranche 4 — budget de sortie : un gros résultat ne doit
+            // pas noyer le contexte de l'IA. Troncature honnête (preview +
+            // totalChars + hint), jamais de JSON cassé, jamais de mensonge.
+            const budget = maxChars ?? DEFAULT_OUTPUT_BUDGET_CHARS;
+            const serialized = JSON.stringify(result);
+            if (serialized.length > budget) {
+                const trimmed = {
+                    ok: result.ok,
+                    truncated: true,
+                    totalChars: serialized.length,
+                    preview: serialized.slice(0, budget),
+                    hint: "Résultat tronqué (budget de sortie). Relancer avec un maxChars plus grand, ou affiner l'entrée de la commande (ids, filtres, une ressource à la fois).",
+                };
+                return { content: [{ type: "text", text: JSON.stringify(trimmed) }], isError: !result.ok };
+            }
+            return { content: [{ type: "text", text: serialized }], isError: !result.ok };
         },
     );
 
