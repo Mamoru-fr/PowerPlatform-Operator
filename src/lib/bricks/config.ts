@@ -30,6 +30,13 @@ export function importConnectorConfig(operationId: string, parameters: Record<st
                 catalog: parameters.catalog,
                 category: parameters.category,
             };
+        case "aibuilderpredict_customprompt": {
+            const { recordId, ...rest } = parameters;
+            return {
+                promptId: recordId,
+                parameters: rest,
+            };
+        }
         case "GetItem":
         case "GetRecord":
             return {

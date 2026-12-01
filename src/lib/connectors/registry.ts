@@ -6,11 +6,13 @@ import { genericMicrosoftRecognizer } from "./recognizers/generic.js";
 import { outlookRecognizer } from "./recognizers/outlook.js";
 import { sharePointRecognizer } from "./recognizers/sharepoint.js";
 import { teamsRecognizer } from "./recognizers/teams.js";
+import { aiBuilderRecognizer } from "./recognizers/aibuilder.js";
 const recognizers: ConnectorRecognizer[] = [
     dataverseRecognizer,
     sharePointRecognizer,
     teamsRecognizer,
     outlookRecognizer,
+    aiBuilderRecognizer,
 ];
 const recognizerByFamily = new Map(recognizers.map((recognizer) => [
     recognizer.family,

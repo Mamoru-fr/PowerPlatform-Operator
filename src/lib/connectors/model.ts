@@ -1,6 +1,6 @@
 import type { ConnectorMetadata, ResourceEffect, Risk, SupportLevel, } from "../ir/model.js";
 import type { PowerAutomateAction, PowerAutomateHost, } from "../power-automate/model.js";
-export type ConnectorFamily = "dataverse" | "sharepoint" | "teams" | "outlook" | "microsoft";
+export type ConnectorFamily = "dataverse" | "sharepoint" | "teams" | "outlook" | "aibuilder" | "microsoft";
 export interface ConnectorReference {
     api?: {
         id?: string;
