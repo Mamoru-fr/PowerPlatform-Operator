@@ -5,7 +5,11 @@ import type { OperatorIR } from "../ir/model.js";
 
 /** Spec YAML lisible d'un flow — la source de vérité de l'authoring (décision D3). */
 export interface FlowYamlSpec {
-    name: string;
+    name?: string;
+    /** Code métier de la solution (ex : « 224590 » pour Odyssée) — préfixe du nom par défaut. */
+    solutionCode?: string;
+    /** Rôle du flow — sert au nom par défaut : « [code solution] - [rôle] ». */
+    role?: string;
     trigger: { id?: string; brick: string; config?: Record<string, unknown> };
     actions?: FlowYamlAction[];
 }
@@ -13,6 +17,10 @@ export interface FlowYamlSpec {
 export interface FlowYamlAction {
     id?: string;
     brick: string;
+    /** Libellé explicite — prioritaire sur la règle de nommage. */
+    label?: string;
+    /** Rôle de l'action — label par défaut : « [Nom de la brique] - [rôle] ». */
+    role?: string;
     config?: Record<string, unknown>;
     /** Enfants d'un conteneur simple (foreach, scope...) — branch "body". */
     actions?: FlowYamlAction[];
@@ -23,6 +31,23 @@ export interface FlowYamlAction {
 export interface FlowYamlBranch {
     name: string;
     actions: FlowYamlAction[];
+}
+
+/** Nom de flow par défaut (règle Alexis) : « [code] - [rôle] », sinon fallback lisible. */
+function defaultFlowName(spec: FlowYamlSpec): string {
+    if (spec.role) {
+        return spec.solutionCode ? `${spec.solutionCode} - ${spec.role}` : spec.role;
+    }
+    return "Operator - Nouveau flow";
+}
+
+/** Label d'action par défaut : « [Nom de la brique] - [rôle] », sinon l'id. */
+function defaultActionLabel(action: FlowYamlAction): string {
+    if (action.role) {
+        const brickLabel = bricks.find((brick) => brick.id === action.brick)?.label ?? action.brick;
+        return `${brickLabel} - ${action.role}`;
+    }
+    return action.id ?? action.brick;
 }
 
 /**
@@ -70,7 +95,7 @@ export function parseFlowYaml(yamlText: string): OperatorIR {
     return {
         version: 1,
         kind: "workflow",
-        metadata: { sourceId: slugify(spec.name ?? "sans-nom"), name: spec.name ?? "sans-nom" },
+        metadata: { sourceId: slugify(spec.name ?? defaultFlowName(spec)), name: spec.name ?? defaultFlowName(spec) },
         nodes,
         edges,
         warnings: [],
@@ -87,7 +112,7 @@ function addNode(action: FlowYamlAction, nodes: OperatorIR["nodes"], edges: Oper
     nodes.push({
         id: actionId,
         brick: action.brick,
-        label: action.id ?? "",
+        label: action.label ?? defaultActionLabel(action),
         support: "native",
         risk: "LOW",
         config: action.config ?? {},

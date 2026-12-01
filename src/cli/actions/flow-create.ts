@@ -21,9 +21,11 @@ export async function handleFlowCreateCommand(command: string): Promise<boolean>
     if (command !== "create") {
         return false;
     }
-    const name = required("FLOW_NAME");
     const irFile = required("IR_FILE");
     const ir = JSON.parse(readFileSync(irFile, "utf8")) as Parameters<typeof flowCreateCommand.execute>[0]["ir"];
+    // Règle de nommage Alexis : sans FLOW_NAME, le nom vient de l'IR
+    // (authoring : « [code solution] - [rôle] »). FLOW_NAME_MISSING si vide.
+    const name = process.env.FLOW_NAME ?? ir.metadata?.name ?? "";
     const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", { name, ir }, {
         confirmedWrite: process.env.CONFIRM_WRITE === "YES",
     });

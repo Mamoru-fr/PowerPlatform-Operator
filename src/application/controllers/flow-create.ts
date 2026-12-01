@@ -33,6 +33,9 @@ export const flowCreateCommand: ApplicationCommand<FlowCreateInput, FlowCreateOu
     async execute(input: FlowCreateInput): Promise<FlowCreateOutput> {
         // La confirmation d'écriture est la police du chef de gare
         // (application/policy.ts via options.confirmedWrite) — pas du service.
+        if (typeof input.name !== "string" || input.name.trim().length === 0) {
+            throw new OperatorError("FLOW_NAME_MISSING", "flow.create requires a flow name (FLOW_NAME env or IR metadata.name).");
+        }
 
         // Gate 1 — validate (readable issues, decision D6)
         const validation = validateCompilableIR(input.ir);
