@@ -213,6 +213,94 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Deux commandes portent le même identifiant — enregistrement refusé.",
         suggestion: "Un contrôleur réel remplace un stub du catalogue : retirer le stub en doublon, pas le contrôleur.",
     },
+    CATALOG_ONLY_COMMAND: {
+        message: "Cette commande est cataloguée mais n'a pas encore de contrôleur branché à operator_run.",
+        suggestion: "C'est un cas prévu, pas un bug : exécuter la commande via son script CLI dédié (voir les scripts `npm run`) en attendant son contrôleur.",
+    },
+    SNAPSHOT_ID_MISSING: {
+        message: "L'identifiant du snapshot est requis pour cette commande.",
+        suggestion: "Fournir snapshotId (fromId/toId pour un diff, sourceSnapshotId pour une dérivation) — la liste des ids se lit avec `npm run snapshot:list`.",
+    },
+    SNAPSHOT_NOT_FOUND: {
+        message: "Aucun snapshot ne correspond à cet identifiant dans le magasin local.",
+        suggestion: "Relire les ids disponibles avec snapshot.list (ou `npm run snapshot:list`) et corriger l'identifiant.",
+    },
+    SNAPSHOT_KIND_INVALID: {
+        message: "Le kind du snapshot n'est pas un SnapshotKind connu.",
+        suggestion: "Utiliser l'un des kinds supportés : MANUAL, BEFORE_HOLD, HELD, BEFORE_RESTORE, BEFORE_WRITE, DESIGNER_SAVE, BASELINE.",
+    },
+    SNAPSHOT_PRESET_INVALID: {
+        message: "Le preset de dérivation n'est pas un preset connu.",
+        suggestion: "Utiliser l'un des presets supportés : manual-required, template-name, remove-connections, legacy-normalization.",
+    },
+    SNAPSHOT_FILE_MISSING: {
+        message: "Le chemin du fichier clientdata à importer est requis.",
+        suggestion: "Fournir file (chemin vers un export clientdata.json valide, tel que produit par le designer Power Automate).",
+    },
+    FLOW_ID_MISSING: {
+        message: "L'identifiant du flow est requis pour cette commande.",
+        suggestion: "Fournir flowId (GUID Dataverse du workflow) — les ids se lisent avec `flow.list` (ou `npm run flow:list`).",
+    },
+    SOLUTION_ID_MISSING: {
+        message: "L'identifiant de la solution est requis pour cette commande.",
+        suggestion: "Fournir solutionId (GUID Dataverse) — les ids se lisent avec `solution.list` (ou `npm run solution:list`).",
+    },
+    ENV_VAR_NAME_MISSING: {
+        message: "Le nom logique (schema name) de la variable d'environnement est requis.",
+        suggestion: "Fournir schemaName (ex : agl_SiteUrl) — les noms se lisent avec `environment-variable.list`.",
+    },
+    ENVIRONMENT_VARIABLE_NOT_FOUND: {
+        message: "Aucune variable d'environnement ne correspond à ce schema name dans cet environnement.",
+        suggestion: "Relire les noms disponibles avec `environment-variable.list` et corriger le schemaName (la casse est ignorée).",
+    },
+    ENVIRONMENT_VARIABLE_VALUE_MISSING: {
+        message: "La variable d'environnement n'a ni valeur courante ni valeur par défaut : rien à résoudre.",
+        suggestion: "Renseigner une valeur courante ou une valeur par défaut dans Dataverse (table environmentvariablevalue), puis relancer.",
+    },
+    CONNECTOR_ID_MISSING: {
+        message: "L'identifiant du connecteur est requis pour résoudre une référence de connexion.",
+        suggestion: "Fournir connectorId (URL du connecteur, ex : https://unitedstates001.dynamics.com/commondataserviceforapps) — les références existantes se lisent avec `connection-reference.list`.",
+    },
+    CONNECTION_REFERENCE_INCOMPLETE: {
+        message: "La référence de connexion n'a pas de connectionId : le flow serait créé débranché.",
+        suggestion: "Créer la connexion dans l'environnement Dataverse (portal Power Platform), puis relancer la résolution.",
+    },
+    CONNECTION_REFERENCE_NOT_FOUND: {
+        message: "Aucune référence de connexion ne correspond à ce connecteur dans cet environnement.",
+        suggestion: "Relire les références disponibles avec `connection-reference.list` et corriger connectorId ou logicalName.",
+    },
+    CONNECTION_REFERENCE_AMBIGUOUS: {
+        message: "Plusieurs références de connexion correspondent à ce connecteur.",
+        suggestion: "Fournir logicalName pour désigner la bonne référence (les candidats sont listés dans le message d'erreur).",
+    },
+    CONNECTION_REFERENCE_DUPLICATE_ID: {
+        message: "Deux références de connexion portent le même nom logique.",
+        suggestion: "Corriger les doublons dans Dataverse (table connectionreference), puis relancer.",
+    },
+    CONNECTION_REFERENCE_EXPLICIT_REQUIRED: {
+        message: "Le mode EXPLICIT exige un nom logique explicite pour la résolution.",
+        suggestion: "Fournir logicalName ou repasser OPERATOR_RESOLUTION_MODE sur AUTO.",
+    },
+    CONNECTION_REFERENCE_INVALID: {
+        message: "Dataverse a renvoyé une référence de connexion sans son id ni son nom logique.",
+        suggestion: "Vérifier la table connectionreference dans Dataverse — l'enregistrement est incomplet.",
+    },
+    SOLUTION_ID_INVALID: {
+        message: "L'identifiant de la solution n'est pas un GUID valide.",
+        suggestion: "Fournir solutionId au format GUID Dataverse (8-4-4-4-12 hexadécimal) — les ids se lisent avec `solution.list`.",
+    },
+    IMPACT_QUERY_MISSING: {
+        message: "La ressource dont on veut l'impact est requise (query manquant).",
+        suggestion: "Fournir query : id canonique, id, nom ou alias d'un nœud de l'index (ex : agl_demande) — construit par `workspace.index`.",
+    },
+    WORKSPACE_INDEX_NOT_FOUND: {
+        message: "Aucun index de workspace n'existe pour cette solution : l'impact ne peut pas se lire.",
+        suggestion: "Construire l'index d'abord avec `workspace.index` (ou `npm run workspace:index`), puis relancer l'inspection d'impact.",
+    },
+    COMPILE_NOT_COMPILABLE: {
+        message: "L'IR fournie n'est pas compilable en local — la compilation s'arrête avant tout write.",
+        suggestion: "Corriger les problèmes listés dans le message (ou les voir en clair avec `compile.validate`), puis relancer.",
+    },
     WRITE_CONFIRMATION_REQUIRED: {
         message: "Cette commande modifie l'environnement et exige une confirmation explicite d'écriture.",
         suggestion: "Relancer avec l'option de confirmation d'écriture (l'UI la fournira, la CLI via son flag dédié).",

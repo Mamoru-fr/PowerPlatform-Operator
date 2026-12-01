@@ -28,13 +28,13 @@
 | `ir.import` | READ | Import a workflow to Operator IR. |
 | `ir.validate` | READ | Validate one Operator IR locally. |
 | `operator.whoami` | READ | Identify the authenticated account and tenant. |
-| `snapshot.create` | READ | Capture the current live flow definition. |
-| `snapshot.derive` | READ | Create a local diagnostic variant from a snapshot. |
-| `snapshot.diff` | READ | Compare two stored flow snapshots. |
+| `snapshot.create` | READ | Capture the current flow definition into the local snapshot store. |
+| `snapshot.derive` | READ | Create a local diagnostic variant from a snapshot (offline). |
+| `snapshot.diff` | READ | Compare two stored flow snapshots (semantic view). |
 | `snapshot.diff.raw` | READ | Compare raw clientdata for two snapshots. |
-| `snapshot.import` | READ | Import local clientdata into the snapshot store. |
+| `snapshot.import` | READ | Import local clientdata into the snapshot store (fetches the live flow name — auth required). |
 | `snapshot.inspect` | READ | Inspect one stored flow snapshot. |
-| `snapshot.list` | READ | List stored flow snapshots. |
+| `snapshot.list` | READ | List stored flow snapshots (optionally filtered by flow). |
 | `snapshot.restore` | WRITE | Restore a selected snapshot after creating a safety snapshot. |
 | `solution.context` | READ | Build solution context. |
 | `solution.explore` | READ | Explore solution components. |
