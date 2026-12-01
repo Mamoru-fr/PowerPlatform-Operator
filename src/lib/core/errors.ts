@@ -221,6 +221,10 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le flow a peut-être été créé, mais la relecture par nom ne le trouve pas — état non vérifié.",
         suggestion: "Relancer flow:list (ou workspace:index) pour retrouver le flow par son nom exact ; si absent, le POST a échoué silencieusement — vérifier les erreurs Dataverse précédentes.",
     },
+    FLOW_NAME_MISSING: {
+        message: "Aucun nom de flow : ni FLOW_NAME, ni name/role dans l'IR d'authoring.",
+        suggestion: "Nommer le flow dans l'IR (« name: » ou « solutionCode + role: » pour « [code solution] - [rôle] »), ou fournir FLOW_NAME.",
+    },
     CRITICAL_CONFIRMATION_REQUIRED: {
         message: "Opération critique (rollback, restauration) : double confirmation requise.",
         suggestion: "Relancer avec les confirmations écriture ET critique (l'UI demandera les deux).",
