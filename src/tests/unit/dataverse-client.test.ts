@@ -4,11 +4,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 // Le client Dataverse ne doit plus connaître le module application (cycle C1,
 // plan M1 §3.2) : l'auth arrive par injection ou par résolution D7 par
 // exécution — jamais via application/context.
-const clientSource = readFileSync("src/dataverse/client.ts", "utf8");
+const clientSource = readFileSync("src/lib/dataverse/client.ts", "utf8");
 
 // Mock du service d'auth : compte les résolutions, jamais de popup.
 const getTokenProviderMock = vi.hoisted(() => vi.fn());
-vi.mock("../../auth/service.js", () => ({
+vi.mock("../../lib/auth/service.js", () => ({
     getTokenProvider: (...args: unknown[]) => getTokenProviderMock(...args),
 }));
 
@@ -47,7 +47,7 @@ describe("dataverse/client — injection du credential (M2-a, couture D7)", () =
     });
 
     it("dv() utilise le tokenProvider injecté sans résolution implicite", async () => {
-        const { dv } = await import("../../dataverse/client.js");
+        const { dv } = await import("../../lib/dataverse/client.js");
         const calls = { count: 0 };
         const fetchSpy = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
         vi.stubGlobal("fetch", fetchSpy);
@@ -70,7 +70,7 @@ describe("dataverse/client — injection du credential (M2-a, couture D7)", () =
             resolutions += 1;
             return fakeProvider({ count: 0 });
         });
-        const { dv, resetDataverseTokenProvider } = await import("../../dataverse/client.js");
+        const { dv, resetDataverseTokenProvider } = await import("../../lib/dataverse/client.js");
         const fetchSpy = vi.fn().mockResolvedValue(jsonResponse({}));
         vi.stubGlobal("fetch", fetchSpy);
 

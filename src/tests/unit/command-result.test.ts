@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OperatorError } from "../../core/errors.js";
+import { OperatorError } from "../../lib/core/errors.js";
 import { CommandRegistry } from "../../application/registry.js";
 import type { ApplicationCommand, CommandEffect } from "../../application/command.js";
 import { commandFailure, commandOk, toCommandResult } from "../../application/result.js";

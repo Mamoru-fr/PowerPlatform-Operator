@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../core/errors.js";
+import { getErrorMessage } from "../lib/core/errors.js";
 import { runCommand } from "./run.js";
 import { getCommandRegistry } from "./default-registry.js";
 

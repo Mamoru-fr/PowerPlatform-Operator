@@ -1,6 +1,6 @@
 import type { ApplicationCommand } from "../command.js";
-import { validateCompilableIR } from "../../compiler/validate.js";
-import type { OperatorIR } from "../../ir/model.js";
+import { validateCompilableIR } from "../../lib/compiler/validate.js";
+import type { OperatorIR } from "../../lib/ir/model.js";
 
 export type CompileValidateOutput = ReturnType<typeof validateCompilableIR>;
 

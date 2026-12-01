@@ -8,4 +8,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 printf '\n=== Operator — CI credential acquisition ===\n'
-./node_modules/.bin/tsx src/auth/ci-acquire.ts
+./node_modules/.bin/tsx lib/auth/ci-acquire.ts

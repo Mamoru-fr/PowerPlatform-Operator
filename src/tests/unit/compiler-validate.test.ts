@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { OperatorIR, IRNode, IREdge } from "../../ir/model.js";
-import { validateCompilableIR } from "../../compiler/validate.js";
+import type { OperatorIR, IRNode, IREdge } from "../../lib/ir/model.js";
+import { validateCompilableIR } from "../../lib/compiler/validate.js";
 
 function node(id: string, brick: string, config: Record<string, unknown> = {}): IRNode {
     return {

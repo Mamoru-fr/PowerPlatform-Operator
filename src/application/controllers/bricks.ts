@@ -1,5 +1,5 @@
 import type { ApplicationCommand } from "../command.js";
-import { bricks, type BrickManifest } from "../../bricks/sdk.js";
+import { bricks, type BrickManifest } from "../../lib/bricks/sdk.js";
 
 export type BrickListOutput = BrickManifest[];
 

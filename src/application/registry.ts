@@ -1,4 +1,4 @@
-import { OperatorError } from "../core/errors.js";
+import { OperatorError } from "../lib/core/errors.js";
 import type { ApplicationCommand, CommandDescriptor, } from "./command.js";
 export class CommandRegistry {
     private readonly commands = new Map<string, ApplicationCommand<unknown, unknown>>();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OperatorIR } from "../../ir/model.js";
+import type { OperatorIR } from "../../lib/ir/model.js";
 import type { CommandRegistry } from "../../application/registry.js";
 import { getCommandRegistry } from "../../application/default-registry.js";
 import { runCommand } from "../../application/run.js";
