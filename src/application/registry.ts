@@ -1,4 +1,4 @@
-import { OperatorError } from "../core/errors.js";
+import { OperatorError } from "../lib/core/errors.js";
 import type { ApplicationCommand, CommandDescriptor, } from "./command.js";
 export class CommandRegistry {
     private readonly commands = new Map<string, ApplicationCommand<unknown, unknown>>();
@@ -18,10 +18,13 @@ export class CommandRegistry {
     list(): CommandDescriptor[] {
         return [...this.commands.values()]
             .map((command) => ({
-            id: command.id,
-            description: command.description,
-            effect: command.effect,
-        }))
+                id: command.id,
+                description: command.description,
+                effect: command.effect,
+                ...(command.help
+                    ? { help: { ...command.help, catalogOnly: command.help.catalogOnly === true } }
+                    : {}),
+            }))
             .sort((left, right) => left.id.localeCompare(right.id));
     }
 }

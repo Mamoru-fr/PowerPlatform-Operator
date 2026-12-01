@@ -11,6 +11,10 @@ function createCatalogCommand(
 ): ApplicationCommand<void, never> {
     return {
         ...definition,
+        help: {
+            input: "catalog-only entry — no controller yet; run it via its dedicated CLI script (see `npm run` scripts) instead of operator_run.",
+            catalogOnly: true,
+        },
         async execute(): Promise<never> {
             throw new Error(
                 `Command '${definition.id}' is catalog-only. Existing CLI execution remains unchanged.`,
@@ -23,25 +27,24 @@ const definitions: CatalogCommandDefinition[] = [
     { id: "flow.list", description: "List cloud flows.", effect: "READ" },
     { id: "flow.inspect", description: "Inspect one cloud flow.", effect: "READ" },
     { id: "flow.graph", description: "Build a flow graph.", effect: "READ" },
-    { id: "flow.plan", description: "Create a local mutation plan.", effect: "READ" },
+// flow.plan: contrôleur réel dans ../controllers/flow-plan.ts
     { id: "environment-variable.list", description: "List Dataverse environment variable definitions and effective values.", effect: "READ" },
     { id: "environment-variable.resolve", description: "Resolve one Dataverse environment variable by schema name.", effect: "READ" },
     { id: "flow.apply", description: "Apply a planned flow mutation.", effect: "WRITE" },
+    // flow.create: contrôleur réel dans ../controllers/flow-create.ts
     { id: "flow.rollback", description: "Rollback an applied flow mutation.", effect: "WRITE" },
     { id: "solution.list", description: "List solutions.", effect: "READ" },
     { id: "solution.inspect", description: "Inspect a solution.", effect: "READ" },
     { id: "solution.explore", description: "Explore solution components.", effect: "READ" },
     { id: "solution.context", description: "Build solution context.", effect: "READ" },
     { id: "ir.import", description: "Import a workflow to Operator IR.", effect: "READ" },
-    { id: "ir.validate", description: "Validate Operator IR.", effect: "READ" },
     { id: "connector.inspect", description: "Inspect connector recognition.", effect: "READ" },
     { id: "connection-reference.list", description: "List environment or solution connection references.", effect: "READ" },
     { id: "connection-reference.resolve", description: "Resolve one connection reference for a connector.", effect: "READ" },
     { id: "workspace.graph", description: "Build a workspace graph.", effect: "READ" },
     { id: "workspace.index", description: "Build or refresh a solution workspace index.", effect: "READ" },
     { id: "impact.inspect", description: "Inspect inverse resource impact.", effect: "READ" },
-    { id: "brick.list", description: "List Operator bricks.", effect: "READ" },
-    { id: "compile.validate", description: "Validate compilable IR locally.", effect: "READ" },
+// brick.list: real controller lives in ../controllers/bricks.ts
     { id: "compile.build", description: "Compile IR to local Power Automate artifacts.", effect: "READ" },
     { id: "compile.roundtrip", description: "Run local semantic compiler round-trip.", effect: "READ" },
     { id: "compile.probe", description: "Temporarily probe compiler output and rollback.", effect: "WRITE" },

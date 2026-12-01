@@ -2,11 +2,12 @@
 
 > **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-![Version](https://img.shields.io/badge/version-2.5.0-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.7.3-blue?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
 ![Statut](https://img.shields.io/badge/statut-noyau%20valid%C3%A9-success?style=flat-square)
+![Droits](https://img.shields.io/badge/%C2%A9-Alexis%20Santos%20--%20tous%20droits%20r%C3%A9serv%C3%A9s-8B0000?style=flat-square)
 
 **Power Automate au code-first, en sécurité.** Operator transforme la plateforme la plus cliquée du monde Microsoft en quelque chose qui se lit, s'écrit, se compile, se pousse et se vérifie — comme du vrai logiciel.
 
@@ -35,6 +36,7 @@
 12. [Versions et audit](#12-versions-et-audit)
 13. [FAQ](#13-faq)
 14. [Documentation](#14-documentation)
+15. [Brancher le MCP — utiliser Operator depuis une IA](#15-brancher-le-mcp--utiliser-operator-depuis-une-ia)
 
 ---
 
@@ -255,7 +257,9 @@ Aucune évolution du noyau ne passe sans :
 
 ```bash
 npm run check                       # TypeScript strict (tsc --noEmit)
-./scripts/matrix-regression.sh      # matrice compilateur : 18/18 exigés
+npm run lint                        # oxlint — les erreurs bloquent, les warnings sont une dette suivie
+npm run test                        # tests unitaires Vitest (fonction par fonction)
+./scripts/matrix-regression.sh      # matrice compilateur : 21/21 exigés
 ./scripts/regression-all.sh         # toutes les suites locales
 ```
 
@@ -328,7 +332,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 | **3 — Code-first** | Authoring YAML (D3), packaging versionné, génération IA derrière les gates | `3.0.0` | à venir — jalon « utilisable au quotidien » |
 | **4 — Interface web** | Next.js + React Flow + Monaco : low-code visuel + code, broker d'auth UI (D7), erreurs lisibles | `4.0.0` | à venir |
 | **5 — DevOps** | Azure DevOps intégré : pipelines ↔ solutions, promotion UAT/PRD contrôlée | `4.1.0` | à venir |
-| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `5.0.0` | exploratoire |
+| **Horizon — MCP** | Noyau exposé en serveur MCP : les agents IA opèrent **à travers** les gates Operator | `2.7.0` | **livré** (v1) |
 
 ### Étapes détaillées (une branche `feature/<étape>` par étape, une PR par étape, `Closes #N`)
 
@@ -349,7 +353,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 
 **Traçage GitHub** : la roadmap est tracée en **issues** — un epic par phase (#11 Phase 0 · #15 Phase 1 · #17 Phase 2 · #21 Phase 3 · #23 Phase 4 · #41 Phase 5 · #43 Horizon MCP), une sous-issue par étape (hiérarchie parent/enfant), la version de chaque tâche majeure dans son titre (`[A5 · v2.4.5] …`). Manifeste local : `.vibe/plans/roadmap-issues.json` (numéros d'issues + points de version). Le **Project** (créé côté UI) regroupe ces issues.
 
-Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
+Séquencement : la phase 1 est **la** priorité (la boucle code-first est le cœur de la valeur) ; `2.5.0` est le premier jalon « utilisable au quotidien ».
 
 ---
 
@@ -361,6 +365,11 @@ Séquencement : la phase 1 est *&졪* priorité (la boucle code-first est le cœ
 | `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
 | `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
 | **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression Odyssée réel (0 opaque, 100 % des 802 nœuds réels), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
+| `2.5.1` (2026-11-29) | Phase C close : `dataverse.businessEventTrigger` (matrice 23/23 = 100 % des briques réelles Odyssée), C1 connection references end-to-end (`connection:list`, authoring `connections:`, refs préservées au push), `aibuilder.runCustomPrompt` (dernier connecteur réel Odyssée), règles de nommage `[code solution] - [rôle]`, `connector:scaffold`, CI GitHub Actions (matrix + regression + auth via secrets). |
+| **`2.6.0`** | **Phase D — documentation** : `npm run docs:reference` génère `docs/reference/bricks.md` + `commands.md` **depuis les registres réels** (zéro divergence possible), guide d'authoring complet (`docs/reference/authoring.md`), README v4. |
+| **`2.7.0`** | **Phase M — le pont IA (MCP v1)** : serveur MCP stdio (`npm run mcp`) qui expose `operator_list` + `operator_run` **à travers `runCommand`** — le même chef de gare que le CLI : policy WRITE/CRITICAL, CommandResult (D9), contexte D7. L'IA refuse comme le CLI refuse. Filet : `regression:mcp` (12 assertions offline, spawn stdio réel, 2 négatifs). M2 clos : **0 cycle runtime** (audit rejoué). |
+| **`2.7.1`** | **Phase M — l'humain garde la main** : **elicitation MCP** (un WRITE déclenche une demande de confirmation dans le client ; refus/annulation/client sans support = `WRITE_CONFIRMATION_DENIED`, fail-safe) + **auth déléguée D7** (`OPERATOR_ACCESS_TOKEN` en env du serveur : zéro popup, expiration du claim `exp`, rien sur disque) + registre auto-descriptif (`operator_help`, `operator.whoami`, 37 commandes, help/exemple par commande). Filet MCP : 18 assertions, 2 clients spawnés (dont un avec token délégué). |
+| **`2.7.2`** | **Phase M — budget de sortie** : `operator_run` accepte `maxChars` (défaut 30 000) — au-delà, réponse tronquée honnêtement (`truncated: true`, `totalChars`, `preview`, `hint`) : le contexte de l'IA survit aux gros résultats (workspace 46 flows ≈ 100+ KB). Droits du projet : **© Alexis Santos, tous droits réservés** (LICENSE, package.json, README). |
 
 **Schéma de version** : `2.4.T.P(.S)` — **T = n° global de tâche majeure** (A1=2.4.1 … A10=2.4.10, OPS1=2.4.11, …, deux chiffres OK), **P = point** (petite tâche dans la tâche majeure, ex. `2.4.4.4` = A4 point 4), S = sous-point si besoin. Chaque tâche majeure mergée = bump T + tag ; chaque point = bump P. Chaque phase clôturée = release (merge par le maître seul) ; majeure/mineure réservées aux refontes (UI → `4.x`). Baselines de régression obligatoires par version (D5).
 
@@ -394,6 +403,126 @@ Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis 
 | Document | Rôle |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
+| [docs/reference/bricks.md](docs/reference/bricks.md) | **Généré** — catalogue des 38 briques depuis le registre réel (`npm run docs:reference`) |
+| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 37 commandes avec leur effect (READ/WRITE/CRITICAL) |
+| [docs/reference/authoring.md](docs/reference/authoring.md) | **Maintenu** — guide complet : créer un flow de A à Z, modifier un flow existant, connection references, scaffold de connecteur, gates |
+
+---
+
+## 15. Brancher le MCP — utiliser Operator depuis une IA
+
+Operator s'expose en **serveur MCP stdio** (`npm run mcp` — `src/cli/mcp-cli.ts`). Tout client MCP (Vibe, Claude Desktop, Cursor, Claude Code…) le lance comme un processus et lui parle JSON-RPC. L'IA obtient alors **3 tools** :
+
+| Tool | Rôle |
+|---|---|
+| `operator_list` | Les 37 commandes avec leur effect (READ/WRITE/CRITICAL) — depuis le registre réel |
+| `operator_help` | **Explique une commande AVANT de l'appeler** : forme d'entrée exacte, exemple copiable, confirmations requises, dispo via MCP ou CLI-only |
+| `operator_run` | Exécute une commande — **le même chef de gare que le CLI** (`runCommand`) : policy WRITE/CRITICAL, réponse `CommandResult`, contexte D7 |
+
+```
+IA → operator_list          → 37 commandes avec effect
+IA → operator_help          → forme d'entrée + exemple copiable
+IA → operator_run (READ)    → exécution immédiate
+IA → operator_run (WRITE)   → **elicitation MCP : l'HUMAIN confirme dans son client** (accept/decline)
+                              refus → WRITE_CONFIRMATION_DENIED — jamais d'écriture tacite
+1er appel live sans token   → popup Azure (D7 direct, SSO) → token en mémoire uniquement
+auth déléguée (D7)          → OPERATOR_ACCESS_TOKEN (JWT) en env du serveur :
+                              zéro popup, expiration lue du claim `exp`, rien sur disque
+gros résultat               → budget de sortie : maxChars (défaut 30 000) — tronqué
+                              honnêtement (truncated + totalChars + preview + hint) :
+                              le contexte de l'IA survit aux workspaces de 46 flows
+```
+
+Les tools **offline** (`operator_list`, `operator_help`, `brick.list`, `ir.validate`, `compile.validate`) fonctionnent **sans authentification** — la plomberie se teste sans se connecter.
+
+### 15.1 La commande à déclarer
+
+⚠️ **Piège** : `npx tsx …` résout `tsx` selon le cwd du client (souvent le home) → échec. Pointez `node` directement sur les binaires du repo :
+
+```bash
+node <repo>/node_modules/tsx/dist/cli.mjs <repo>/src/cli/mcp-cli.ts
+```
+
+(`<repo>` = `/Users/alexissantos/Documents/PowerPlatformOperator` sur le Mac d'Alexis — adaptez à votre clone. Prérequis : Node ≥ 20 et `npm install` dans le repo.)
+
+### 15.2 Vibe
+
+Une commande shell :
+
+```bash
+vibe mcp add power-operator --transport stdio \
+  --command node \
+  --arg <repo>/node_modules/tsx/dist/cli.mjs \
+  --arg <repo>/src/cli/mcp-cli.ts
+```
+
+Ou en config (`~/.vibe/config.toml` pour global, `.vibe/config.toml` du projet pour local) :
+
+```toml
+[[mcp_servers]]
+name = "power-operator"
+transport = "stdio"
+command = "node"
+args = [
+  "<repo>/node_modules/tsx/dist/cli.mjs",
+  "<repo>/src/cli/mcp-cli.ts",
+]
+```
+
+Vérification : `/mcp` dans Vibe → statut `stdio` + les 3 tools listés.
+
+### 15.3 Claude Desktop et Cursor
+
+```json
+{
+  "mcpServers": {
+    "power-operator": {
+      "command": "node",
+      "args": [
+        "<repo>/node_modules/tsx/dist/cli.mjs",
+        "<repo>/src/cli/mcp-cli.ts"
+      ]
+    }
+  }
+}
+```
+
+(Claude Desktop : `claude_desktop_config.json` · Cursor : `~/.cursor/mcp.json` · Claude Code : `claude mcp add`.)
+
+### 15.4 Test de recette
+
+Une phrase suffit — l'IA doit enchaîner toute seule :
+
+> « liste les flows de ma solution et montre-moi celui de test »
+
+Séquence attendue : `operator.whoami` (identité) → `flow.list` → `flow.inspect`. Et le négatif : demandez une écriture sans confirmer — l'IA doit **refuser proprement** (`WRITE_CONFIRMATION_REQUIRED`) et vous demander la confirmation, jamais la passer en silence.
+
+### 15.5 Plugin projet (expérimental) et enregistrement réel
+
+Le repo embarque un **plugin Vibe projet** : `.vibe/plugins/power-operator/` (plugin.json + mcp.json + lanceur). Une session Vibe ouverte sur le repo est censée monter le plugin automatiquement — **vérifié : le plugin se monte et `${PLUGIN_ROOT}` s'étend**, mais en mode headless (`vibe -p`) le serveur MCP n'est pas démarré ; à confirmer en session interactive/Desktop (`/mcp`).
+
+La voie **fiable et vérifiée** (utilisée sur le Mac d'Alexis) :
+
+```bash
+vibe mcp add power-operator --transport stdio \
+  --command node \
+  --arg <repo>/.vibe/plugins/power-operator/server/launch.mjs
+```
+
+Preuve d'enregistrement : une session `vibe -p` sur le repo voit les 3 tools `mcp_power_operator.operator_list`, `.operator_help`, `.operator_run`. (Un appel réel en headless est refusé faute d'approbation possible — normal ; en session interactive, l'approbation est demandée à l'humain, en cohérence avec l'elicitation.)
+
+### 15.6 Feuille de route MCP
+
+- Fait : elicitation (confirmation humaine) · auth déléguée D7 · budget de sortie · plugin projet.
+- Reste : vérifier le plugin en session interactive · auth déléguée fournie par l'UI broker.
+
+---
+
+## Droits et licence
+
+**Copyright © 2026 Alexis Santos — tous droits réservés** (voir [LICENSE](LICENSE)).
+
+Ce projet est la propriété d'Alexis Santos, développé sous son nom propre. La licence publique définitive (choix du texte et des droits accordés) sera établie par lui au moment de la publication du projet ; en attendant, toute reproduction, distribution, modification ou exploitation est interdite sans son autorisation écrite.
 
 ---
 

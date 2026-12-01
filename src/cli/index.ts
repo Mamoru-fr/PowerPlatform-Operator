@@ -1,20 +1,24 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { config } from "../config.js";
-import { getFlow } from "../flows/repository.js";
-import { parseFlow } from "../flows/model.js";
-import { inspectSolution, listResource, searchAll, } from "../resources.js";
-import { saveExecution } from "../output.js";
-import { exploreSolution } from "../solution-explorer.js";
-import { saveFlowContext, saveSolutionContext, } from "../context.js";
-import { applyOperation, plan, rollbackOperation, } from "../operations/service.js";
-import { pullFlow, pushFlow, undoPush, verifyFlow, } from "../flows/code-first.js";
-import { importFlowToIR } from "../ir/importer.js";
-import { validateIR } from "../ir/validator.js";
-import { bricks } from "../bricks/sdk.js";
-import { inspectConnectors } from "../connectors/inspect.js";
-import { decodeAccessTokenClaims, describeAccount, resolveCredential } from "../auth/identity.js";
-import { buildWorkspaceGraph } from "../workspace/graph.js";
+import { handlePlanPushCommand } from "./actions/plan-push.js";
+import { handleFlowCreateCommand } from "./actions/flow-create.js";
+import { handleConnectionListCommand } from "./actions/connection-list.js";
+import { handleConnectorScaffoldCommand } from "./actions/connector-scaffold.js";
+import { config } from "../lib/core/config.js";
+import { getFlow } from "../lib/flows/repository.js";
+import { parseFlow } from "../lib/flows/model.js";
+import { inspectSolution, listResource, searchAll, } from "../lib/resources.js";
+import { saveExecution } from "../lib/core/output.js";
+import { exploreSolution } from "../lib/solution-explorer.js";
+import { saveFlowContext, saveSolutionContext, } from "../lib/context.js";
+import { applyOperation, plan, rollbackOperation, } from "../lib/operations/service.js";
+import { pullFlow, pushFlow, undoPush, verifyFlow, } from "../lib/flows/code-first.js";
+import { importFlowToIR } from "../lib/ir/importer.js";
+import { validateIR } from "../lib/ir/validator.js";
+import { bricks } from "../lib/bricks/sdk.js";
+import { inspectConnectors } from "../lib/connectors/inspect.js";
+import { decodeAccessTokenClaims, describeAccount, resolveCredential } from "../lib/auth/identity.js";
+import { buildWorkspaceGraph } from "../lib/workspace/graph.js";
 const [domain, command] = process.argv.slice(2);
 function required(name: string): string {
     const value = process.env[name]?.trim();
@@ -165,16 +169,18 @@ async function handleSearchCommand(): Promise<boolean> {
     const grouped = await searchAll(term);
     const rows = Object
         .values(grouped)
-        .flat() as any[];
+        .flat() as Record<string, unknown>[];
     const outputDirectory = await saveExecution("global-search", rows, {
         term,
         environment: config.baseUrl,
     });
-    console.log(`Found ${rows.length} result(s) across resources. ` +
-        `Complete output: ${outputDirectory}`);
+    console.log(`Found ${rows.length} result(s) across resources. Complete output: ${outputDirectory}`);
     console.table(rows
         .slice(0, getConsoleLimit())
-        .map(({ raw, ...result }: any) => result));
+        .map((row) => {
+            const { raw: _raw, ...result } = row;
+            return result;
+        }));
     return true;
 }
 async function handleSolutionCommand(): Promise<boolean> {
@@ -212,11 +218,14 @@ async function handleFlowCommand(): Promise<boolean> {
         const result = await getFlow(flowId);
         const root = parseFlow(result.body.clientdata);
         const triggers = Object.keys(root.properties.definition.triggers);
-        const actions = Object.entries(root.properties.definition.actions).map(([name, action]) => ({
-            name,
-            type: (action as any).type,
-            runAfter: (action as any).runAfter ?? {},
-        }));
+        const actions = Object.entries(root.properties.definition.actions).map(([name, unknownAction]) => {
+            const action = unknownAction as { type?: string; runAfter?: Record<string, unknown> };
+            return {
+                name,
+                type: action.type,
+                runAfter: action.runAfter ?? {},
+            };
+        });
         console.log(JSON.stringify({
             id: result.body.workflowid,
             name: result.body.name,
@@ -243,6 +252,12 @@ async function handleFlowCommand(): Promise<boolean> {
             originalClientdata: "[stored locally]",
             patchedClientdata: "[stored locally]",
         }, null, 2));
+        return true;
+    }
+    if (await handleFlowCreateCommand(command)) {
+        return true;
+    }
+    if (await handlePlanPushCommand(command)) {
         return true;
     }
     if (command === "apply") {
@@ -339,6 +354,12 @@ async function main(): Promise<void> {
         return;
     }
     if (await handleSolutionCommand()) {
+        return;
+    }
+    if (await handleConnectionListCommand(domain, command)) {
+        return;
+    }
+    if (await handleConnectorScaffoldCommand(command)) {
         return;
     }
     if (await handleFlowCommand()) {

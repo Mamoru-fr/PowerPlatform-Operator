@@ -1,9 +1,31 @@
+import type { ApplicationCommand } from "./command.js";
 import { catalogCommands } from "./commands/catalog.js";
+import { brickListCommand } from "./controllers/bricks.js";
+import { irValidateCommand } from "./controllers/ir.js";
+import { compileValidateCommand } from "./controllers/compile.js";
+import { flowPlanCommand } from "./controllers/flow-plan.js";
+import { flowCreateCommand } from "./controllers/flow-create.js";
+import { connectionListCommand } from "./controllers/connection-list.js";
+import { whoamiCommand } from "./controllers/whoami.js";
 import { CommandRegistry } from "./registry.js";
+
+const realControllers: ApplicationCommand<unknown, unknown>[] = [
+    brickListCommand,
+    irValidateCommand,
+    compileValidateCommand,
+    flowPlanCommand,
+    flowCreateCommand,
+    connectionListCommand,
+    whoamiCommand,
+];
+
 let registry: CommandRegistry | null = null;
 export function getCommandRegistry(): CommandRegistry {
     if (!registry) {
         registry = new CommandRegistry();
+        for (const controller of realControllers) {
+            registry.register(controller);
+        }
         for (const command of catalogCommands) {
             registry.register(command);
         }

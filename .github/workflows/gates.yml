@@ -2,7 +2,7 @@ name: Gates
 
 # Offline gates: every push and PR runs the full non-live regression net in
 # parallel jobs. No secrets needed — live suites live in live.yml.
-# Repo uses pnpm (pnpm-lock.yaml). The examples/ fixtures are gitignored:
+# Repo uses npm (package-lock.json). The examples/ fixtures are gitignored:
 # each job regenerates them from src/compiler/fixtures-bundle.ts before the
 # suites (ephemeral artifacts, discarded with the workspace).
 
@@ -12,61 +12,66 @@ on:
   pull_request:
 
 jobs:
-  core:
-    name: Core (tsc, maintainability, matrix, catalog, sweep)
-    runs-on: macos-latest
+  unit:
+    name: Unit tests (vitest — function level)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run fixtures:generate
-      - run: pnpm run check
-      - run: pnpm run maintainability:check
-      - run: pnpm run regression:matrix
-      - run: pnpm run regression:error-catalog
-      - run: pnpm run regression:fixtures-sweep
+          cache: npm
+      - run: npm ci
+      - run: npm run test
+
+  core:
+    name: Core (tsc, maintainability, matrix, catalog, sweep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run fixtures:generate
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run maintainability:check
+      - run: npm run regression:matrix
+      - run: npm run regression:error-catalog
+      - run: npm run regression:fixtures-sweep
+      - run: npm run regression:authoring
 
   compiler:
     name: Compiler CLI (validate, build, roundtrip)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run fixtures:generate
+          cache: npm
+      - run: npm ci
+      - run: npm run fixtures:generate
       - name: validate / build / roundtrip on the hello fixture
         run: |
           export IR_FILE=examples/compiler-hello.json
-          pnpm run compile:validate
-          pnpm run compile:build
-          pnpm run compile:roundtrip
+          npm run compile:validate
+          npm run compile:build
+          npm run compile:roundtrip
 
   flows:
     name: Flow bricks (offline suites)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run fixtures:generate
+          cache: npm
+      - run: npm ci
+      - run: npm run fixtures:generate
       # PowerShell-based suites: run their macOS .sh wrappers (npm.cmd /
       # powershell do not exist on the runner).
       - name: Suites via wrappers .sh (ex-.ps1)
@@ -83,21 +88,18 @@ jobs:
             expression-legacy flow-category fields patcher \
             resource-resolution hold-safety artifact-security; do
             echo "=== regression:$suite ==="
-            pnpm run "regression:$suite"
+            npm run "regression:$suite"
           done
 
   identity:
     name: Identity & CI credential contract
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run regression:identity
-      - run: pnpm run regression:ci-credential
+          cache: npm
+      - run: npm ci
+      - run: npm run regression:identity
+      - run: npm run regression:ci-credential

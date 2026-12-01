@@ -2,12 +2,16 @@ node_modules/
 dist/
 output/
 examples/
-docs/
+docs/cartographie-odyssee.md
+docs/odyssee-
 .env
 operator-source.txt
 .operator-backup/
 operator-source-*.txt
 .DS_Store
 224590 - Odyssée/
-.vibe/
+.vibe/*
+!.vibe/plugins/
+.vibe/plugins/*
+!.vibe/plugins/power-operator/
 JOURNAL.md

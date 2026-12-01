@@ -1,6 +1,6 @@
 import type { TokenCredential } from "@azure/identity";
-import type { TokenProvider } from "../auth/token-provider.js";
-import { getTokenProvider } from "../auth/service.js";
+import type { TokenProvider } from "../lib/auth/token-provider.js";
+import { getTokenProvider } from "../lib/auth/service.js";
 
 export interface ApplicationContext {
     auth: {
