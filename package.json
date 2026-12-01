@@ -1,6 +1,6 @@
 {
   "name": "power-platform-operator",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -98,7 +98,8 @@
     "environment-variable:resolve": "tsx src/lib/environment-variables/cli.ts resolve",
     "regression:resource-resolution": "tsx src/lib/resolution/auto-regression.ts",
     "regression:artifact-security": "tsx src/lib/security/artifact-security-regression.ts",
-    "regression:authoring": "tsx src/lib/authoring/authoring-roundtrip-regression.ts"
+    "regression:authoring": "tsx src/lib/authoring/authoring-roundtrip-regression.ts",
+    "docs:reference": "tsx src/lib/docs/reference-generator.ts"
   },
   "dependencies": {
     "@azure/identity": "latest",
