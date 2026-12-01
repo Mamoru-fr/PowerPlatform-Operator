@@ -100,7 +100,7 @@
     "regression:resource-resolution": "tsx src/lib/resolution/auto-regression.ts",
     "regression:artifact-security": "tsx src/lib/security/artifact-security-regression.ts",
     "regression:authoring": "tsx src/lib/authoring/authoring-roundtrip-regression.ts",
-    "docs:reference": "tsx src/lib/docs/reference-generator.ts"
+    "docs:reference": "tsx src/cli/docs-reference-cli.ts"
   },
   "dependencies": {
     "@azure/identity": "latest",
