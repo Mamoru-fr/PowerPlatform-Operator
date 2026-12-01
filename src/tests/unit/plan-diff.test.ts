@@ -54,4 +54,55 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
         expect(plan.removed).toHaveLength(0);
         expect(plan.changed).toHaveLength(0);
     });
+
+    it("detecte un déplacement d'action entre conteneurs (structure, pas seulement les noeuds)", () => {
+        // La leçon des composes perdus : un noeud déplacé hors d'une boucle
+        // existe toujours — seule l'arête contains disparaît. Le plan doit
+        // le montrer, pas répondre "ce push ne change rien".
+        const live = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Process_items", brick: "control.foreach" },
+            { id: "actions/Current_item", brick: "core.compose" },
+            { id: "actions/Named_item", brick: "core.compose" },
+        ]);
+        live.edges = [
+            { from: "trigger:manual", to: "actions/Process_items", kind: "control" },
+            { from: "actions/Process_items", to: "actions/Current_item", kind: "contains" },
+            { from: "actions/Process_items", to: "actions/Named_item", kind: "contains" },
+        ];
+        const proposed = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Process_items", brick: "control.foreach" },
+            { id: "actions/Current_item", brick: "core.compose" },
+            { id: "actions/Named_item", brick: "core.compose" },
+        ]);
+        proposed.edges = [
+            { from: "trigger:manual", to: "actions/Process_items", kind: "control" },
+            { from: "actions/Process_items", to: "actions/Current_item", kind: "contains" },
+            // Named_item est ressorti de la boucle : plus d'arête contains.
+            { from: "trigger:manual", to: "actions/Named_item", kind: "control" },
+        ];
+        const plan = planPushDiff(live, proposed);
+        expect(plan.moved.map((m) => m.id)).toContain("actions/Named_item");
+        expect(plan.added).toHaveLength(0);
+        expect(plan.removed).toHaveLength(0);
+    });
+
+    it("ignore le bruit d'enrichissement de l'importer (powerAutomateType/parentId/container)", () => {
+        const live = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+        ]);
+        // L'importer projette le flow live avec ses clés d'enrichissement.
+        (live.nodes[1].config as Record<string, unknown>).powerAutomateType = "Compose";
+        (live.nodes[1].config as Record<string, unknown>).parentId = null;
+        (live.nodes[1].config as Record<string, unknown>).container = null;
+        const proposed = ir("Odyssée - Send Demande to Validation", [
+            { id: "trigger:manual", brick: "core.manualTrigger" },
+            { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
+        ]);
+        const plan = planPushDiff(live, proposed);
+        expect(plan.changed).toHaveLength(0);
+        expect(plan.summary).toContain("ne change rien");
+    });
 });

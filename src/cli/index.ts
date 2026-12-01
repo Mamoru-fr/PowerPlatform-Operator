@@ -1,9 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { runCommand } from "../application/run.js";
-import { flowPlanCommand } from "../application/controllers/flow-plan.js";
-import type { FlowPlanInput, FlowPlanOutput } from "../application/controllers/flow-plan.js";
+import { handlePlanPushCommand } from "./actions/plan-push.js";
 import { config } from "../lib/core/config.js";
 import { getFlow } from "../lib/flows/repository.js";
 import { parseFlow } from "../lib/flows/model.js";
@@ -254,22 +251,7 @@ async function handleFlowCommand(): Promise<boolean> {
         }, null, 2));
         return true;
     }
-    if (command === "plan-push") {
-        const flowId = required("FLOW_ID");
-        const irFile = required("IR_FILE");
-        const proposedIR = JSON.parse(readFileSync(irFile, "utf8")) as Parameters<typeof flowPlanCommand.execute>[0]["proposedIR"];
-        const result = await runCommand<FlowPlanInput, FlowPlanOutput>("flow.plan", { flowId, proposedIR });
-        if (!result.ok) {
-            console.error(JSON.stringify(result, null, 2));
-            process.exitCode = 1;
-            return true;
-        }
-        console.log(`=== PLAN DE PUSH — ${result.data.flowName} ===`);
-        console.log(result.data.summary);
-        for (const entry of result.data.added) console.log(`  + AJOUT      ${entry.id} [${entry.brick}]`);
-        for (const entry of result.data.removed) console.log(`  - SUPPRESSION ${entry.id} [${entry.brick}]`);
-        for (const entry of result.data.changed) console.log(`  ~ MODIF      ${entry.id} [${entry.brick}]`);
-        console.log(`  = inchangées : ${result.data.unchanged}`);
+    if (await handlePlanPushCommand(command)) {
         return true;
     }
     if (command === "apply") {
