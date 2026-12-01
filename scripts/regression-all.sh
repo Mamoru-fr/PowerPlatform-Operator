@@ -39,6 +39,7 @@ SUITES=(
     "hold-safety-regression.sh"
     "matrix-regression.sh"
     "snapshot-derive-regression.sh"
+    "mcp-server-regression.sh"
 )
 
 for suite in "${SUITES[@]}"; do
