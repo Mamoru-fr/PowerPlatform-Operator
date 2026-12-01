@@ -7,6 +7,7 @@
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
 ![Statut](https://img.shields.io/badge/statut-noyau%20valid%C3%A9-success?style=flat-square)
+![Droits](https://img.shields.io/badge/%C2%A9-Alexis%20Santos%20--%20tous%20droits%20r%C3%A9serv%C3%A9s-8B0000?style=flat-square)
 
 **Power Automate au code-first, en sécurité.** Operator transforme la plateforme la plus cliquée du monde Microsoft en quelque chose qui se lit, s'écrit, se compile, se pousse et se vérifie — comme du vrai logiciel.
 
@@ -492,6 +493,14 @@ Séquence attendue : `operator.whoami` (identité) → `flow.list` → `flow.ins
 
 - Tranche 3 : sorties à budget (résumé par défaut, drill-down opt-in) · confirmations via **elicitation MCP** (l'humain confirme vraiment, pas le LLM) · auth déléguée par le client MCP (D7 complet).
 - Tranche 4 envisagée : plugin projet `.vibe/plugins/power-operator/` avec `mcp.json` — toute session Vibe ouverte sur le repo branche le MCP automatiquement, zéro config.
+
+---
+
+## Droits et licence
+
+**Copyright © 2026 Alexis Santos — tous droits réservés** (voir [LICENSE](LICENSE)).
+
+Ce projet est la propriété d'Alexis Santos, développé sous son nom propre. La licence publique définitive (choix du texte et des droits accordés) sera établie par lui au moment de la publication du projet ; en attendant, toute reproduction, distribution, modification ou exploitation est interdite sans son autorisation écrite.
 
 ---
 
