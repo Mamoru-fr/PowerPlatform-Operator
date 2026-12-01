@@ -11,6 +11,10 @@ function createCatalogCommand(
 ): ApplicationCommand<void, never> {
     return {
         ...definition,
+        help: {
+            input: "catalog-only entry — no controller yet; run it via its dedicated CLI script (see `npm run` scripts) instead of operator_run.",
+            catalogOnly: true,
+        },
         async execute(): Promise<never> {
             throw new Error(
                 `Command '${definition.id}' is catalog-only. Existing CLI execution remains unchanged.`,

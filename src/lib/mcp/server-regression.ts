@@ -121,18 +121,36 @@ async function main(): Promise<void> {
         assertEqual("initialize.serverName", serverInfo.name, "power-operator");
         await client.notify("notifications/initialized", {});
 
-        // 2. tools/list — les deux tools du pont
+        // 2. tools/list — les trois tools du pont
         const list = await client.request("tools/list", {});
         const tools = (list.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name).sort();
-        assertEqual("tools.list", tools, ["operator_list", "operator_run"]);
+        assertEqual("tools.list", tools, ["operator_help", "operator_list", "operator_run"]);
 
-        // 3. operator_list — READ, offline, 36 commandes cataloguées
+        // 3. operator_list — READ, offline, 37 commandes cataloguées (36 + operator.whoami)
         const listed = await client.call("operator_list", {});
         assertEqual("operator_list.isError", listed.isError, false);
         const listedResult = JSON.parse(listed.text) as { ok: boolean; data: Array<{ id: string }> };
         assertEqual("operator_list.ok", listedResult.ok, true);
-        assertEqual("operator_list.count", listedResult.data.length, 36);
+        assertEqual("operator_list.count", listedResult.data.length, 37);
         assertEqual("operator_list.first", listedResult.data[0].id, "brick.list");
+
+        // 3bis. operator_help — l'IA sait comment appeler AVANT d'appeler
+        const helped = await client.call("operator_help", { command: "flow.plan" });
+        assertEqual("operator_help.flow.plan.isError", helped.isError, false);
+        const helpedResult = JSON.parse(helped.text) as { ok: boolean; data: { effect: string; runnableThroughOperatorRun: boolean; confirmation: string } };
+        assertEqual("operator_help.flow.plan.effect", helpedResult.data.effect, "READ");
+        assertEqual("operator_help.flow.plan.runnable", helpedResult.data.runnableThroughOperatorRun, true);
+        assertEqual("operator_help.flow.plan.confirmation", helpedResult.data.confirmation, "none");
+
+        // 3ter. operator_help — entrée catalog-only : honnêteté (README ne ment jamais)
+        const helpedCatalog = await client.call("operator_help", { command: "flow.list" });
+        const helpedCatalogResult = JSON.parse(helpedCatalog.text) as { ok: boolean; data: { runnableThroughOperatorRun: boolean } };
+        assertEqual("operator_help.flow.list.runnable", helpedCatalogResult.data.runnableThroughOperatorRun, false);
+
+        // 3quater. operator_help — commande inconnue : suggestion vers operator_list
+        const helpedUnknown = await client.call("operator_help", { command: "nope.nope" });
+        const helpedUnknownResult = JSON.parse(helpedUnknown.text) as { ok: boolean; code: string };
+        assertEqual("operator_help.unknown.code", helpedUnknownResult.code, "COMMAND_NOT_FOUND");
 
         // 4. operator_run — commande locale READ (offline)
         const ran = await client.call("operator_run", { command: "brick.list" });

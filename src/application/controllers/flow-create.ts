@@ -30,6 +30,10 @@ export const flowCreateCommand: ApplicationCommand<FlowCreateInput, FlowCreateOu
     id: "flow.create",
     description: "Create a new draft cloud flow from an Operator IR (write).",
     effect: "WRITE",
+    help: {
+        input: "{ name: string, ir: OperatorIR } — the name follows \"[solution code] - [role]\" (e.g. \"224590 - Send Demande to Validation\"); connections must be declared in ir.connections.",
+        example: { name: "224590 - My flow", ir: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [], edges: [], connections: {} } },
+    },
     async execute(input: FlowCreateInput): Promise<FlowCreateOutput> {
         // La confirmation d'écriture est la police du chef de gare
         // (application/policy.ts via options.confirmedWrite) — pas du service.
