@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { OperatorError } from "../core/errors.js";
 import { sha256 } from "../core/hash.js";
 import { getFlow, updateClientData } from "../flows/repository.js";
+import { unwrapArtifact } from "../security/artifact-policy.js";
 import { compareRawSnapshotData, compareSnapshotData, summarizeClientdata } from "./diff.js";
 import { listSnapshotManifests, loadSnapshotClientdata, loadSnapshotManifest, saveSnapshotClientdata, saveSnapshotManifest, snapshotDirectory, } from "./repository.js";
 import type { SnapshotDiff, SnapshotKind, SnapshotManifest } from "./model.js";
@@ -66,7 +67,9 @@ export async function importSnapshot(input: {
 
     let parsed: unknown;
     try {
-        parsed = JSON.parse(fileContent);
+        // Le magasin enveloppe ses artefacts (RECOVERY) ; un export du designer Power Automate reste brut.
+        // unwrapArtifact rend les deux interopérables : réimporter le propre export du magasin doit marcher.
+        parsed = unwrapArtifact(JSON.parse(fileContent));
     }
     catch (error) {
         throw new OperatorError(
