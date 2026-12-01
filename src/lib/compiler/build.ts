@@ -31,8 +31,18 @@ function refs(ir: OperatorIR, o: CompilerOptions) {
         references[name] = o.dataverseConnectionReference ? JSON.parse(JSON.stringify(o.dataverseConnectionReference)) : fallback;
     }
     for (const node of ir.nodes) {
-        const name = node.connector?.referenceName;
-        const apiId = node.connector?.apiId;
+        // Deux conventions d'authoring : node.connector (projection importer)
+        // ou config.host (convention brick OpenAPI : connectionName + apiId).
+        // La seconde doit produire les mêmes connectionReferences.
+        let name = node.connector?.referenceName;
+        let apiId = node.connector?.apiId;
+        const host = (node.config as { host?: { connectionName?: string; apiId?: string } } | undefined)?.host;
+        if (!name && typeof host?.connectionName === "string") {
+            name = host.connectionName;
+        }
+        if (!apiId && typeof host?.apiId === "string") {
+            apiId = host.apiId;
+        }
         if (!name || !apiId || references[name]) {
             continue;
         }

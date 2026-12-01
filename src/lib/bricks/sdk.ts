@@ -47,6 +47,11 @@ export const bricks: BrickManifest[] = [
     native("outlook.Manager_V2", "Get manager", "Office 365 Users", "LOW", ["OpenApiConnection"]),
     native("outlook.SearchUserV2", "Search users", "Office 365 Users", "LOW", ["OpenApiConnection"]),
     native("teams.PostCardToConversation", "Post card to conversation", "Teams", "MEDIUM", ["OpenApiConnection"]),
+    native("dataverse.rowChangedTrigger", "When a row is added/modified", "Dataverse", "MEDIUM", ["OpenApiConnectionWebhook"]),
+    native("dataverse.getRow", "Get row by ID", "Dataverse", "LOW", ["OpenApiConnection"]),
+    native("dataverse.listRows", "List rows", "Dataverse", "LOW", ["OpenApiConnection"]),
+    native("dataverse.createRow", "Add a row", "Dataverse", "HIGH", ["OpenApiConnection"]),
+    native("dataverse.updateRow", "Update a row", "Dataverse", "HIGH", ["OpenApiConnection"]),
     {
         id: "microsoft.openApiConnection",
         label: "Microsoft Connector Action",
