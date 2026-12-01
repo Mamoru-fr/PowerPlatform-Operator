@@ -40,7 +40,7 @@ export async function listEnvironmentVariables(): Promise<EnvironmentVariableInf
     return definitions.map((definition) => {
         const id = definition.environmentvariabledefinitionid ?? "";
         const candidates = [...(byDefinition.get(id.toLowerCase()) ?? [])]
-            .sort((a, b) => String(b.createdon ?? "").localeCompare(String(a.createdon ?? "")));
+            .toSorted((a, b) => String(b.createdon ?? "").localeCompare(String(a.createdon ?? "")));
         const selected = candidates.find((item) => item.value !== undefined && item.value !== null);
         const currentValue = selected?.value ?? "";
         const defaultValue = definition.defaultvalue ?? "";
@@ -54,7 +54,7 @@ export async function listEnvironmentVariables(): Promise<EnvironmentVariableInf
             effectiveValue: currentValue || defaultValue,
             ...(selected?.environmentvariablevalueid ? { valueId: selected.environmentvariablevalueid } : {}),
         };
-    }).sort((a, b) => a.schemaName.localeCompare(b.schemaName));
+    }).toSorted((a, b) => a.schemaName.localeCompare(b.schemaName));
 }
 export async function resolveEnvironmentVariable(schemaName: string): Promise<EnvironmentVariableInfo> {
     const match = (await listEnvironmentVariables()).find((item) => item.schemaName.toLowerCase() === schemaName.toLowerCase());

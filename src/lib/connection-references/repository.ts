@@ -61,7 +61,7 @@ export async function listEnvironmentConnectionReferences(solutionId?: string): 
             connectionId: row.connectionid ?? "",
             solutionIds: solutionId ? [guid(solutionId)] : [],
         }))
-        .sort((left, right) => left.logicalName.localeCompare(right.logicalName));
+        .toSorted((left, right) => left.logicalName.localeCompare(right.logicalName));
 }
 export async function resolveEnvironmentConnectionReference(input: {
     connectorId: string;

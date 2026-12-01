@@ -48,5 +48,5 @@ export async function listSnapshotManifests(): Promise<SnapshotManifest[]> {
             // Ignore incomplete directories; a snapshot is valid only with a manifest.
         }
     }
-    return manifests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return manifests.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
