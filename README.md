@@ -2,7 +2,7 @@
 
 > **Le control plane unifié de la Power Platform.** Un noyau robuste, des services qui s'y branchent, une seule interface — pour les développeurs comme pour les non-développeurs.
 
-![Version](https://img.shields.io/badge/version-2.7.2-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.7.3-blue?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20%2F%20ES2022-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-macOS%20%C2%B7%20Windows-lightgrey?style=flat-square)
@@ -497,10 +497,24 @@ Une phrase suffit — l'IA doit enchaîner toute seule :
 
 Séquence attendue : `operator.whoami` (identité) → `flow.list` → `flow.inspect`. Et le négatif : demandez une écriture sans confirmer — l'IA doit **refuser proprement** (`WRITE_CONFIRMATION_REQUIRED`) et vous demander la confirmation, jamais la passer en silence.
 
-### 15.5 Feuille de route MCP
+### 15.5 Plugin projet (expérimental) et enregistrement réel
 
-- Tranche 3 : sorties à budget (résumé par défaut, drill-down opt-in) · confirmations via **elicitation MCP** (l'humain confirme vraiment, pas le LLM) · auth déléguée par le client MCP (D7 complet).
-- Tranche 4 envisagée : plugin projet `.vibe/plugins/power-operator/` avec `mcp.json` — toute session Vibe ouverte sur le repo branche le MCP automatiquement, zéro config.
+Le repo embarque un **plugin Vibe projet** : `.vibe/plugins/power-operator/` (plugin.json + mcp.json + lanceur). Une session Vibe ouverte sur le repo est censée monter le plugin automatiquement — **vérifié : le plugin se monte et `${PLUGIN_ROOT}` s'étend**, mais en mode headless (`vibe -p`) le serveur MCP n'est pas démarré ; à confirmer en session interactive/Desktop (`/mcp`).
+
+La voie **fiable et vérifiée** (utilisée sur le Mac d'Alexis) :
+
+```bash
+vibe mcp add power-operator --transport stdio \
+  --command node \
+  --arg <repo>/.vibe/plugins/power-operator/server/launch.mjs
+```
+
+Preuve d'enregistrement : une session `vibe -p` sur le repo voit les 3 tools `mcp_power_operator.operator_list`, `.operator_help`, `.operator_run`. (Un appel réel en headless est refusé faute d'approbation possible — normal ; en session interactive, l'approbation est demandée à l'humain, en cohérence avec l'elicitation.)
+
+### 15.6 Feuille de route MCP
+
+- Fait : elicitation (confirmation humaine) · auth déléguée D7 · budget de sortie · plugin projet.
+- Reste : vérifier le plugin en session interactive · auth déléguée fournie par l'UI broker.
 
 ---
 
