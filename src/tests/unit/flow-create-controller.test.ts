@@ -4,9 +4,11 @@ import type { OperatorIR } from "../../lib/ir/model.js";
 // Mock du repository : aucun appel réseau réel.
 const createFlowMock = vi.hoisted(() => vi.fn());
 const findFlowByNameMock = vi.hoisted(() => vi.fn());
+const listConnectionReferencesMock = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/flows/repository.js", () => ({
     createFlow: (...args: unknown[]) => createFlowMock(...args),
     findFlowByName: (...args: unknown[]) => findFlowByNameMock(...args),
+    listConnectionReferences: (...args: unknown[]) => listConnectionReferencesMock(...args),
 }));
 
 import { runCommand } from "../../application/run.js";
@@ -34,7 +36,11 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
     beforeEach(() => {
         createFlowMock.mockReset();
         findFlowByNameMock.mockReset();
+        listConnectionReferencesMock.mockReset();
         findFlowByNameMock.mockResolvedValue(created);
+        listConnectionReferencesMock.mockResolvedValue([
+            { connectionreferencelogicalname: "agl_sharedcommondataserviceforapps_cdf1f", connectorid: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps", connectionid: "6cdf1540" },
+        ]);
         process.env.CONFIRM_WRITE = "YES";
     });
 
@@ -57,9 +63,11 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
 
     it("crée le flow brouillon avec le clientdata compilé et le vérifie par relecture", async () => {
         createFlowMock.mockResolvedValue(null);
+        const withConnection = ir("Flow créé");
+        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
-            ir: ir("Flow créé"),
+            ir: withConnection,
         }, { confirmedWrite: true });
         expect(result.ok).toBe(true);
         if (result.ok) {
@@ -76,9 +84,11 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
 
     it("remonte une erreur Dataverse cataloguée quand le POST refuse", async () => {
         createFlowMock.mockRejectedValue(new OperatorError("DATAVERSE_HTTP_400", "Dataverse 400: bad request"));
+        const withConnection = ir("Flow créé");
+        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
-            ir: ir("Flow créé"),
+            ir: withConnection,
         }, { confirmedWrite: true });
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -90,14 +100,41 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
     it("échoue en FLOW_CREATE_NOT_VERIFIED si le flow créé est introuvable en relecture", async () => {
         createFlowMock.mockResolvedValue(null);
         findFlowByNameMock.mockResolvedValue(null);
+        const withConnection = ir("Flow créé");
+        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
-            ir: ir("Flow créé"),
+            ir: withConnection,
         }, { confirmedWrite: true });
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("FLOW_CREATE_NOT_VERIFIED");
         }
+    });
+
+    it("refuse un connecteur sans connexion déclarée en listant les références disponibles", async () => {
+        // La leçon C1 : un flow créé sans connexion arrive débranché —
+        // le contrôleur refuse et propose ce que l'environnement a.
+        listConnectionReferencesMock.mockResolvedValue([
+            { connectionreferencelogicalname: "agl_sharedsharepointonline_b543e", connectorid: "/providers/Microsoft.PowerApps/apis/shared_sharepointonline", connectionid: "x" },
+        ]);
+        const connectorIr = ir("Flow créé");
+        connectorIr.nodes = [
+            ...connectorIr.nodes,
+            { id: "actions/create_row", brick: "dataverse.createRow", label: "actions/create_row", support: "native", risk: "HIGH", config: { table: "agl_demande", fields: { agl_name: "x" } } },
+        ];
+        connectorIr.edges = [...connectorIr.edges, { from: "trigger:manual", to: "actions/create_row", kind: "control", statuses: ["Fired"] }];
+        const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
+            name: "Flow créé",
+            ir: connectorIr, // dataverse.createRow, aucune connexion déclarée
+        }, { confirmedWrite: true });
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+            expect(result.code).toBe("CONNECTION_REFERENCE_MISSING");
+            expect(JSON.stringify(result.details)).toContain("agl_sharedsharepointonline_b543e");
+            expect(result.suggestion).toContain("connection:list");
+        }
+        expect(createFlowMock).not.toHaveBeenCalled();
     });
 
     it("rejette un IR non compilable avec le code de validation, sans toucher à Dataverse", async () => {

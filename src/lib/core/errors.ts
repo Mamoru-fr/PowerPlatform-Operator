@@ -229,6 +229,18 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
         message: "Le trigger Business Event n'a pas de message SDK : 'sdkMessage' est requis dans la config.",
         suggestion: "Renseigner config.sdkMessage avec le nom du business event (ex : agl_SendToValidation).",
     },
+    CONNECTION_REFERENCE_MISSING: {
+        message: "Un connecteur du flow n'a aucune connexion déclarée : le flow serait créé débranché.",
+        suggestion: "Lancer `npm run connection:list` pour voir les références disponibles, puis déclarer la section `connections:` dans l'authoring (nom de référence API -> logical name), ou fournir FLOW_CONNECTIONS.",
+    },
+    AIBUILDER_PROMPT_ID_MISSING: {
+        message: "L'action AI Builder n'a pas de prompt : 'promptId' est requis dans la config.",
+        suggestion: "Renseigner config.promptId avec l'id de l'enregistrement du prompt custom (ex : 385da21b-6c83-4eee-9079-9d26b74a6ffd — voir le flow OCRDocument d'Odyssée).",
+    },
+    AIBUILDER_PARAMETERS_MISSING: {
+        message: "L'action AI Builder n'a pas d'entrées : 'parameters' est requis dans la config.",
+        suggestion: "Renseigner config.parameters avec les entrées du prompt (ex : 'item/requestv2/document/base64Encoded').",
+    },
     CRITICAL_CONFIRMATION_REQUIRED: {
         message: "Opération critique (rollback, restauration) : double confirmation requise.",
         suggestion: "Relancer avec les confirmations écriture ET critique (l'UI demandera les deux).",

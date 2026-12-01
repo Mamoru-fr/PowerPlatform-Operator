@@ -3,7 +3,7 @@ import { compileIR } from "../../lib/compiler/build.js";
 import { validateCompilableIR } from "../../lib/compiler/validate.js";
 import { roundtripIR } from "../../lib/compiler/roundtrip.js";
 import { explainIssues, OperatorError } from "../../lib/core/errors.js";
-import { createFlow, findFlowByName } from "../../lib/flows/repository.js";
+import { createFlow, findFlowByName, listConnectionReferences } from "../../lib/flows/repository.js";
 import type { OperatorIR } from "../../lib/ir/model.js";
 
 export interface FlowCreateInput {
@@ -49,6 +49,28 @@ export const flowCreateCommand: ApplicationCommand<FlowCreateInput, FlowCreateOu
         }
 
         const compiled = compileIR(input.ir);
+
+        // Garde C1 — tout connecteur émis doit avoir une connexion déclarée :
+        // un flow créé sans connexion arrive débranché (leçon Alexis).
+        const declared = input.ir.connections ?? {};
+        const emittedRefs = Object.keys(compiled.clientDataObject.properties.connectionReferences ?? {});
+        const missing = emittedRefs.filter((referenceName) => !declared[referenceName]);
+        if (missing.length > 0) {
+            let available: Array<{ logicalName: string; connectorApi: string }> = [];
+            try {
+                available = (await listConnectionReferences()).map((row) => ({
+                    logicalName: row.connectionreferencelogicalname,
+                    connectorApi: row.connectorid.split("/").pop() ?? row.connectorid,
+                }));
+            } catch {
+                available = [];
+            }
+            throw new OperatorError("CONNECTION_REFERENCE_MISSING", "connection references missing", {
+                missing,
+                available,
+            });
+        }
+
         await createFlow(input.name, compiled.clientdata);
 
         // Vérification obligatoire : le POST ne renvoie pas l'id.

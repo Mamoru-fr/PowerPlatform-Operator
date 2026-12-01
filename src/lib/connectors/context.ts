@@ -8,6 +8,11 @@ function asString(value: unknown): string {
 }
 function resolveFamily(apiId: string, referenceName: string): ConnectorFamily {
     const signature = `${apiId} ${referenceName}`.toLowerCase();
+    // AI Builder AVANT dataverse : son apiId est ProcessSimple mais il partage
+    // la connexion Dataverse (connectionName shared_commondataserviceforapps).
+    if (signature.includes("aibuilder")) {
+        return "aibuilder";
+    }
     if (signature.includes("commondataserviceforapps") ||
         signature.includes("dataverse")) {
         return "dataverse";
@@ -70,7 +75,9 @@ export function createBaseRecognition(context: ConnectorRecognitionContext): Pic
         },
         config: {
             ...importConnectorConfig(context.operationId, context.parameters),
-            ...(context.family === "dataverse" ? {} : {
+            // Familles à config sémantique dédiée (le compilateur reconstruit
+            // host+parameters) : pas de host/parameters bruts dans la config.
+            ...(context.family === "dataverse" || context.family === "aibuilder" ? {} : {
                 host: structuredClone(context.host),
                 parameters: structuredClone(context.parameters),
                 ...(context.action.runtimeConfiguration !== undefined ? { runtimeConfiguration: structuredClone(context.action.runtimeConfiguration) } : {}),

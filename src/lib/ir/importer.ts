@@ -39,6 +39,16 @@ export function importFlowToIR(id: string, name: string, clientdata: string): Op
     const graph = buildFlowGraph(clientdata);
     const indexed = indexFlowSource(clientdata);
     const refs = indexed.root.properties.connectionReferences as Record<string, unknown>;
+    // Les connexions existantes du flow live : nom de référence API ->
+    // référence de connexion de solution (ou id de connexion brute).
+    const connections: Record<string, string> = {};
+    for (const [referenceName, reference] of Object.entries(refs ?? {})) {
+        const connection = (reference as { connection?: { connectionReferenceLogicalName?: unknown; id?: unknown } }).connection;
+        const logical = typeof connection?.connectionReferenceLogicalName === "string" ? connection.connectionReferenceLogicalName : undefined;
+        const rawId = typeof connection?.id === "string" ? connection.id : undefined;
+        if (logical) connections[referenceName] = logical;
+        else if (rawId) connections[referenceName] = rawId;
+    }
     const nodes: IRNode[] = graph.nodes.map(node => {
         const source = indexed.map.get(node.path)?.value;
         const connector = source ? recognizeConnector(source, refs) : null;
@@ -66,5 +76,5 @@ export function importFlowToIR(id: string, name: string, clientdata: string): Op
                 edges.push({ from, to: node.id, kind: "data", referenceKind: reference.kind });
         }
     const risk = nodes.reduce<Risk>((current, node) => rank[node.risk] > rank[current] ? node.risk : current, "LOW");
-    return { version: 1, kind: "workflow", metadata: { sourceId: id, name }, nodes, edges, warnings: graph.warnings, risk };
+    return { version: 1, kind: "workflow", metadata: { sourceId: id, name }, connections: Object.keys(connections).length > 0 ? connections : undefined, nodes, edges, warnings: graph.warnings, risk };
 }

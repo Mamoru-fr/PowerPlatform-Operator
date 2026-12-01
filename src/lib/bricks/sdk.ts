@@ -47,6 +47,7 @@ export const bricks: BrickManifest[] = [
     native("outlook.Manager_V2", "Get manager", "Office 365 Users", "LOW", ["OpenApiConnection"]),
     native("outlook.SearchUserV2", "Search users", "Office 365 Users", "LOW", ["OpenApiConnection"]),
     native("teams.PostCardToConversation", "Post card to conversation", "Teams", "MEDIUM", ["OpenApiConnection"]),
+    native("aibuilder.runCustomPrompt", "Run a prompt (AI Builder)", "AI Builder", "MEDIUM", ["OpenApiConnection"]),
     native("dataverse.rowChangedTrigger", "When a row is added/modified", "Dataverse", "MEDIUM", ["OpenApiConnectionWebhook"]),
     native("dataverse.businessEventTrigger", "When a business event is run", "Dataverse", "MEDIUM", ["OpenApiConnectionWebhook"]),
     native("dataverse.getRow", "Get row by ID", "Dataverse", "LOW", ["OpenApiConnection"]),

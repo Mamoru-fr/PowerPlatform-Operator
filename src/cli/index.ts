@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { handlePlanPushCommand } from "./actions/plan-push.js";
 import { handleFlowCreateCommand } from "./actions/flow-create.js";
+import { handleConnectionListCommand } from "./actions/connection-list.js";
 import { config } from "../lib/core/config.js";
 import { getFlow } from "../lib/flows/repository.js";
 import { parseFlow } from "../lib/flows/model.js";
@@ -352,6 +353,9 @@ async function main(): Promise<void> {
         return;
     }
     if (await handleSolutionCommand()) {
+        return;
+    }
+    if (await handleConnectionListCommand(domain, command)) {
         return;
     }
     if (await handleFlowCommand()) {

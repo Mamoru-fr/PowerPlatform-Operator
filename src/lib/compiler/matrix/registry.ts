@@ -105,6 +105,15 @@ export const compilerMatrix: MatrixCase[] = [
         microsoft: "ELIGIBLE",
     },
     {
+        id: "aibuilder.runCustomPrompt",
+        family: "aibuilder",
+        fixture: "examples/compiler-aibuilder-prompt.json",
+        expectedBricks: ["aibuilder.runCustomPrompt"],
+        expectedOpenApi: { operationId: "aibuilderpredict_customprompt", parameterKeys: ["recordId", "item/requestv2/document/base64Encoded"], placement: "action" },
+        negatives: [{ fixture: "examples/compiler-aibuilder-prompt-invalid.json", expectedCodes: ["AIBUILDER_PROMPT_ID_MISSING"] }],
+        microsoft: "ELIGIBLE",
+    },
+    {
         id: "outlook.Manager_V2",
         family: "outlook",
         fixture: "examples/compiler-outlook-Manager_V2.json",
