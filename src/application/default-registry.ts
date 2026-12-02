@@ -20,10 +20,12 @@ import {
 } from "./controllers/workspace.js";
 import {
     solutionContextCommand,
+    solutionComponentListCommand,
     solutionExploreCommand,
     solutionInspectCommand,
     solutionListCommand,
 } from "./controllers/solutions.js";
+import { tableInspectCommand, tableListCommand } from "./controllers/tables.js";
 import {
     environmentVariableListCommand,
     environmentVariableResolveCommand,
@@ -70,6 +72,9 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     solutionInspectCommand,
     solutionExploreCommand,
     solutionContextCommand,
+    solutionComponentListCommand,
+    tableListCommand,
+    tableInspectCommand,
     environmentVariableListCommand,
     environmentVariableResolveCommand,
     connectionReferenceListCommand,

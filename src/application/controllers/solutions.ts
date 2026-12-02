@@ -1,6 +1,11 @@
 import type { ApplicationCommand } from "../command.js";
 import { OperatorError } from "../../lib/core/errors.js";
-import { inspectSolution, listResource } from "../../lib/resources.js";
+import {
+    inspectSolution,
+    listResource,
+    listSolutionComponents,
+    type SolutionComponentSummary,
+} from "../../lib/resources.js";
 import { exploreSolution } from "../../lib/solution-explorer.js";
 import { saveSolutionContext } from "../../lib/context.js";
 
@@ -75,5 +80,39 @@ export const solutionContextCommand: ApplicationCommand<{ solutionId: string }, 
     async execute(input): Promise<SolutionContextOutput> {
         const solutionId = requireSolutionId(input?.solutionId);
         return saveSolutionContext(solutionId);
+    },
+};
+
+export interface SolutionComponentListInput {
+    solutionId: string;
+    componentType?: number;
+    nameContains?: string;
+}
+
+export const solutionComponentListCommand: ApplicationCommand<
+    SolutionComponentListInput,
+    SolutionComponentSummary[]
+> = {
+    id: "solution.component.list",
+    description: "List and resolve components in a solution.",
+    effect: "READ",
+    help: {
+        input: "{ solutionId: string, componentType?: number, nameContains?: string } — optionally filter by Dataverse component type code or resolved name.",
+        example: { solutionId: "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b", componentType: 1 },
+    },
+    async execute(input): Promise<SolutionComponentSummary[]> {
+        const solutionId = requireSolutionId(input?.solutionId);
+        if (input?.componentType !== undefined &&
+            (!Number.isSafeInteger(input.componentType) || input.componentType < 0)) {
+            throw new Error("componentType must be a non-negative integer.");
+        }
+        if (input?.nameContains !== undefined &&
+            (typeof input.nameContains !== "string" || input.nameContains.length > 200)) {
+            throw new Error("nameContains must be a string of at most 200 characters.");
+        }
+        return listSolutionComponents(solutionId, {
+            ...(input?.componentType !== undefined ? { componentType: input.componentType } : {}),
+            ...(input?.nameContains !== undefined ? { nameContains: input.nameContains } : {}),
+        });
     },
 };
