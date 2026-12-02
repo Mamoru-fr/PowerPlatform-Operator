@@ -18,9 +18,6 @@ interface RawReference {
     connectorid?: string;
     connectionid?: string;
 }
-interface SolutionComponent {
-    objectid?: string;
-}
 function normalizeConnectorId(value: string): string {
     return value.trim().toLowerCase().replace(/\/$/, "");
 }
@@ -39,27 +36,33 @@ function toCatalogedError(error: unknown): unknown {
     return error;
 }
 export async function listEnvironmentConnectionReferences(solutionId?: string): Promise<EnvironmentConnectionReference[]> {
-    let allowedIds: Set<string> | undefined;
+    let normalizedSolutionId: string | undefined;
     if (solutionId) {
-        const normalizedSolutionId = guid(solutionId);
-        const components = await allPages<SolutionComponent>(
-            "solutioncomponents?$select=objectid" +
-            `&$filter=_solutionid_value eq ${normalizedSolutionId} and componenttype eq 372`,
-        );
-        allowedIds = new Set(components.map((item) => item.objectid?.toLowerCase()).filter((value): value is string => Boolean(value)));
+        try {
+            normalizedSolutionId = guid(solutionId);
+        } catch {
+            throw new OperatorError("SOLUTION_ID_INVALID", `Field 'solutionId' is not a valid GUID: '${solutionId}'.`);
+        }
     }
+    /*
+     * Leçon live AGL (§1.4.1) : les connection references y portent
+     * componenttype 10156, pas 372 — le détour solutioncomponents renvoyait
+     * de faux zéros. Le lookup _solutionid_value existe sur l'entité : le
+     * filtrage par solution est une requête OData standard, côté serveur.
+     */
+    const filter = normalizedSolutionId ? `&$filter=_solutionid_value eq ${normalizedSolutionId}` : "";
     const rows = await allPages<RawReference>(
-        "connectionreferences?$select=connectionreferenceid,connectionreferencelogicalname,connectionreferencedisplayname,connectorid,connectionid",
+        "connectionreferences?$select=connectionreferenceid,connectionreferencelogicalname,connectionreferencedisplayname,connectorid,connectionid" + filter,
     );
     return rows
-        .filter((row) => row.connectionreferenceid && (!allowedIds || allowedIds.has(row.connectionreferenceid.toLowerCase())))
+        .filter((row) => row.connectionreferenceid)
         .map((row) => ({
             id: row.connectionreferenceid!,
             logicalName: row.connectionreferencelogicalname ?? "",
             displayName: row.connectionreferencedisplayname ?? "",
             connectorId: row.connectorid ?? "",
             connectionId: row.connectionid ?? "",
-            solutionIds: solutionId ? [guid(solutionId)] : [],
+            solutionIds: normalizedSolutionId ? [normalizedSolutionId] : [],
         }))
         .toSorted((left, right) => left.logicalName.localeCompare(right.logicalName));
 }
