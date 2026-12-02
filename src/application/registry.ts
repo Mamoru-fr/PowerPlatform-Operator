@@ -21,9 +21,7 @@ export class CommandRegistry {
                 id: command.id,
                 description: command.description,
                 effect: command.effect,
-                ...(command.help
-                    ? { help: { ...command.help, catalogOnly: command.help.catalogOnly === true } }
-                    : {}),
+                ...(command.help ? { help: { ...command.help } } : {}),
             }))
             .sort((left, right) => left.id.localeCompare(right.id));
     }

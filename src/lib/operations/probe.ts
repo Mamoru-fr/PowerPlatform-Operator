@@ -17,7 +17,7 @@ interface ProbeLiveComparison {
     equivalent: boolean;
     differences: string[];
 }
-interface ProbeReport {
+export interface ProbeReport {
     operationId: string;
     flowId: string;
     flowName: string;
@@ -30,15 +30,15 @@ interface ProbeReport {
     status: "PASSED_AND_ROLLED_BACK" | "FAILED_AND_ROLLED_BACK";
     failure: string | null;
 }
-interface ProbeContext {
+export interface CompilerProbeContext {
     flowId: string;
     expectedFlowName: string;
     ir: OperatorIR;
 }
-function loadProbeContext(): Promise<ProbeContext> {
+function loadProbeContext(): Promise<CompilerProbeContext> {
     requireEnvironmentConfirmation("CONFIRM_WRITE");
     requireEnvironmentConfirmation("CONFIRM_PROBE_ROLLBACK");
-    const flowId = parseFlowId(getRequiredEnvironmentValue("FLOW_ID"));
+    const flowId = getRequiredEnvironmentValue("FLOW_ID");
     const expectedFlowName = getRequiredEnvironmentValue("EXPECTED_FLOW_NAME");
     const irPath = getRequiredEnvironmentValue("IR_FILE");
     return readJsonFile<OperatorIR>(irPath).then((ir) => ({
@@ -57,17 +57,27 @@ async function verifyRollback(flowId: string, originalClientData: string, origin
     return sha256(restored.body.clientdata) === originalHash;
 }
 export async function runCompilerProbe(): Promise<ProbeReport> {
-    const context = await loadProbeContext();
+    return runCompilerProbeFromContext(await loadProbeContext());
+}
+
+/**
+ * Cœur du probe appelé par le contrôleur compile.probe : la confirmation
+ * d'écriture appartient au policy (application/policy.ts) — le contexte
+ * entre en objet (l'IA MCP n'a pas de disque). Le probe écrit, vérifie le
+ * read-back, puis roule arrière dans le même appel.
+ */
+export async function runCompilerProbeFromContext(context: CompilerProbeContext): Promise<ProbeReport> {
+    const flowId = parseFlowId(context.flowId);
     const localRoundtrip = roundtripIR(context.ir);
     if (!localRoundtrip.equivalent) {
         throw new OperatorError("LOCAL_ROUNDTRIP_FAILED", localRoundtrip.differences.join("; "));
     }
-    const original = await getFlow(context.flowId);
+    const original = await getFlow(flowId);
     if (original.body.name !== context.expectedFlowName) {
-        throw new OperatorError("FLOW_IDENTITY_MISMATCH", `Expected '${context.expectedFlowName}', got '${original.body.name}'.`, { flowId: context.flowId });
+        throw new OperatorError("FLOW_IDENTITY_MISMATCH", `Expected '${context.expectedFlowName}', got '${original.body.name}'.`, { flowId: flowId });
     }
     if (!original.etag) {
-        throw new OperatorError("MISSING_ETAG", "Target flow has no ETag.", { flowId: context.flowId });
+        throw new OperatorError("MISSING_ETAG", "Target flow has no ETag.", { flowId: flowId });
     }
     const operationId = `compile-probe-${randomUUID()}`;
     const directory = resolve(config.outputDir, "compiler-probes", operationId);
@@ -81,9 +91,9 @@ export async function runCompilerProbe(): Promise<ProbeReport> {
     let failure: unknown = null;
     let liveComparison: ProbeLiveComparison | null = null;
     try {
-        await updateClientData(context.flowId, compiled.clientdata, original.etag);
+        await updateClientData(flowId, compiled.clientdata, original.etag);
         writeApplied = true;
-        const readBack = await getFlow(context.flowId);
+        const readBack = await getFlow(flowId);
         const liveIR = importFlowToIR(readBack.body.workflowid, readBack.body.name, readBack.body.clientdata);
         const comparison = compareSemanticIR(context.ir, liveIR);
         liveComparison = {
@@ -104,7 +114,7 @@ export async function runCompilerProbe(): Promise<ProbeReport> {
     // the original one (oxlint no-unsafe-finally).
     if (writeApplied) {
       try {
-        rollbackVerified = await verifyRollback(context.flowId, original.body.clientdata, originalHash);
+        rollbackVerified = await verifyRollback(flowId, original.body.clientdata, originalHash);
         if (!rollbackVerified) {
           throw new OperatorError("ROLLBACK_HASH_MISMATCH", "Original clientdata hash was not restored.");
         }
@@ -119,7 +129,7 @@ export async function runCompilerProbe(): Promise<ProbeReport> {
     }
     const report: ProbeReport = {
         operationId,
-        flowId: context.flowId,
+        flowId: flowId,
         flowName: original.body.name,
         directory,
         localRoundtrip: localRoundtrip.equivalent,

@@ -196,13 +196,12 @@ describe("contrôleurs workspace.* et impact.inspect (offline — mock repositor
         }
     });
 
-    it("les workspace.* et impact.inspect READ sont enregistrés comme contrôleurs réels (plus catalogOnly)", async () => {
+    it("les workspace.* et impact.inspect READ sont enregistrés comme contrôleurs réels", async () => {
         const { getCommandRegistry } = await import("../../application/default-registry.js");
         const registry = getCommandRegistry();
         for (const id of ["workspace.graph", "workspace.index", "impact.inspect"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });

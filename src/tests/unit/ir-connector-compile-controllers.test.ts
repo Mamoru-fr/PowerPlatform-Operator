@@ -204,13 +204,12 @@ describe("contrôleurs compile.build / compile.roundtrip (offline, pur)", () => 
         }
     });
 
-    it("ir.import / connector.inspect / compile.build / compile.roundtrip sont enregistrés comme contrôleurs réels (plus catalogOnly)", async () => {
+    it("ir.import / connector.inspect / compile.build / compile.roundtrip sont enregistrés comme contrôleurs réels", async () => {
         const { getCommandRegistry } = await import("../../application/default-registry.js");
         const registry = getCommandRegistry();
         for (const id of ["ir.import", "connector.inspect", "compile.build", "compile.roundtrip"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });

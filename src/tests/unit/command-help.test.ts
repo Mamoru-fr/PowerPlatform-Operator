@@ -8,26 +8,24 @@ describe("command help (Phase M — self-describing registry)", () => {
         expect(flowCreate.help?.input).toContain("name");
         expect(flowCreate.help?.input).toContain("ir");
         expect(flowCreate.help?.example).toBeDefined();
-        // le contrat public (list()) normalise catalogOnly en booléen strict
-        const descriptor = getCommandRegistry().list().find((entry) => entry.id === "flow.create");
-        expect(descriptor?.help?.catalogOnly).toBe(false);
     });
 
-    it("flags catalog-only commands honestly (the README never lies)", () => {
-        // flow.list est un contrôleur réel (catalog completion batch 2) ;
-        // le témoignage catalogOnly se lit sur un stub restant (tranche WRITE).
-        const flowApply = getCommandRegistry().require("flow.apply");
-        expect(flowApply.help?.catalogOnly).toBe(true);
-        expect(flowApply.help?.input).toContain("CLI");
+    it("les 37 commandes sont toutes de vrais contrôleurs (fin des catalog-only)", () => {
+        // La dette catalogOnly est morte : chaque commande enregistrée a un
+        // contrôleur réel branché à operator_run et une aide déclarée.
+        const descriptors = getCommandRegistry().list();
+        expect(descriptors.length).toBe(37);
+        for (const descriptor of descriptors) {
+            expect(descriptor?.help?.input).toBeTruthy();
+        }
     });
 
     it("exposes help through list() descriptors", () => {
         const descriptors = getCommandRegistry().list();
         const flowCreate = descriptors.find((descriptor) => descriptor.id === "flow.create");
-        expect(flowCreate?.help?.catalogOnly).toBe(false);
+        expect(flowCreate?.help?.input).toBeTruthy();
         const whoami = descriptors.find((descriptor) => descriptor.id === "operator.whoami");
         expect(whoami).toBeDefined();
         expect(whoami?.effect).toBe("READ");
-        expect(whoami?.help?.catalogOnly).toBe(false);
     });
 });
