@@ -3,14 +3,16 @@ import { resolve } from "node:path";
 import { sha256 } from "../core/hash.js";
 import { getRequiredEnvironmentValue } from "../core/environment.js";
 import { parseFlowId } from "../core/identifiers.js";
+import type { FlowId } from "../core/identifiers.js";
 import { readJsonFile } from "../core/json.js";
 import { config } from "../core/config.js";
 import { getFlow, updateClientData } from "./repository.js";
 import { importFlowToIR } from "../ir/importer.js";
 import type { OperatorIR } from "../ir/model.js";
 import { compileIR } from "../compiler/build.js";
-import { compareSemanticIR } from "../compiler/roundtrip.js";
-import { explainIssues } from "../core/errors.js";
+import { roundtripIR, compareSemanticIR } from "../compiler/roundtrip.js";
+import { validateCompilableIR } from "../compiler/validate.js";
+import { explainIssues, OperatorError } from "../core/errors.js";
 import { writeRecoveryArtifact } from "../security/artifact-policy.js";
 
 /**
@@ -141,21 +143,34 @@ export async function pushFlow(rawFlowId: string, irPath: string, options?: { co
     }
     const flowId = parseFlowId(rawFlowId);
     const ir = await loadLocalIR(irPath);
+    return applyPushedIR(flowId, ir);
+}
 
+/**
+ * Cœur du push appelé par le contrôleur flow.apply : la confirmation
+ * d'écriture appartient au policy (application/policy.ts), pas au
+ * service (leçon flow.create, PR #106). L'IR est un objet — l'IA MCP
+ * n'a pas de disque.
+ */
+export async function applyFlowIR(rawFlowId: string, ir: OperatorIR): Promise<PushResult> {
+    return applyPushedIR(parseFlowId(rawFlowId), ir);
+}
+
+async function applyPushedIR(flowId: FlowId, ir: OperatorIR): Promise<PushResult> {
     // Gate 1 — validate (readable issues, decision D6)
-    const { validateCompilableIR } = await import("../compiler/validate.js");
     const validation = validateCompilableIR(ir);
     if (!validation.valid) {
         const explained = explainIssues(validation.issues.map((issue) => ({ code: issue.code, message: issue.message })));
         const lines = explained.map((issue) => `- [${issue.code}] ${issue.message}\n  → ${issue.suggestion}`);
-        throw new Error(`Local IR is not compilable:\n${lines.join("\n")}`);
+        throw new OperatorError("COMPILE_NOT_COMPILABLE", `Local IR is not compilable:\n${lines.join("\n")}`, {
+            issues: validation.issues,
+        });
     }
 
     // Gate 2 — local round-trip must be lossless before touching the live flow
-    const { roundtripIR } = await import("../compiler/roundtrip.js");
     const localRoundtrip = roundtripIR(ir);
     if (!localRoundtrip.equivalent) {
-        throw new Error(`Local round-trip failed: ${localRoundtrip.differences.join("; ")}`);
+        throw new OperatorError("LOCAL_ROUNDTRIP_FAILED", localRoundtrip.differences.join("; "));
     }
 
     const compiled = compileIR(ir);
@@ -168,10 +183,10 @@ export async function pushFlow(rawFlowId: string, irPath: string, options?: { co
     compiled.clientdata = preserved.clientdata;
 
     if (original.body.name !== ir.metadata.name) {
-        throw new Error(`Flow identity mismatch: local IR targets '${ir.metadata.name}', live flow is '${original.body.name}'.`);
+        throw new OperatorError("FLOW_IDENTITY_MISMATCH", `Flow identity mismatch: local IR targets '${ir.metadata.name}', live flow is '${original.body.name}'.`);
     }
     if (!original.etag) {
-        throw new Error("Target flow has no ETag.");
+        throw new OperatorError("MISSING_ETAG", "Target flow has no ETag.");
     }
     const originalHash = sha256(original.body.clientdata);
     const directory = resolve(flowDirectory(flowId), `push-${Date.now()}`);
@@ -238,25 +253,40 @@ export async function undoPush(rawFlowId: string, options?: { confirmWrite?: str
     if (confirm !== "YES") {
         throw new Error("Set CONFIRM_WRITE=YES to undo a push.");
     }
+    return rollbackFlowPush(rawFlowId);
+}
+
+/**
+ * Cœur de l'undo appelé par le contrôleur flow.rollback : annule le push
+ * le plus récent et vérifie le hash de l'état restauré. La confirmation
+ * d'écriture appartient au policy, pas au service.
+ */
+export async function rollbackFlowPush(rawFlowId: string): Promise<PushResult> {
     const flowId = parseFlowId(rawFlowId);
     const directory = flowDirectory(flowId);
-    // find the most recent push record
-    const entries = (await readdir(directory, { withFileTypes: true }))
-        .filter((entry) => entry.isDirectory() && entry.name.startsWith("push-"))
-        .map((entry) => entry.name)
-        .sort()
-        .reverse();
-    if (entries.length === 0) {
-        throw new Error(`No push record found for flow '${flowId}' — nothing to undo.`);
+    // find the most recent push record (no directory = nothing to undo)
+    const entries: string[] = [];
+    try {
+        entries.push(...(await readdir(directory, { withFileTypes: true }))
+            .filter((entry) => entry.isDirectory() && entry.name.startsWith("push-"))
+            .map((entry) => entry.name));
+    } catch (error) {
+        if (!(error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT")) {
+            throw error;
+        }
     }
-    const lastPushDir = resolve(directory, entries[0]);
+    const ordered = entries.toSorted().reverse();
+    if (ordered.length === 0) {
+        throw new OperatorError("FLOW_ROLLBACK_RECORD_MISSING", `No push record found for flow '${flowId}' — nothing to undo.`);
+    }
+    const lastPushDir = resolve(directory, ordered[0]);
     const undo = await readJsonFile<{ flowId: string; originalHash: string; originalClientdataPath: string }>(resolve(lastPushDir, "undo.json"));
     const originalDoc = await readJsonFile<unknown>(undo.originalClientdataPath);
     const payload = (originalDoc as { payload?: unknown }).payload ?? originalDoc;
     const originalClientdata = JSON.stringify(payload);
     const current = await getFlow(flowId);
     if (!current.etag) {
-        throw new Error("Target flow has no ETag.");
+        throw new OperatorError("MISSING_ETAG", "Target flow has no ETag.");
     }
     const currentHash = sha256(current.body.clientdata);
     if (currentHash === undo.originalHash) {

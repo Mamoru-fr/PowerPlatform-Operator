@@ -191,7 +191,9 @@ export function createOperatorMcpServer(): McpServer {
                     id: descriptor.id,
                     description: descriptor.description,
                     effect: descriptor.effect,
-                    runnableThroughOperatorRun: !help.catalogOnly,
+                    // Catalog completion : les 37 commandes ont toutes un
+                    // contrôleur réel — plus aucune entrée catalog-only.
+                    runnableThroughOperatorRun: true,
                     input: help.input ?? "(no input hint recorded — inspect the controller source)",
                     example: help.example,
                     confirmation: descriptor.effect === "READ"

@@ -1,5 +1,4 @@
 import type { ApplicationCommand } from "./command.js";
-import { catalogCommands } from "./commands/catalog.js";
 import { brickListCommand } from "./controllers/bricks.js";
 import { irValidateCommand, irImportCommand } from "./controllers/ir.js";
 import { compileValidateCommand, compileBuildCommand, compileRoundtripCommand } from "./controllers/compile.js";
@@ -11,6 +10,9 @@ import {
     flowInspectCommand,
     flowListCommand,
 } from "./controllers/flows.js";
+import { flowApplyCommand, flowRollbackCommand } from "./controllers/flow-write.js";
+import { compileProbeCommand } from "./controllers/compile-probe.js";
+import { integrationAddCommand } from "./controllers/integration-add.js";
 import {
     impactInspectCommand,
     workspaceGraphCommand,
@@ -40,6 +42,7 @@ import {
     snapshotImportCommand,
     snapshotInspectCommand,
     snapshotListCommand,
+    snapshotRestoreCommand,
 } from "./controllers/snapshots.js";
 import { CommandRegistry } from "./registry.js";
 
@@ -50,12 +53,16 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     compileValidateCommand,
     compileBuildCommand,
     compileRoundtripCommand,
+    compileProbeCommand,
+    integrationAddCommand,
     connectorInspectCommand,
     impactInspectCommand,
     workspaceGraphCommand,
     workspaceIndexCommand,
     flowPlanCommand,
     flowCreateCommand,
+    flowApplyCommand,
+    flowRollbackCommand,
     flowListCommand,
     flowInspectCommand,
     flowGraphCommand,
@@ -76,6 +83,7 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     snapshotImportCommand,
     snapshotDiffCommand,
     snapshotDiffRawCommand,
+    snapshotRestoreCommand,
 ];
 
 let registry: CommandRegistry | null = null;
@@ -84,9 +92,6 @@ export function getCommandRegistry(): CommandRegistry {
         registry = new CommandRegistry();
         for (const controller of realControllers) {
             registry.register(controller);
-        }
-        for (const command of catalogCommands) {
-            registry.register(command);
         }
     }
     return registry;

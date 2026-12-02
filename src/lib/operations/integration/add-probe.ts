@@ -15,7 +15,7 @@ import { compileIR } from "../../compiler/build.js";
 import { powerAutomateName } from "../../compiler/names.js";
 import { applyIntegrationParameterOverrides, isolateOpenApiAction, resolveEnvironmentParameters, resolveIntegrationResourceParameters, unresolvedDynamicParameters } from "./dependencies.js";
 
-interface IntegrationReport {
+export interface IntegrationReport {
     version: 1;
     operationId: string;
     flowId: string;
@@ -50,11 +50,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function loadFixture(path: string): Promise<OperatorIR> {
     return JSON.parse(await readFile(resolve(path), "utf8")) as OperatorIR;
 }
-function requireAddedNode(ir: OperatorIR) {
-    const id = getRequiredEnvironmentValue("INTEGRATION_NODE_ID");
-    const node = ir.nodes.find((item) => item.id === id);
+function requireAddedNode(ir: OperatorIR, nodeId: string) {
+    const node = ir.nodes.find((item) => item.id === nodeId);
     if (!node) {
-        throw new OperatorError("INTEGRATION_NODE_NOT_FOUND", `Fixture node '${id}' was not found.`);
+        throw new OperatorError("INTEGRATION_NODE_NOT_FOUND", `Fixture node '${nodeId}' was not found.`);
     }
     if (node.brick === "core.manualTrigger" || node.brick.endsWith("Trigger")) {
         throw new OperatorError("INTEGRATION_ACTION_REQUIRED", "integration:add accepts an action brick, not a trigger.");
@@ -96,14 +95,68 @@ function assertDisposableTarget(): void {
     requireEnvironmentConfirmation("CONFIRM_INTEGRATION_ADD");
     requireEnvironmentConfirmation("INTEGRATION_TARGET_ASSERT_DISPOSABLE");
 }
+
+export interface IntegrationAddContext {
+    flowId: string;
+    expectedFlowName: string;
+    /** Fixture IR en objet — l'IA MCP n'a pas de disque. */
+    fixture: OperatorIR;
+    /** Nœud de l'IR à compiler et ajouter (une action, pas un trigger). */
+    nodeId: string;
+    /** Action existante du flow live après laquelle la nouvelle s'exécute. */
+    afterAction: string;
+    parameterOverrides?: Record<string, unknown>;
+    solutionId?: string;
+    connectionReferenceLogicalName?: string;
+    /** Étiquette du fixture dans le rapport (chemin CLI ou « inline »). */
+    fixtureLabel?: string;
+}
+
+function parseParameterOverridesEnv(): Record<string, unknown> {
+    const rawOverrides = getOptionalEnvironmentValue("INTEGRATION_PARAMETER_OVERRIDES");
+    if (!rawOverrides) {
+        return {};
+    }
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(rawOverrides);
+    }
+    catch {
+        throw new OperatorError("INTEGRATION_PARAMETER_OVERRIDES_INVALID_JSON", "INTEGRATION_PARAMETER_OVERRIDES must be a JSON object.");
+    }
+    if (!isRecord(parsed)) {
+        throw new OperatorError("INTEGRATION_PARAMETER_OVERRIDES_INVALID", "INTEGRATION_PARAMETER_OVERRIDES must be a JSON object.");
+    }
+    return parsed;
+}
+
 export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
     assertDisposableTarget();
-    const flowId = parseFlowId(getRequiredEnvironmentValue("FLOW_ID"));
-    const expectedName = getRequiredEnvironmentValue("EXPECTED_FLOW_NAME");
     const fixturePath = getRequiredEnvironmentValue("INTEGRATION_FIXTURE");
-    const anchor = getRequiredEnvironmentValue("INTEGRATION_AFTER_ACTION");
-    const fixture = await loadFixture(fixturePath);
-    const node = requireAddedNode(fixture);
+    return runIntegrationAddProbeFromContext({
+        flowId: getRequiredEnvironmentValue("FLOW_ID"),
+        expectedFlowName: getRequiredEnvironmentValue("EXPECTED_FLOW_NAME"),
+        fixture: await loadFixture(fixturePath),
+        nodeId: getRequiredEnvironmentValue("INTEGRATION_NODE_ID"),
+        afterAction: getRequiredEnvironmentValue("INTEGRATION_AFTER_ACTION"),
+        parameterOverrides: parseParameterOverridesEnv(),
+        solutionId: getOptionalEnvironmentValue("SOLUTION_ID") ?? undefined,
+        connectionReferenceLogicalName: getOptionalEnvironmentValue("CONNECTION_REFERENCE_LOGICAL_NAME") ?? undefined,
+        fixtureLabel: fixturePath,
+    });
+}
+
+/**
+ * Cœur du probe d'intégration appelé par le contrôleur integration.add : la
+ * confirmation d'écriture appartient au policy (application/policy.ts).
+ * Ajoute l'action compilée au flow live, vérifie le read-back, puis
+ * restaure l'état d'origine — le tout dans la même invocation.
+ */
+export async function runIntegrationAddProbeFromContext(context: IntegrationAddContext): Promise<IntegrationReport> {
+    const flowId = parseFlowId(context.flowId);
+    const fixture = context.fixture;
+    const node = requireAddedNode(fixture, context.nodeId);
+    const anchor = context.afterAction;
     const compiledGenerated = compiledAction(fixture, node.id);
     // Resolve live environment values before donor dependency sanitization.
     // Otherwise parameters('schemaName') can be replaced by TEST_VALUE before
@@ -117,21 +170,7 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
             { dependencies: isolation.remaining },
         );
     }
-    const rawOverrides = getOptionalEnvironmentValue("INTEGRATION_PARAMETER_OVERRIDES");
-    let overrides: Record<string, unknown> = {};
-    if (rawOverrides) {
-        let parsed: unknown;
-        try {
-            parsed = JSON.parse(rawOverrides);
-        }
-        catch {
-            throw new OperatorError("INTEGRATION_PARAMETER_OVERRIDES_INVALID_JSON", "INTEGRATION_PARAMETER_OVERRIDES must be a JSON object.");
-        }
-        if (!isRecord(parsed)) {
-            throw new OperatorError("INTEGRATION_PARAMETER_OVERRIDES_INVALID", "INTEGRATION_PARAMETER_OVERRIDES must be a JSON object.");
-        }
-        overrides = parsed;
-    }
+    const overrides = context.parameterOverrides ?? {};
     const resourceResolved = await resolveIntegrationResourceParameters(
         isolation.action,
         new Set(Object.keys(overrides)),
@@ -148,8 +187,8 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
     const generated = overrideResult.action;
     const addedActionName = powerAutomateName(node.id);
     const original = await getFlow(flowId);
-    if (original.body.name !== expectedName) {
-        throw new OperatorError("FLOW_IDENTITY_MISMATCH", `Expected '${expectedName}', got '${original.body.name}'.`);
+    if (original.body.name !== context.expectedFlowName) {
+        throw new OperatorError("FLOW_IDENTITY_MISMATCH", `Expected '${context.expectedFlowName}', got '${original.body.name}'.`);
     }
     if (!original.etag) {
         throw new OperatorError("MISSING_ETAG", "Integration target has no ETag.");
@@ -174,8 +213,8 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
     }
     const binding = await resolveEnvironmentConnectionReference({
         connectorId,
-        solutionId: getOptionalEnvironmentValue("SOLUTION_ID"),
-        logicalName: getOptionalEnvironmentValue("CONNECTION_REFERENCE_LOGICAL_NAME"),
+        solutionId: context.solutionId,
+        logicalName: context.connectionReferenceLogicalName,
     });
     generatedHost.connectionName = binding.logicalName;
     delete generatedHost.connectionReferenceName;
@@ -240,7 +279,7 @@ export async function runIntegrationAddProbe(): Promise<IntegrationReport> {
             operationId,
             flowId,
             flowName: original.body.name,
-            fixture: fixturePath,
+            fixture: context.fixtureLabel ?? "inline-ir",
             addedActionName,
             addedBrick: node.brick,
             beforeHash,

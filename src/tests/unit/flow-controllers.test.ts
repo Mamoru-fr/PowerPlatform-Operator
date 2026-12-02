@@ -139,13 +139,12 @@ describe("contrôleurs flow.* READ (offline — mock réseau sur le module repos
         }
     });
 
-    it("les flow.* READ sont enregistrés comme contrôleurs réels (plus catalogOnly)", async () => {
+    it("les flow.* READ sont enregistrés comme contrôleurs réels", async () => {
         const { getCommandRegistry } = await import("../../application/default-registry.js");
         const registry = getCommandRegistry();
         for (const id of ["flow.list", "flow.inspect", "flow.graph"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });

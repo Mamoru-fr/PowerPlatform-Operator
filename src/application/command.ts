@@ -11,8 +11,6 @@ export interface CommandHelp {
     input?: string;
     /** A canonical, copyable example input. */
     example?: unknown;
-    /** True for catalog entries without a controller yet: they run via their dedicated CLI script, not through operator_run. */
-    catalogOnly?: boolean;
 }
 
 export interface ApplicationCommand<TInput = unknown, TOutput = unknown> {

@@ -52,10 +52,12 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
     beforeEach(() => {
         allPagesMock.mockReset();
         allPagesMock.mockImplementation(async (path: string) => {
-            if (path.includes("solutioncomponents")) {
-                return [{ objectid: REFERENCES[0].connectionreferenceid }];
-            }
             if (path.includes("connectionreferences")) {
+                // Le filtrage par solution est serveur (leçon AGL §1.4.1) : le mock
+                // simule Dataverse — seule la référence de la solution remonte.
+                if (path.includes(`$filter=_solutionid_value eq ${SOLUTION_ID}`)) {
+                    return [REFERENCES[0]!];
+                }
                 return REFERENCES;
             }
             throw new Error(`unexpected paging call: ${path}`);
@@ -126,13 +128,12 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
         }
     });
 
-    it("les connection-reference.* READ sont enregistrés comme contrôleurs réels (plus catalogOnly)", async () => {
+    it("les connection-reference.* READ sont enregistrés comme contrôleurs réels", async () => {
         const { getCommandRegistry } = await import("../../application/default-registry.js");
         const registry = getCommandRegistry();
         for (const id of ["connection-reference.list", "connection-reference.resolve"]) {
             const descriptor = registry.list().find((command) => command.id === id);
             expect(descriptor).toBeDefined();
-            expect(descriptor?.help?.catalogOnly).toBe(false);
         }
     });
 });

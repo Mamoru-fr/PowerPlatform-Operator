@@ -10,6 +10,7 @@ import {
     importSnapshot,
     inspectSnapshot,
     listSnapshots,
+    restoreSnapshot,
 } from "../../lib/snapshots/service.js";
 
 const SNAPSHOT_KINDS = ["MANUAL", "BEFORE_HOLD", "HELD", "BEFORE_RESTORE", "BEFORE_WRITE", "DESIGNER_SAVE", "BASELINE"] as const;
@@ -202,5 +203,30 @@ export const snapshotDiffRawCommand: ApplicationCommand<SnapshotDiffInput, Await
         const fromId = requireSnapshotId(input?.fromId, "fromId");
         const toId = requireSnapshotId(input?.toId, "toId");
         return diffRawSnapshots(fromId, toId);
+    },
+};
+
+export interface SnapshotRestoreInput {
+    snapshotId: string;
+}
+
+export type SnapshotRestoreOutput = Awaited<ReturnType<typeof restoreSnapshot>>;
+
+/**
+ * Restaure un snapshot sur le flow live. Le service prend la safety
+ * snapshot (kind BEFORE_RESTORE) AVANT d'écrire, puis vérifie le hash
+ * de l'état restauré — le contrôleur n'est qu'un wrapper validant.
+ */
+export const snapshotRestoreCommand: ApplicationCommand<SnapshotRestoreInput, SnapshotRestoreOutput> = {
+    id: "snapshot.restore",
+    description: "Restore a selected snapshot after creating a safety snapshot.",
+    effect: "WRITE",
+    help: {
+        input: "{ snapshotId: string } — the flow is captured as a BEFORE_RESTORE safety snapshot first, then the selected snapshot is restored and hash-verified.",
+        example: { snapshotId: "snapshot-20260101-00000000-ab12cd34" },
+    },
+    async execute(input: SnapshotRestoreInput): Promise<SnapshotRestoreOutput> {
+        const snapshotId = requireSnapshotId(input?.snapshotId, "snapshotId");
+        return restoreSnapshot(snapshotId);
     },
 };
