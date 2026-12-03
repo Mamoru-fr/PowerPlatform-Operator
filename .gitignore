@@ -15,3 +15,4 @@ operator-source-*.txt
 .vibe/plugins/*
 !.vibe/plugins/power-operator/
 JOURNAL.md
+/.github/prompts
