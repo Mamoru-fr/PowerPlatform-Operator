@@ -14,11 +14,178 @@ import {
     inspectTable,
     listSolutionComponents,
     listSolutionTables,
+    createSolution,
+    addSolutionComponent,
+    removeSolutionComponent,
 } from "../../lib/resources.js";
+import { OperatorError } from "../../lib/core/errors.js";
 
 const SOLUTION_ID = "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b";
 const TABLE_METADATA_ID = "f1b1b832-cc2e-42d2-8e33-05a6eabc1234";
 const OPTION_SET_ID = "d1b1b832-cc2e-42d2-8e33-05a6eabc1234";
+
+describe("solution write services", () => {
+    const component = { solutionId: SOLUTION_ID, componentType: 29, objectId: TABLE_METADATA_ID };
+    beforeEach(() => {
+        dvMock.mockReset();
+        allPagesMock.mockReset();
+    });
+
+    function invokeSolutionWrite(kind: "create" | "add" | "remove", error: unknown): Promise<unknown> {
+        if (kind === "create") {
+            dvMock.mockRejectedValueOnce(error);
+            return createSolution({ uniquename: "demo_solution", friendlyName: "Demo", publisherId: SOLUTION_ID });
+        }
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockRejectedValueOnce(error);
+        if (kind === "add") {
+            return addSolutionComponent(component);
+        }
+        allPagesMock.mockResolvedValueOnce([{ solutioncomponentid: OPTION_SET_ID }]);
+        return removeSolutionComponent(component);
+    }
+
+    it("creates an unmanaged solution linked to its publisher and returns its id", async () => {
+        dvMock.mockResolvedValue({ body: { solutionid: SOLUTION_ID } });
+        await expect(createSolution({ uniquename: "demo_solution", friendlyName: "Demo", publisherId: TABLE_METADATA_ID, version: "1.0.0.0" }))
+            .resolves.toEqual({ solutionId: SOLUTION_ID });
+        expect(dvMock).toHaveBeenCalledWith("solutions?$select=solutionid", {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ uniquename: "demo_solution", friendlyname: "Demo", "publisherid@odata.bind": `/publishers(${TABLE_METADATA_ID})`, version: "1.0.0.0" }),
+        });
+    });
+
+    it("adds a component only after identifying the unmanaged target", async () => {
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockResolvedValueOnce({ body: { id: OPTION_SET_ID } });
+        await expect(addSolutionComponent({ ...component, addRequiredComponents: true }))
+            .resolves.toEqual({ solutioncomponentid: OPTION_SET_ID });
+        expect(dvMock).toHaveBeenLastCalledWith("AddSolutionComponent", {
+            method: "POST",
+            body: JSON.stringify({ ComponentId: TABLE_METADATA_ID, ComponentType: 29, SolutionUniqueName: "demo_solution", AddRequiredComponents: true }),
+        });
+    });
+
+    it("does not add required components by default", async () => {
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockResolvedValueOnce({ body: { id: OPTION_SET_ID } });
+        await addSolutionComponent(component);
+        expect(JSON.parse(dvMock.mock.calls[1][1].body).AddRequiredComponents).toBe(false);
+    });
+
+    it.each([undefined, "not-a-guid"])("warns against retrying a solution create without a valid returned ID (%s)", async (solutionId) => {
+        dvMock.mockResolvedValue({ body: solutionId === undefined ? null : { solutionid: solutionId } });
+        const failure = await createSolution({
+            uniquename: "demo_solution",
+            friendlyName: "Demo",
+            publisherId: SOLUTION_ID,
+        }).then(() => undefined, (error: unknown) => error);
+        expect(failure).toBeInstanceOf(OperatorError);
+        expect(failure).toMatchObject({
+            code: "WRITE_RESULT_UNCERTAIN",
+            message: expect.stringMatching(/may have succeeded.*verify.*before retrying/i),
+        });
+    });
+
+    it.each([undefined, "not-a-guid"])("warns against retrying a component add without a valid returned ID (%s)", async (componentId) => {
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockResolvedValueOnce({ body: componentId === undefined ? null : { id: componentId } });
+        const failure = await addSolutionComponent(component).then(
+            () => undefined,
+            (error: unknown) => error,
+        );
+        expect(failure).toBeInstanceOf(OperatorError);
+        expect(failure).toMatchObject({
+            code: "WRITE_RESULT_UNCERTAIN",
+            message: expect.stringMatching(/may have succeeded.*verify.*before retrying/i),
+        });
+        expect(dvMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(["create", "add", "remove"] as const)("wraps %s network failures after dispatch as uncertain", async (kind) => {
+        const failure = await invokeSolutionWrite(kind, new TypeError("fetch failed")).then(
+            () => undefined,
+            (error: unknown) => error,
+        );
+        expect(failure).toBeInstanceOf(OperatorError);
+        expect(failure).toMatchObject({
+            code: "WRITE_RESULT_UNCERTAIN",
+            message: expect.stringMatching(/may have succeeded.*verify.*before retrying/i),
+        });
+    });
+
+    it.each([
+        ["create", "timeout", new OperatorError("DATAVERSE_HTTP_408", "request timed out")],
+        ["add", "server", new OperatorError("DATAVERSE_HTTP_503", "service unavailable")],
+        ["remove", "invalid JSON", new SyntaxError("invalid JSON")],
+    ] as const)("wraps %s %s failures after dispatch as uncertain", async (kind, _label, error) => {
+        const failure = await invokeSolutionWrite(kind, error).then(
+            () => undefined,
+            (caught: unknown) => caught,
+        );
+        expect(failure).toMatchObject({
+            name: "OperatorError",
+            code: "WRITE_RESULT_UNCERTAIN",
+            message: expect.stringMatching(/may have succeeded.*verify.*before retrying/i),
+        });
+    });
+
+    it.each(["create", "add", "remove"] as const)("preserves deterministic 4xx rejection for %s", async (kind) => {
+        const error = new OperatorError("DATAVERSE_HTTP_400", "deterministic rejection");
+        await expect(invokeSolutionWrite(kind, error)).rejects.toBe(error);
+    });
+
+    it("removes the matching solution component without deleting its underlying object", async () => {
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockResolvedValueOnce({ body: null });
+        allPagesMock.mockResolvedValueOnce([{ solutioncomponentid: OPTION_SET_ID }]).mockResolvedValueOnce([]);
+        await expect(removeSolutionComponent(component)).resolves.toEqual({ ok: true });
+        expect(decodeURIComponent(allPagesMock.mock.calls[0][0])).toContain(`_solutionid_value eq ${SOLUTION_ID} and objectid eq ${TABLE_METADATA_ID} and componenttype eq 29`);
+        expect(dvMock).toHaveBeenLastCalledWith("RemoveSolutionComponent", {
+            method: "POST",
+            body: JSON.stringify({ SolutionComponent: { "@odata.type": "Microsoft.Dynamics.CRM.solutioncomponent", solutioncomponentid: TABLE_METADATA_ID }, ComponentType: 29, SolutionUniqueName: "demo_solution" }),
+        });
+        expect(allPagesMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(["still present", "read failed"])("reports uncertain removal when verification %s", async (failure) => {
+        dvMock.mockResolvedValueOnce({ body: { uniquename: "demo_solution", ismanaged: false } })
+            .mockResolvedValueOnce({ body: null });
+        allPagesMock.mockResolvedValueOnce([{ solutioncomponentid: OPTION_SET_ID }]);
+        if (failure === "read failed") {
+            allPagesMock.mockRejectedValueOnce(new Error("network"));
+        } else {
+            allPagesMock.mockResolvedValueOnce([{ solutioncomponentid: OPTION_SET_ID }]);
+        }
+        await expect(removeSolutionComponent(component)).rejects.toMatchObject({ code: "WRITE_RESULT_UNCERTAIN" });
+    });
+
+    it.each([true, null, undefined])("refuses component writes when ismanaged is %s", async (ismanaged) => {
+        dvMock.mockResolvedValue({ body: { uniquename: "demo_solution", ismanaged } });
+        await expect(addSolutionComponent(component)).rejects.toThrow();
+        await expect(removeSolutionComponent(component)).rejects.toThrow();
+        expect(dvMock).toHaveBeenCalledTimes(2);
+        expect(allPagesMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects malformed inputs before any Dataverse request", async () => {
+        await expect(createSolution({ uniquename: "", friendlyName: "Demo", publisherId: SOLUTION_ID })).rejects.toThrow();
+        await expect(addSolutionComponent({ ...component, objectId: "invalid" })).rejects.toThrow();
+        await expect(removeSolutionComponent({ ...component, componentType: -1 })).rejects.toThrow();
+        expect(dvMock).not.toHaveBeenCalled();
+        expect(allPagesMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses removal if the component lookup is missing or ambiguous", async () => {
+        for (const rows of [[], [{ solutioncomponentid: OPTION_SET_ID }, { solutioncomponentid: TABLE_METADATA_ID }]]) {
+            dvMock.mockReset().mockResolvedValue({ body: { uniquename: "demo_solution", ismanaged: false } });
+            allPagesMock.mockResolvedValue(rows);
+            await expect(removeSolutionComponent(component)).rejects.toThrow();
+            expect(dvMock).toHaveBeenCalledTimes(1);
+        }
+    });
+});
 
 describe("solution component and table read services", () => {
     beforeEach(() => {

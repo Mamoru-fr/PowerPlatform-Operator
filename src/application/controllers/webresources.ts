@@ -3,7 +3,9 @@ import { OperatorError } from "../../lib/core/errors.js";
 import {
     inspectSolutionWebresource,
     listSolutionWebresources,
+    uploadWebresource,
     type SolutionWebresourceSummary,
+    type WebresourceUploadInput,
 } from "../../lib/resources.js";
 
 function requireSolutionId(value: unknown): string {
@@ -51,5 +53,17 @@ export const webresourceInspectCommand: ApplicationCommand<
     },
     async execute(input): Promise<WebresourceInspectOutput> {
         return inspectSolutionWebresource(requireWebResourceId(input?.webResourceId));
+    },
+};
+
+export const webresourceUploadCommand: ApplicationCommand<WebresourceUploadInput, { webResourceId: string; published: false }> = {
+    id: "webresource.upload",
+    description: "Create a new, unpublished webresource; never update or publish. Unmanaged layers are shared across solutions.",
+    effect: "WRITE",
+    help: {
+        input: "{ webResourceId: GUID, solutionId: GUID, name: string, type: number, contentBase64: string, acknowledgeSharedUnmanagedLayer: true } — create only, max 4 MiB, no publication.",
+    },
+    async execute(input, context) {
+        return uploadWebresource(input, context.auth.tokenProvider);
     },
 };

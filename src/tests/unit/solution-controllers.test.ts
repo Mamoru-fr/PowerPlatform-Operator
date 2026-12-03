@@ -7,10 +7,16 @@ const inspectSolutionMock = vi.hoisted(() => vi.fn());
 const listSolutionComponentsMock = vi.hoisted(() => vi.fn());
 const exploreSolutionMock = vi.hoisted(() => vi.fn());
 const saveSolutionContextMock = vi.hoisted(() => vi.fn());
+const createSolutionMock = vi.hoisted(() => vi.fn());
+const addSolutionComponentMock = vi.hoisted(() => vi.fn());
+const removeSolutionComponentMock = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/resources.js", () => ({
     listResource: (...args: unknown[]) => listResourceMock(...args),
     inspectSolution: (...args: unknown[]) => inspectSolutionMock(...args),
     listSolutionComponents: (...args: unknown[]) => listSolutionComponentsMock(...args),
+    createSolution: (...args: unknown[]) => createSolutionMock(...args),
+    addSolutionComponent: (...args: unknown[]) => addSolutionComponentMock(...args),
+    removeSolutionComponent: (...args: unknown[]) => removeSolutionComponentMock(...args),
 }));
 vi.mock("../../lib/solution-explorer.js", () => ({
     exploreSolution: (...args: unknown[]) => exploreSolutionMock(...args),
@@ -31,6 +37,8 @@ import type {
     SolutionContextOutput,
 } from "../../application/controllers/solutions.js";
 import type { SolutionComponentSummary } from "../../lib/resources.js";
+import { solutionCreateCommand, solutionComponentAddCommand, solutionComponentRemoveCommand } from "../../application/controllers/solutions.js";
+import { CommandRegistry } from "../../application/registry.js";
 
 const SOLUTION_ID = "00000000-0000-4000-8000-000000000007";
 
@@ -49,6 +57,14 @@ const context: ApplicationContext = {
 
 async function run<TOutput, TInput = unknown>(id: string, input: TInput): Promise<CommandResult<TOutput>> {
     return runCommand<TInput, TOutput>(id, input, { context });
+}
+
+function writeRegistry(): CommandRegistry {
+    const result = new CommandRegistry();
+    result.register(solutionCreateCommand);
+    result.register(solutionComponentAddCommand);
+    result.register(solutionComponentRemoveCommand);
+    return result;
 }
 
 describe("contrôleurs solution.* READ (offline — services mockés)", () => {
@@ -71,6 +87,45 @@ describe("contrôleurs solution.* READ (offline — services mockés)", () => {
         } satisfies SolutionComponentSummary]);
         exploreSolutionMock.mockResolvedValue({ dir: "./output/executions/solution-explore", summary: { solution: {}, componentCount: 2, counts: { workflow: 2 } } });
         saveSolutionContextMock.mockResolvedValue({ dir: "./output/contexts/solution", context: { contextVersion: 1, scope: { type: "solution", id: SOLUTION_ID } } });
+    });
+
+    describe("solution WRITE controllers", () => {
+        const create = { uniquename: "demo_solution", friendlyName: "Demo", publisherId: SOLUTION_ID };
+        const component = { solutionId: SOLUTION_ID, componentType: 29, objectId: SOLUTION_ID };
+
+        it("exposes the verified removal command", async () => {
+            const { getCommandRegistry } = await import("../../application/default-registry.js");
+            expect(getCommandRegistry().list().some(command => command.id === "solution.component.remove")).toBe(true);
+        });
+
+        beforeEach(() => {
+            createSolutionMock.mockReset().mockResolvedValue({ solutionId: SOLUTION_ID });
+            addSolutionComponentMock.mockReset().mockResolvedValue({ solutioncomponentid: SOLUTION_ID });
+            removeSolutionComponentMock.mockReset().mockResolvedValue({ ok: true });
+        });
+
+        it.each([
+            ["solution.create", create],
+            ["solution.component.add", component],
+            ["solution.component.remove", component],
+        ])("%s refuses unconfirmed writes before service access", async (id, input) => {
+            const result = await runCommand(id, input, { registry: writeRegistry(), context });
+            expect(result.ok).toBe(false);
+            if (!result.ok) expect(result.code).toBe("WRITE_CONFIRMATION_REQUIRED");
+            expect(createSolutionMock).not.toHaveBeenCalled();
+            expect(addSolutionComponentMock).not.toHaveBeenCalled();
+            expect(removeSolutionComponentMock).not.toHaveBeenCalled();
+        });
+
+        it("delegates confirmed creation and component changes", async () => {
+            const options = { registry: writeRegistry(), context, confirmedWrite: true };
+            expect((await runCommand("solution.create", create, options)).ok).toBe(true);
+            expect((await runCommand("solution.component.add", component, options)).ok).toBe(true);
+            expect((await runCommand("solution.component.remove", component, options)).ok).toBe(true);
+            expect(createSolutionMock).toHaveBeenCalledWith(create, context.auth.tokenProvider);
+            expect(addSolutionComponentMock).toHaveBeenCalledWith(component, context.auth.tokenProvider);
+            expect(removeSolutionComponentMock).toHaveBeenCalledWith(component, context.auth.tokenProvider);
+        });
     });
 
     it("solution.list renvoie les solutions et leur compte", async () => {

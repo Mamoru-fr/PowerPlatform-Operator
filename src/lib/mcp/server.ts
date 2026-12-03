@@ -31,8 +31,8 @@ async function confirmThroughHuman(server: McpServer, command: string, effect: C
                 required: ["confirm"],
             },
         });
-        if (write.action !== "accept") {
-            return { accepted: false, confirmedCritical: false, reason: `elicitation ${write.action}` };
+        if (write.action !== "accept" || write.content?.confirm !== true) {
+            return { accepted: false, confirmedCritical: false, reason: write.action === "accept" ? "write confirmation not granted" : `elicitation ${write.action}` };
         }
         if (effect !== "CRITICAL") {
             return { accepted: true, confirmedCritical: false };
@@ -47,8 +47,8 @@ async function confirmThroughHuman(server: McpServer, command: string, effect: C
                 required: ["confirmCritical"],
             },
         });
-        if (critical.action !== "accept") {
-            return { accepted: false, confirmedCritical: false, reason: `critical elicitation ${critical.action}` };
+        if (critical.action !== "accept" || critical.content?.confirmCritical !== true) {
+            return { accepted: false, confirmedCritical: false, reason: critical.action === "accept" ? "critical confirmation not granted" : `critical elicitation ${critical.action}` };
         }
         return { accepted: true, confirmedCritical: true };
     } catch (error: unknown) {

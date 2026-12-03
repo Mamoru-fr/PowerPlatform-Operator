@@ -168,7 +168,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 | `solution.create` | Créer une solution unmanaged | WRITE | {uniquename, friendlyName, publisherId, version?} → {solutionId} | **CRÉATION** (POST solutions ; les publishers se lisent via `publishers`) |
 | `solution.component.add` | Ajouter un composant existant à une solution unmanaged | WRITE | {solutionId, componentType, objectId, addRequiredComponents?} → {solutioncomponentid} | **CRÉATION** (action AddSolutionComponent via dv POST ; mirror pac `add-solution-component`) |
 | `solution.component.remove` | Retirer un composant d'une solution unmanaged (l'objet reste) | WRITE | {solutionId, componentType, objectId} → ok | **CRÉATION** (action RemoveSolutionComponent) |
-| `solution.publish` | Publier les customizations (ciblé par solution ou tout) | WRITE | {solutionId?} → ok (+ suivi async si long) | **CRÉATION** (PublishXml ParameterXml ; PublishAllXml si pas de solutionId — question §5) |
+| `solution.component.publish` | Demander la publication d'un composant | WRITE | {kind, identifier, acknowledgeSharedUnmanagedLayer: true} → {requested, warning} | `PublishXml` : table, optionset global, dashboard ou webresource ; couches unmanaged partagées et effets associés aux tables. Aucune publication de solution entière ni `PublishAllXml`. |
 | `table.row.list` | Lister les lignes d'une table (filtres $select/$filter contrôlés) | READ | {entitySet, select?, filter?, top?} → rows | **CRÉATION** (généralisation dv/allPages avec whitelist de sécurité ; réutilise query.ts) |
 | `table.row.get` | Lire une ligne | READ | {entitySet, id, select?} → row | **CRÉATION** |
 | `table.row.create` | Créer une ligne | **CRITICAL** | {entitySet, fields} → {id} | **CRÉATION** (confirmWrite + confirmCritical ; le serveur MCP officiel le fait sans double garde — Operator fait mieux) |
@@ -176,10 +176,10 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 | `table.row.delete` | Supprimer une ligne | **BLOQUÉ** | — | Conforme à la décision existante : deleteRow reste désactivé (`CRITICAL_BRICK_DISABLED`). Aucune commande exposée. |
 | `table.create` | Créer une table (schéma) | **CRITICAL** | {logicalName, displayName, primaryName?, columns[]} → {metadataId} | **CRÉATION** (POST EntityDefinitions + Attributes) — lourd, à découper |
 | `table.column.add` | Ajouter une colonne à une table | **CRITICAL** | {logicalName, column} → ok | **CRÉATION** (POST EntityDefinitions(id)/Attributes) |
-| `environment-variable.value.set` | Définir la valeur courante d'une variable (upsert) | WRITE | {schemaName, value} → {valueId} | **CRÉATION** (POST environmentvariablevalues / PATCH ; le service de résolution existe déjà côté lecture) |
-| `webresource.upload` | Créer/mettre à jour une webresource + publish | WRITE | {name, type, contentBase64} → {id} | **CRÉATION** (POST webresourceset + PublishXml) |
+| `environment-variable.value.set` | Mettre à jour conditionnellement une ligne texte existante | WRITE | {definitionId, valueId, etag, value} → {definitionId, valueId} | Pas de création ni d'upsert ; valeur effective non garantie. |
+| `webresource.upload` | Créer une webresource sans la publier | WRITE | {webResourceId, solutionId, name, type, contentBase64, acknowledgeSharedUnmanagedLayer} → {webResourceId, published: false} | Création seulement ; couches unmanaged partagées. |
 | `flow.*` (créer/muter/rollback) | Déjà couvert | WRITE | — | **EXISTS** (`flow.create` réel, flow.apply/rollback catalogOnly à implémenter au fil de l'eau — hors périmètre strict de 3.5) |
-| `solution.delete` | Supprimer une solution unmanaged | **CRITICAL** | {solutionId} → ok | **CRÉATION** (DELETE solutions) — conditionné à la question §5 (détruire = non par défaut ?) |
+| `solution.delete` | Supprimer une solution unmanaged | **BLOQUÉ** | — | Trois vérifications et restauration locale pendant 30 jours restent à démontrer. |
 
 **Palier 2 : ~13 commandes actives — 1 EXISTS, 12 CRÉATIONS** (les CRITICAL doublent la policy existante `confirmWrite` + `confirmCritical` ; deleteRow absent par design).
 
@@ -188,12 +188,46 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 | Commande | Description | Effect | Service |
 |---|---|---|---|
 | `solution.export` | Exporter une solution en zip (unmanaged et/ou managed) → `output/exports/` | **CRITICAL** | **CRÉATION** (action ExportSolution → base64 → artifact-policy classification) |
-| `solution.import` | Importer un zip dans l'environnement + suivi `importjobs` | **CRITICAL** | **CRÉATION** (action ImportSolution + polling importjobs ; l'async est le vrai sujet) |
-| `solution.import.status` | Suivre un import en cours (progress, erreurs par composant) | READ | **CRÉATION** (importjobs) — l'enseignement XrmToolBox §3.3 |
+| `solution.import` | Démarrer l'import asynchrone d'un ZIP validé | **CRITICAL** | `ImportSolutionAsync` ; acceptation distincte du résultat final |
+| `solution.import.status` | Lire progression et dates d'un import, sans conclure sur son résultat | READ | `importjobs` ; les erreurs par composant ne sont pas exposées |
 | `solution.unpack` / `solution.pack` | Dossier source (YAML nouveau format ou XML legacy) ↔ zip | CRITICAL | **CRÉATION conditionnelle** — requiert `pac` en subprocess (question §5.3) ; ne pas réimplémenter SolutionPackager |
 | `solution.version` | Incrémenter la version (pattern `pac solution version`) | WRITE | **CRÉATION** (PATCH solutions version) — utile avant chaque export |
 
 **Palier 3 : 4-6 commandes — CRÉATIONS**, fortement dépendant des arbitrages §5 (binaire vs source, subprocess pac ou non).
+
+#### Export RECOVERY — état du 2026-12-03
+
+L'export n'effectue aucune publication et exige les deux confirmations CRITICAL.
+Le ZIP et ses métadonnées sont créés exclusivement en mode `0600`, sans écraser
+un fichier existant ; ils restent sensibles et non chiffrés. Le validateur
+`yauzl` vérifie les entrées et leur CRC avant l'écriture : ZIP32 STORE/DEFLATE,
+128 MiB maximum par archive et par entrée, 512 MiB décompressés au total,
+10 000 entrées et ratio 1 000:1. Les chemins dangereux, doublons, liens,
+ZIP64 et archives chiffrées ou hors limites sont refusés.
+
+Ces limites s'appliquent après réception de la réponse HTTP en mémoire ; elles
+ne bornent ni le transport ni la durée totale. Un CRC ne prouve ni l'authenticité
+ni la restauration. Un export unmanaged ne contient que les personnalisations
+publiées. Le ZIP Dataverse de la solution synthétique a passé la validation et
+`unzip -tqq` en live ; ses fichiers temporaires ont été supprimés.
+
+#### Import — état du 2026-12-03
+
+L'import exige les deux confirmations CRITICAL, un ZIP local validé et un GUID
+de job fourni par l'utilisateur. Une requête acceptée ne signifie pas un import
+réussi ; en cas de résultat incertain, examiner le job avant toute nouvelle
+tentative. Des flows peuvent être activés et des personnalisations unmanaged
+partagées écrasées malgré les options utilisées. La lecture de statut fournit
+progression et dates sans interpréter le succès : Microsoft marque `importjob`
+comme table à usage interne et les détails de composants ne sont pas exposés.
+Un import PAC vide, vers une solution et un éditeur synthétiques nouveaux, a été
+vérifié en live via le contrôleur, puis son statut via le registre. Une
+webresource synthétique déjà présente a également été réimportée dans sa
+solution après retrait de son association : celle-ci et le contenu ont été
+vérifiés. Une installation séparée d'une nouvelle solution contenant une
+nouvelle webresource synthétique a aussi réussi ; l'objet, son contenu et son
+association ont été relus. Cela ne prouve pas l'import des autres types de
+composants.
 
 ---
 
@@ -202,7 +236,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 > **ARBITRAGES ALEXIS — 2026-12-01 (soir)** : Q6 → **correctif immédiat** (tranche dédiée, worktree séparé). Q5 → **tables standard affichées avec marqueur** `isCustom` (rien de silencieux). Q9 → **étendre les fichiers existants** (solution-explorer.ts / resources.ts), pas de nouveau dossier ; l'organisation du registre reste par domaine (solution.*, table.*… — presque tout vit dans une solution). Q8 → **arborescence portail dès le palier 1** (lecture site → pages, pas un listing brut). Les autres (Q1-Q4, Q7) restent ouvertes pour leurs paliers respectifs (2-3).
 
 1. **Solutions managed** : les opérations de gestion (add/remove component, publish, delete) ne s'appliquent qu'aux unmanaged. Gère-t-on `ismanaged = true` en lecture seule + avertissement, ou refuse-t-on toute écriture ?
-2. **Publication « all hands »** : `PublishAllXml` publie TOUT l'environnement (au-delà de la solution). Autorise-t-on `solution.publish` sans solutionId (via PublishAllXml), ou restreint-on au PublishXml ciblé par paramètre XML ? Ma recommandation : ciblé uniquement au début.
+2. **Publication** : décision ultérieure d'Alexis : un composant uniquement via `PublishXml` ; pas de publication de solution entière ni de `PublishAllXml`. Les couches unmanaged sont partagées.
 3. **Palier 3 binaire vs source** : export zip pur (API seule, pas de dépendance externe) ou dossier source (YAML) via subprocess `pac` ? Le repo est « no binary pushed hors pipeline » — un zip Dataverse dans `output/` est-il acceptable au titre d'artefact local (à classer DIAGNOSTIC/RECOVERY par artifact-policy) ?
 4. **CRUD de lignes** : le serveur MCP officiel expose create/update/delete_record. Operator ne fait ni delete (décision gravée). Confirme-t-on create/update CRITICAL sans delete, même pour des tables de config ? (Les négatifs sont obligatoires : chaque commande CRITICAL doit prouver son refus sans confirmation.)
 5. **Tables standard dans l'inventaire** (systemuser, contact, sharepoint*) : les afficher systématiquement avec marqueur, ou behind un flag `includeStandard` ?
@@ -219,7 +253,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 2. **T2 — Le bug 372** : ✅ **décidé correctif immédiat** — tranche dédiée (filtre `_solutionid_value` direct sur connectionreferences) + test négatif du filtre historique.
 3. **T3 — Palier 1 lecture** : `solution.component.list` + `table.list`/`table.inspect` (la plus grosse valeur). Gates : tables custom et standard et colonnes conformes au schéma live.
 4. **T4 — Palier 1 suite** : app/webresource/view/optionset/role/bot.list (même mécanique, dictionnaire de selects testé — §1.4.4) + **lecture arborescente Power Pages** (décision Alexis : site → pages dès le palier 1, pas un listing brut).
-5. **T5 — Palier 2 encadré** : solution.create/component.add/remove/publish (WRITE, unmanaged only) + négatifs (managed → refus, sans confirmWrite → refus).
+5. **T5 — Palier 2 encadré** : solution.create/component.add/remove (WRITE, unmanaged only) ; component.publish cible un composant sans garantir l'isolement d'une solution. Négatifs : managed refusé pour add/remove, confirmation WRITE requise.
 6. **T6 — CRITICAL lignes** : table.row.create/update avec double confirmation + ETag ; preuves de rejet.
 7. **T7+ — Palier 3** : après arbitrage Q3.
 
