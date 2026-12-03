@@ -231,7 +231,7 @@ FLOW_ID=<id-du-flow> npm run flow:graph
 | `IR_FILE` | Fichier IR à compiler |
 | `CONFIRM_WRITE` | `YES` = autoriser une écriture live (jamais par défaut) |
 
-Pour le développement local, copier `.env.example` vers `.env` et renseigner les identifiants dans un environnement autorisé. Seuls `SOLUTION_ID` et `TEST_FLOW_ID` sont chargés depuis ce fichier, ignoré par Git ; les variables déjà fournies par le processus restent prioritaires. Sans `TEST_FLOW_ID` valide, l'indexation et l'analyse d'impact s'arrêtent explicitement. Les autres flows sont classés `UNKNOWN` et restent inclus dans l'analyse d'impact, y compris après changement de l'identifiant configuré.
+Pour le développement local, copier `.env.example` vers `.env` et renseigner l'URL Dataverse ainsi que les identifiants dans un environnement autorisé. Seuls `DATAVERSE_URL`, `SOLUTION_ID` et `TEST_FLOW_ID` sont chargés depuis ce fichier, ignoré par Git ; les variables déjà fournies par le processus restent prioritaires. Les confirmations d'écriture ne sont jamais chargées depuis `.env`. Sans `TEST_FLOW_ID` valide, l'indexation et l'analyse d'impact s'arrêtent explicitement. Les autres flows sont classés `UNKNOWN` et restent inclus dans l'analyse d'impact, y compris après changement de l'identifiant configuré.
 
 Pour la CI live, configurer `SOLUTION_ID` et `TEST_FLOW_ID` comme secrets GitHub du dépôt ; le workflow les transmet au processus. Ne pas publier leurs valeurs dans le code ou les journaux.
 

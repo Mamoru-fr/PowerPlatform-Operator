@@ -1,10 +1,13 @@
 # Catalogue des commandes (généré)
 
 > **Généré depuis le registre réel** (`npm run docs:reference`) — ne pas éditer à la main.
-> 37 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
+> 49 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
 
 | Commande | Effect | Description |
 |---|---|---|
+| `app.inspect` | READ | Inspect a model-driven or canvas app. |
+| `app.list` | READ | List model-driven and canvas apps in a solution. |
+| `bot.list` | READ | List bots and their solution components. |
 | `brick.list` | READ | List Operator bricks. |
 | `compile.build` | READ | Compile IR to local Power Automate artifacts. |
 | `compile.probe` | WRITE | Temporarily probe compiler output and rollback. |
@@ -28,6 +31,9 @@
 | `ir.import` | READ | Import a workflow to Operator IR. |
 | `ir.validate` | READ | Validate one Operator IR locally. |
 | `operator.whoami` | READ | Identify the authenticated account and tenant. |
+| `optionset.list` | READ | List global option sets and their choices in a solution. |
+| `powerpages.tree` | READ | Read a solution's Power Pages sites and their page hierarchy. |
+| `role.list` | READ | List security roles and field security profiles in a solution. |
 | `snapshot.create` | READ | Capture the current flow definition into the local snapshot store. |
 | `snapshot.derive` | READ | Create a local diagnostic variant from a snapshot (offline). |
 | `snapshot.diff` | READ | Compare two stored flow snapshots (semantic view). |
@@ -36,9 +42,15 @@
 | `snapshot.inspect` | READ | Inspect one stored flow snapshot. |
 | `snapshot.list` | READ | List stored flow snapshots (optionally filtered by flow). |
 | `snapshot.restore` | WRITE | Restore a selected snapshot after creating a safety snapshot. |
+| `solution.component.list` | READ | List and resolve components in a solution. |
 | `solution.context` | READ | Build solution context. |
 | `solution.explore` | READ | Explore solution components. |
 | `solution.inspect` | READ | Inspect a solution. |
 | `solution.list` | READ | List solutions. |
+| `table.inspect` | READ | Inspect table metadata, columns, keys, relationships, and choices. |
+| `table.list` | READ | List tables included in a solution, including standard tables. |
+| `view.list` | READ | List saved views included in a solution. |
+| `webresource.inspect` | READ | Inspect webresource metadata and its base64 content. |
+| `webresource.list` | READ | List webresources included in a solution. |
 | `workspace.graph` | READ | Build a workspace graph. |
 | `workspace.index` | READ | Build or refresh a solution workspace index. |
