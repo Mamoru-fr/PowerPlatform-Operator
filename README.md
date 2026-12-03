@@ -219,16 +219,38 @@ FLOW_ID=<id-du-flow> npm run flow:inspect
 FLOW_ID=<id-du-flow> npm run flow:graph
 ```
 
-**Prérequis** : Node.js ≥ 20 (validé sur v22) · un compte Azure avec accès à un environnement Dataverse. Dépendances volontairement minimalistes : `@azure/identity`, `typescript`, `tsx`, `@types/node`.
+**Prérequis** : Node.js ≥ 20 (validé sur v22) · un compte Azure avec accès à un environnement Dataverse.
 
 **Variables d'environnement principales** :
 
 | Variable | Rôle |
 |---|---|
-| `DATAVERSE_URL` | URL de l'environnement |
+| `DATAVERSE_URL` | URL de l'environnement, obligatoire pour les commandes Dataverse |
 | `FLOW_ID` / `SOLUTION_ID` | Cibles des commandes flow / solution |
+| `TEST_FLOW_ID` | Identifiant du flow de test ; obligatoire pour construire l'index workspace et pour la régression code-first |
 | `IR_FILE` | Fichier IR à compiler |
 | `CONFIRM_WRITE` | `YES` = autoriser une écriture live (jamais par défaut) |
+
+Pour le développement local, copier `.env.example` vers `.env` et renseigner l'URL Dataverse ainsi que les identifiants dans un environnement autorisé. Seuls `DATAVERSE_URL`, `SOLUTION_ID` et `TEST_FLOW_ID` sont chargés depuis ce fichier, ignoré par Git ; les variables déjà fournies par le processus restent prioritaires. Les confirmations d'écriture ne sont jamais chargées depuis `.env`. Sans `TEST_FLOW_ID` valide, l'indexation et l'analyse d'impact s'arrêtent explicitement. Les autres flows sont classés `UNKNOWN` et restent inclus dans l'analyse d'impact, y compris après changement de l'identifiant configuré.
+
+Pour la CI live, configurer `SOLUTION_ID` et `TEST_FLOW_ID` comme secrets GitHub du dépôt ; le workflow les transmet au processus. Ne pas publier leurs valeurs dans le code ou les journaux.
+
+La régression `regression:code-first` modifie le flow de test et tente ensuite de le restaurer ; la restauration après un échec postérieur au push n'est pas garantie. Ne pas l'exécuter tant que ce cas n'est pas sécurisé et validé. Elle exige `CONFIRM_WRITE=YES` dans l'environnement du processus, jamais chargé depuis `.env`.
+
+Le runner de régression complet exige également `REGRESSION_BASELINE_JSON` dans l'environnement du processus, avec les mesures vérifiées pour le flow et le workspace ciblés. Il ne charge pas cette référence depuis `.env`. Son format est :
+
+```json
+{
+  "flow": { "connectorCount": 0, "nodes": 0, "edges": 0, "risk": "LOW" },
+  "workspace": { "nodes": 0, "detailedEdges": 0, "impactEdges": 0 }
+}
+```
+
+Les valeurs ci-dessus sont fictives, pas une référence validée. Sans référence, la gate est `MISSING` et la suite échoue. Les comptes sont des entiers positifs ou nuls ; `risk` accepte `LOW`, `MEDIUM`, `HIGH` ou `CRITICAL`. Les rapports masquent les identifiants ; les sorties des sous-commandes sont masquées pour préserver leur confidentialité.
+
+Dans un environnement autorisé, établir la référence à partir d'artefacts vérifiés pour les cibles courantes : `count` dans `output/connectors/<flowId>.json`, longueurs de `nodes` et `edges` et valeur `risk` dans `output/ir/<flowId>.json`, puis `summary.nodes`, `summary.detailedEdges` et `summary.impactEdges` dans `output/workspace-index/<solutionId>/index.json`. Ces chemins utilisent `OUTPUT_DIR` lorsqu'il est défini, sinon `./output` ; une valeur vide désigne le répertoire courant. Le répertoire des rapports du runner est distinct : `./output/regression` par défaut, personnalisable par `--output-dir` en Bash ou `-OutputDirectory` en PowerShell. Ces artefacts peuvent contenir des données sensibles ; ne pas les publier ni transmettre leurs identifiants.
+
+La régression live indique le nombre d'échecs d'import sans afficher les identifiants des flows ni les détails internes ; les noms des types opaques sont également masqués.
 
 ---
 
@@ -248,6 +270,25 @@ FLOW_ID=<id-du-flow> npm run flow:graph
 | Connecteurs | `connector:inspect` `connection:inspect` `connection-reference:list`/`resolve` `environment-variable:list`/`resolve` | READ |
 | Briques | `brick:list` `command:list` `maintainability:check` | READ |
 | Régression | `regression:all` `regression:matrix` + 15 suites dédiées par brique | local |
+
+Les commandes du registre MCP sont décrites dans la [référence](docs/reference/commands.md).
+L'export de solution crée un ZIP local sensible non chiffré : il ne contient
+que les personnalisations publiées et ne garantit pas une restauration complète.
+`solution.pack` crée aussi un ZIP potentiellement sensible ; ses permissions sont
+limitées au propriétaire sur POSIX, mais aucune garantie d'ACL Windows n'est établie.
+`solution.import` démarre un import asynchrone après double confirmation ;
+son acceptation ne prouve pas sa réussite. Des flows importés peuvent être activés
+et des personnalisations unmanaged partagées écrasées, même avec les options
+utilisées. `solution.import.status` indique la progression et les dates, sans
+déduire le succès ; la table Dataverse utilisée est marquée à usage interne par
+Microsoft. Un import vide ainsi que la réimportation et l'installation d'une
+webresource synthétique et le réimport d'un optionset global synthétique ont été
+vérifiés en live, pas tous les types de composants. `solution.component.publish`
+cible une table, un optionset global,
+un dashboard ou une webresource via `PublishXml`, jamais une solution entière.
+Les couches unmanaged sont partagées ; publier une table peut aussi publier ses
+attributs, rubans et formulaires. La suppression avec restauration sur 30 jours
+n'est pas disponible.
 
 ---
 
@@ -271,7 +312,7 @@ npm run test                        # tests unitaires Vitest (fonction par fonct
 Deux workflows vivent dans `.github/workflows/` :
 
 - **Gates** (`gates.yml`) — à chaque push et PR, sans aucun secret : `tsc` strict, maintenabilité, matrice compilateur, catalogue d'erreurs, sweep des fixtures, toutes les suites de briques (offline), contrat identité + credential CI. Jobs parallèles.
-- **Live** (`live.yml`) — déclenchement manuel uniquement, job unique **séquentiel** (les suites qui écrivent ne doivent jamais se croiser) : `whoami` de preuve, Dataverse, cache workspace, flows réels, et optionnellement la boucle code-first (writes).
+- **Live** (`live.yml`) — déclenchement manuel uniquement, job unique **séquentiel** : `whoami` de preuve sans affichage de son résultat, Dataverse, cache workspace et flows réels. La boucle code-first n'est pas disponible : toute valeur de `confirm` autre que `no` provoque un échec avant accès live.
 
 Le live s'authentifie en mode délégué (D7) : un refresh token est échangé contre un token frais **à chaque exécution**, rien n'est persisté sur disque. Pour provisionner :
 
@@ -281,22 +322,21 @@ Le live s'authentifie en mode délégué (D7) : un refresh token est échangé c
 
 Puis coller les trois valeurs dans *Settings → Secrets and variables → Actions* : `OPERATOR_REFRESH_TOKEN`, `OPERATOR_CI_CLIENT_ID`, `AZURE_TENANT_ID`. Le refresh token expire si inutilisé (~90 jours, politique du tenant) : relancer le script pour le renouveler.
 
-### Ce qui est validé aujourd'hui — prouvé contre du réel, pas contre des fixtures
+### État des validations
+
+Les preuves live ci-dessous sont historiques ; elles ne valident pas la configuration de régression actuelle.
 
 | Domaine | Résultat |
 |---|---|
 | Compilation TypeScript (`tsc --noEmit`) | ✅ PASS |
 | **Matrice compilateur** (validate · build · shape · dependencies · roundtrip · negative) | ✅ **21 / 21 PASS** |
 | Round-trip sémantique IR ↔ Power Automate | ✅ PASS (equivalence vérifiée) |
-| Import IR de **46 flows réels** d'une solution pilote interne | ✅ **46 / 46, zéro erreur — 0 opaque : 100 % des 802 nœuds réels reconnus** (A3/A4/A7 + D8 prouvés en live ; le legacy `Expression` est surfacé en nœud lisible, jamais opaque) |
-| Flow de référence | ✅ baseline exacte : 62 nœuds, 144 arêtes, 0 opaque |
-| Mutation live contrôlée (probe `integration.add`) | ✅ écriture Microsoft + read-back + **restore exact vérifié** (hash avant/après identiques) |
-| Garde HOLD (gèle d'un flow live, restore vérifié) | ✅ PASS |
-| Politique de sécurité des artefacts (DIAGNOSTIC redacted / RECOVERY exact) | ✅ PASS |
-| Résolution de ressources AUTO / INTERACTIVE / EXPLICIT | ✅ PASS |
-| Indexation workspace + graphe d'impact — flows TEST exclus de l'impact métier | ✅ PASS (46 flows / 111 nœuds / 432 arêtes ; le flow de jet de test est `category: TEST`, opt-in `includeTestFlows`) |
-| Suites de régression locales (macOS et Windows) | ✅ PASS |
-| **Boucle code-first live** (`flow pull → edit → push → verify → undo`) | ✅ **PASSED_AND_PROVEN** : écriture acceptée par Power Automate, read-back équivalent, **restore bit-exact** (hash avant/après identiques) |
+| Import IR de la suite de référence (**46 flows**) | ⚠️ Validation live historique ; les mesures détaillées ne sont pas publiées et cette ligne ne valide pas la configuration actuelle |
+| Flow de référence | ⚠️ Baseline du flow de test configuré à établir ; les mesures historiques ne sont pas réutilisées |
+| Écritures live et restauration | ⚠️ Les preuves historiques ne valident pas la configuration actuelle ; aucune écriture live n'est autorisée par cette suite |
+| Indexation workspace et graphe d'impact | ⚠️ Validation live historique ; métriques d'environnement omises |
+| Tests locaux et contrôles statiques | ✅ Résultats courants consignés dans `PROJET.md` ; validation Windows non effectuée |
+| **Boucle code-first live** (`flow pull → edit → push → verify → undo`) | ⚠️ Désactivée dans le workflow tant que la restauration après échec n'est pas garantie |
 
 ### Limites assumées (dites, jamais cachées)
 
@@ -327,7 +367,7 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 | Phase | Contenu | Version cible | Statut |
 |---|---|---|---|
 | **0 — Socle** | Identité deux modes (D7), catalogue d'erreurs (D6), filet anti-régression (D5), CI GitHub, ESLint | `2.4.2.x` | ▶ en cours — A1 ✅ A2 ✅ A3 ✅ A4 ✅ (PR #7) |
-| **1 — Power Automate 100 %** | Triggers `Recurrence` + `BusinessEvent` (matrice 22/22 = 100 % Odyssée), régression « Odyssée réel » live, boucle `flow pull/push/verify` | `2.5.0` | à venir — **priorité** |
+| **1 — Power Automate 100 %** | Triggers `Recurrence` + `BusinessEvent`, régression live sur une solution pilote, boucle `flow pull/push/verify` | `2.5.0` | à venir — **priorité** |
 | **2 — Modules** | Découpage monolithe modulaire : `core/` · `adapters/` · `services/` · `apps/` (D1) | `2.6.x` | à venir |
 | **3 — Code-first** | Authoring YAML (D3), packaging versionné, génération IA derrière les gates | `3.0.0` | à venir — jalon « utilisable au quotidien » |
 | **4 — Interface web** | Next.js + React Flow + Monaco : low-code visuel + code, broker d'auth UI (D7), erreurs lisibles | `4.0.0` | à venir |
@@ -340,14 +380,14 @@ Actées le 2026-11-28 ; le détail des tâches et gates vit dans le plan de bran
 |---|---|---|---|
 | A1 | Service d'identité deux modes (D7) | ✅ fait | #1 |
 | A2 | Catalogue d'erreurs (D6) + durcissement validateur + sweep | ✅ fait | #4 |
-| A3 | Brique `core.response` (122 usages Odyssée) | ✅ fait | #6 |
+| A3 | Brique `core.response` | ✅ fait | #6 |
 | A4 | Cœur utilitaire `core/fields.ts` + brique `powerautomate.childFlow` (32 usages) | ✅ fait | #7 |
-| A5 | Régression « Odyssée réel » live : 46 flows, 0 `Response`/`Workflow` opaques | à faire | — |
+| A5 | Régression live sur une solution pilote : 0 `Response`/`Workflow` opaques | à faire | — |
 | A6 | Décisions politique : `DeleteRecord` bloqué, `aibuilderpredict`, `Expression` | à faire (décision Alexis) | — |
 | OPS1 | CI GitHub (verdict lu à chaque session, AGENTS §5) | à faire | — |
 | OPS2 | ESLint en gate pre-commit | à faire | — |
-| A7 | Trigger `core.recurrenceTrigger` (3 flows Odyssée) → matrice 21/21 | à faire | — |
-| A8 | Trigger `dataverse.businessEventTrigger` → matrice 22/22 = 100 % Odyssée | à faire | — |
+| A7 | Trigger `core.recurrenceTrigger` → matrice 21/21 | à faire | — |
+| A8 | Trigger `dataverse.businessEventTrigger` → matrice 22/22 | à faire | — |
 | A9 | Boucle code-first CLI : `flow pull / push / verify` | à faire | — |
 | A10 | Workspace : `category=TEST` sur le flow de test | à faire | — |
 
@@ -364,8 +404,8 @@ Séquencement : la phase 1 est **la** priorité (la boucle code-first est le cœ
 | `2.4.1.8.2` | Baseline validée : matrice 18/18, round-trip sémantique, probe live avec restore exact, workspace/impact, snapshots, HOLD, politique d'artefacts. |
 | `2.4.1.8.2+mac` (2026-11-28) | Scripts macOS natifs (`scripts/*.sh`) ; fixtures recréées ; cartographies (repo + solution pilote) ; plan produit Jupiter. |
 | `2.4.1.8.x` (2026-11-28 →) | Tranches A1–A4 : identité (D7), catalogue 38 codes (D6), cache etag-first, `core.response`, `core/fields` + `childFlow` ; matrice 20/20 ; sweep 54 ; filet 22 suites. |
-| **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression Odyssée réel (0 opaque, 100 % des 802 nœuds réels), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
-| `2.5.1` (2026-11-29) | Phase C close : `dataverse.businessEventTrigger` (matrice 23/23 = 100 % des briques réelles Odyssée), C1 connection references end-to-end (`connection:list`, authoring `connections:`, refs préservées au push), `aibuilder.runCustomPrompt` (dernier connecteur réel Odyssée), règles de nommage `[code solution] - [rôle]`, `connector:scaffold`, CI GitHub Actions (matrix + regression + auth via secrets). |
+| **`2.5.0` (jalon)** | **« Utilisable au quotidien »** — Phase 0 + 1 closes : A5 régression live (0 opaque), A6 D8 (legacy Expression lisible, 42 codes), A7 Recurrence (matrice 21/21), A8 reporté, A9 boucle code-first `pull/push/verify/undo` (write prouvé live, restore bit-exact), A10 catégories de flows (TEST exclu de l'impact métier) ; filet **26 suites**. |
+| `2.5.1` (2026-11-29) | Phase C close : `dataverse.businessEventTrigger` (matrice 23/23), C1 connection references end-to-end (`connection:list`, authoring `connections:`, refs préservées au push), `aibuilder.runCustomPrompt`, règles de nommage `[code solution] - [rôle]`, `connector:scaffold`, CI GitHub Actions (matrix + regression + auth via secrets). |
 | **`2.6.0`** | **Phase D — documentation** : `npm run docs:reference` génère `docs/reference/bricks.md` + `commands.md` **depuis les registres réels** (zéro divergence possible), guide d'authoring complet (`docs/reference/authoring.md`), README v4. |
 | **`2.7.0`** | **Phase M — le pont IA (MCP v1)** : serveur MCP stdio (`npm run mcp`) qui expose `operator_list` + `operator_run` **à travers `runCommand`** — le même chef de gare que le CLI : policy WRITE/CRITICAL, CommandResult (D9), contexte D7. L'IA refuse comme le CLI refuse. Filet : `regression:mcp` (12 assertions offline, spawn stdio réel, 2 négatifs). M2 clos : **0 cycle runtime** (audit rejoué). |
 | **`2.7.1`** | **Phase M — l'humain garde la main** : **elicitation MCP** (un WRITE déclenche une demande de confirmation dans le client ; refus/annulation/client sans support = `WRITE_CONFIRMATION_DENIED`, fail-safe) + **auth déléguée D7** (`OPERATOR_ACCESS_TOKEN` en env du serveur : zéro popup, expiration du claim `exp`, rien sur disque) + registre auto-descriptif (`operator_help`, `operator.whoami`, 37 commandes, help/exemple par commande). Filet MCP : 18 assertions, 2 clients spawnés (dont un avec token délégué). |
@@ -404,7 +444,7 @@ Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis 
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
 | [docs/reference/bricks.md](docs/reference/bricks.md) | **Généré** — catalogue des 38 briques depuis le registre réel (`npm run docs:reference`) |
-| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 37 commandes avec leur effect (READ/WRITE/CRITICAL) |
+| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des commandes avec leur effect (READ/WRITE/CRITICAL) |
 | [docs/reference/authoring.md](docs/reference/authoring.md) | **Maintenu** — guide complet : créer un flow de A à Z, modifier un flow existant, connection references, scaffold de connecteur, gates |
 
 ---

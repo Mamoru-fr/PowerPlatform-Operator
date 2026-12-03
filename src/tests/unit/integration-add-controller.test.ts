@@ -26,7 +26,7 @@ import { runCommand } from "../../application/run.js";
 import { getCommandRegistry } from "../../application/default-registry.js";
 import { FIXTURES } from "../../lib/compiler/fixtures-bundle.js";
 
-const FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+const FLOW_ID = "00000000-0000-4000-8000-000000000001";
 
 // Fixture contractuelle du bundle : dataverse.listRows compilable (matrice PASS).
 // Le nom du fixture est aligné sur le flow live (garde d'identité du probe).
@@ -53,10 +53,10 @@ function liveClientdata(): string {
 
 const binding = {
     id: "ref-1",
-    logicalName: "agl_sharedcommondataserviceforapps_cdf1f",
+    logicalName: "demo_sharedcommondataserviceforapps_12345",
     displayName: "Dataverse",
     connectorId: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-    connectionId: "6cdf1540-0000-0000-0000-000000000000",
+    connectionId: "00000000-0000-4000-8000-000000000001",
     solutionIds: [],
 };
 

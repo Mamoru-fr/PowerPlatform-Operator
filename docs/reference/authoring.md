@@ -21,8 +21,8 @@
 
 Un flow sans nom explicite devient illisible dans une solution de 46 flows. Règle :
 
-- **Flow** : `[code solution] - [rôle]` — ex. `224590 - Send Demande to Validation`.
-- **Connecteur (action)** : `[libellé du brick] - [rôle]` — ex. `Update Row - Update Population Data`.
+- **Flow** : `[code solution] - [rôle]` — ex. `123456 - Send notification`.
+- **Connecteur (action)** : `[libellé du brick] - [rôle]` — ex. `Update Row - Update Order`.
 
 Si l'utilisateur ne fournit pas de nom, le compilateur dérive ces noms du code solution et du rôle du flow. *(Règle implémentée sur `feature/authoring-naming`, en review.)*
 
@@ -40,7 +40,7 @@ L'IR décrit des **nœuds** (briques) et des **arêtes** (ordre, contenance). Ex
 {
   "version": 1,
   "kind": "workflow",
-  "metadata": { "sourceId": "224590-hello", "name": "224590 - Hello Operator" },
+  "metadata": { "sourceId": "123456-hello", "name": "123456 - Hello Operator" },
   "nodes": [
     { "id": "trigger", "brick": "core.manualTrigger", "label": "trigger", "config": {} },
     { "id": "parse_data", "brick": "core.parseJson", "label": "parse_data", "config": { "content": "{...}", "schema": { } } },
@@ -50,7 +50,7 @@ L'IR décrit des **nœuds** (briques) et des **arêtes** (ordre, contenance). Ex
     { "from": "trigger", "to": "parse_data", "kind": "control", "statuses": ["Succeeded"] },
     { "from": "parse_data", "to": "check_flag", "kind": "control", "statuses": ["Succeeded"] }
   ],
-  "connections": { "shared_common_data_service": "agl_sharedcommondataserviceforapps_cdf1f" }
+  "connections": { "shared_common_data_service": "demo_sharedcommondataserviceforapps" }
 }
 ```
 
@@ -108,7 +108,7 @@ npm run connection:list          # ex. 84 refs live
 npm run connection-reference:resolve -- --connector shared_common_data_service
 ```
 
-Puis dans l'IR : `"connections": { "<connectorLogicalName>": "<connectionReferenceLogicalName>" }`. Le nom logique est celui vu dans `connection:list` (ex. `agl_sharedcommondataserviceforapps_cdf1f`).
+Puis dans l'IR : `"connections": { "<connectorLogicalName>": "<connectionReferenceLogicalName>" }`. Le nom logique est celui vu dans `connection:list` (ex. `demo_sharedcommondataserviceforapps`).
 
 ## 5. Ajouter un nouveau connecteur
 
@@ -120,7 +120,7 @@ SCAFFOLD_FILE=<ir.json> npm run connector:scaffold
 # → output/connector-scaffold/<brick>.md : les 4 blocs à coller + fixture matrice + manifeste
 ```
 
-Le scaffold produit les blocs `OPERATION_HOSTS`, `NATIVE_OPENAPI`, `REQUIRED_PARAMETERS` et le manifeste — la même recette que les 23 briques réelles d'Odyssée (matrice 23/23).
+Le scaffold produit les blocs `OPERATION_HOSTS`, `NATIVE_OPENAPI`, `REQUIRED_PARAMETERS` et le manifeste — la même recette que les briques du catalogue (matrice 23/23).
 
 ## 6. Les gates — avant chaque commit
 

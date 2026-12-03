@@ -13,7 +13,7 @@ export const irValidateCommand: ApplicationCommand<OperatorIR, IRValidateOutput>
     effect: "READ",
     help: {
         input: "a full Operator IR object (version, kind, metadata, nodes[], edges[], connections?).",
-        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [], edges: [] },
+        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - My flow" }, nodes: [], edges: [] },
     },
     async execute(ir: OperatorIR): Promise<IRValidateOutput> {
         return validateIR(ir);
@@ -31,7 +31,7 @@ export const irImportCommand: ApplicationCommand<{ flowId: string }, IRImportOut
     effect: "READ",
     help: {
         input: "{ flowId: string } — reads the live flow and returns its Operator IR plus the local validation report.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001" },
     },
     async execute(input): Promise<IRImportOutput> {
         const flowId = requireFlowId(input?.flowId);

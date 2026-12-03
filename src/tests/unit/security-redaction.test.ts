@@ -52,12 +52,12 @@ describe("security/redaction — objets (console vs artifact)", () => {
     it("redactForArtifact masque les identifiants structurels (id, dataset, table)", () => {
         const out = redactForArtifact({
             id: "00000000-0000-0000-0000-000000000001",
-            dataset: "fr037",
+            dataset: "sample-data",
             table: "accounts",
             label: "accounts list",
         }) as Record<string, unknown>;
         expect(out.id).not.toBe("00000000-0000-0000-0000-000000000001");
-        expect(out.dataset).not.toBe("fr037");
+        expect(out.dataset).not.toBe("sample-data");
         expect(out.table).not.toBe("accounts");
         expect(out.label).toBe("accounts list");
     });

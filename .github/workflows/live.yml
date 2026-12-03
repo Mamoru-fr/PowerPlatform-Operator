@@ -1,17 +1,17 @@
 name: Live regression
 
-# Live suites against the real Dataverse environment. Sequential on purpose:
-# write suites (code-first push/undo) must never overlap.
+# Live suites against the real Dataverse environment, triggered manually.
 # Trigger: manual dispatch only. Requires repository secrets:
-#   OPERATOR_REFRESH_TOKEN, OPERATOR_CI_CLIENT_ID, AZURE_TENANT_ID
+#   OPERATOR_REFRESH_TOKEN, OPERATOR_CI_CLIENT_ID, AZURE_TENANT_ID, DATAVERSE_URL
+#   SOLUTION_ID, TEST_FLOW_ID
 # (acquired via scripts/ci-auth-acquire.sh — decision D7, nothing on disk).
-# This repo uses pnpm (pnpm-lock.yaml, lockfile v9).
+# This workflow uses npm with the repository package lock.
 
 on:
     workflow_dispatch:
         inputs:
             confirm:
-                description: 'Also run the code-first live loop (writes on the test flow)'
+                description: 'Code-first is unavailable; any value other than no fails safely'
                 required: true
                 default: 'no'
 
@@ -23,25 +23,39 @@ jobs:
       OPERATOR_REFRESH_TOKEN: ${{ secrets.OPERATOR_REFRESH_TOKEN }}
       OPERATOR_CI_CLIENT_ID: ${{ secrets.OPERATOR_CI_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      # Pilot solution GUID — an identifier (not a credential), same value
-      # hardcoded in the odyssee-real suite. Required by buildSolutionIndex.
-      SOLUTION_ID: c648c73b-fa1d-f111-8341-6045bdde7f5d
+      DATAVERSE_URL: ${{ secrets.DATAVERSE_URL }}
+      SOLUTION_ID: ${{ secrets.SOLUTION_ID }}
+      TEST_FLOW_ID: ${{ secrets.TEST_FLOW_ID }}
     steps:
+      - name: Block unsafe code-first request
+        if: ${{ inputs.confirm != 'no' }}
+        run: |
+          echo "::error::Code-first is unavailable until restoration on failure is verified."
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Validate functional identifiers
+        run: |
+          npm exec -- tsx --eval '
+            import { getRequiredEnvironmentValue } from "./src/lib/core/environment.ts";
+            import { parseSolutionId, parseFlowId } from "./src/lib/core/identifiers.ts";
+            parseSolutionId(getRequiredEnvironmentValue("SOLUTION_ID"));
+            parseFlowId(getRequiredEnvironmentValue("TEST_FLOW_ID"));
+          '
       - run: npm run fixtures:generate
       - name: whoami (credential proof)
-        run: npm run whoami
+        run: |
+          if ! npm run whoami >/dev/null 2>&1; then
+            echo "::error::Credential validation failed; details suppressed for confidentiality."
+            exit 1
+          fi
       - name: Dataverse live regression
         run: ./scripts/dataverse-regression.sh
       - name: Workspace cache (etag-first) regression
         run: npm run regression:workspace-cache
-      - name: Odyssée real flows regression
-        run: npm run regression:odyssee-real
-      - name: Code-first live loop (optional, writes)
-        if: ${{ inputs.include_code_first }}
-        run: npm run regression:code-first
+      - name: Live solution flows regression
+        run: npm run regression:live-solution

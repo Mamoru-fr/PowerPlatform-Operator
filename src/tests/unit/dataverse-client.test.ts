@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 // Le client Dataverse ne doit plus connaître le module application (cycle C1,
 // plan M1 §3.2) : l'auth arrive par injection ou par résolution D7 par
@@ -36,9 +36,30 @@ interface DvProbeBody {
 }
 
 describe("dataverse/client — injection du credential (M2-a, couture D7)", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.resetModules();
         getTokenProviderMock.mockReset();
+        vi.stubEnv("DATAVERSE_URL", "https://example.crm.dynamics.com");
+        await import("../../lib/core/environment.js");
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each([undefined, "", "   "])("refuse a missing or blank Dataverse URL (%s)", async (url) => {
+        vi.stubEnv("DATAVERSE_URL", url);
+        const { config } = await import("../../lib/core/config.js");
+
+        expect(config.outputDir).toBeTruthy();
+        expect(() => config.baseUrl).toThrow("Missing DATAVERSE_URL.");
+    });
+
+    it("normalizes the configured Dataverse URL", async () => {
+        vi.stubEnv("DATAVERSE_URL", " https://example.crm.dynamics.com/ ");
+        const { config } = await import("../../lib/core/config.js");
+
+        expect(config.baseUrl).toBe("https://example.crm.dynamics.com");
     });
 
     it("n'importe plus le module application (cycle C1 cassé)", () => {

@@ -25,7 +25,7 @@ export const compileProbeCommand: ApplicationCommand<CompileProbeInput, ProbeRep
     effect: "WRITE",
     help: {
         input: "{ flowId: string, ir: OperatorIR, expectedFlowName?: string } — the probe writes, verifies the read-back, then restores the original definition in the same call; expectedFlowName defaults to ir.metadata.name.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e", ir: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - Send Demande to Validation" }, nodes: [], edges: [] } },
+        example: { flowId: "00000000-0000-4000-8000-000000000001", ir: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - Send notification" }, nodes: [], edges: [] } },
     },
     async execute(input: CompileProbeInput): Promise<ProbeReport> {
         const flowId = requireFlowId(input?.flowId);

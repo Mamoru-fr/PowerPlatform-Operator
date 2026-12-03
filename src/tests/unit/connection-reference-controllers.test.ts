@@ -26,18 +26,18 @@ const context: ApplicationContext = {
     },
 };
 
-const SOLUTION_ID = "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b";
+const SOLUTION_ID = "00000000-0000-4000-8000-000000000007";
 const REFERENCES = [
     {
         connectionreferenceid: "33333333-3333-4333-8333-333333333333",
-        connectionreferencelogicalname: "agl_sharedcommondataserviceforapps_cdf1f",
+        connectionreferencelogicalname: "demo_sharedcommondataserviceforapps_12345",
         connectionreferencedisplayname: "Dataverse",
         connectorid: "https://unitedstates001.dynamics.com/commondataserviceforapps",
         connectionid: "44444444-4444-4444-8444-444444444444",
     },
     {
         connectionreferenceid: "55555555-5555-4555-8555-555555555555",
-        connectionreferencelogicalname: "agl_sharedsharepointonline_b543e",
+        connectionreferencelogicalname: "demo_sharedsharepointonline_12345",
         connectionreferencedisplayname: "SharePoint",
         connectorid: "https://unitedstates001.dynamics.com/sharedsharepointonline",
         connectionid: "66666666-6666-4666-8666-666666666666",
@@ -53,7 +53,7 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
         allPagesMock.mockReset();
         allPagesMock.mockImplementation(async (path: string) => {
             if (path.includes("connectionreferences")) {
-                // Le filtrage par solution est serveur (leçon AGL §1.4.1) : le mock
+                // Le filtrage par solution est serveur : le mock
                 // simule Dataverse — seule la référence de la solution remonte.
                 if (path.includes(`$filter=_solutionid_value eq ${SOLUTION_ID}`)) {
                     return [REFERENCES[0]!];
@@ -69,7 +69,7 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(result.data.count).toBe(2);
-            expect(result.data.references[0]?.logicalName).toBe("agl_sharedcommondataserviceforapps_cdf1f");
+            expect(result.data.references[0]?.logicalName).toBe("demo_sharedcommondataserviceforapps_12345");
         }
     });
 
@@ -78,7 +78,7 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(result.data.count).toBe(1);
-            expect(result.data.references[0]?.logicalName).toBe("agl_sharedcommondataserviceforapps_cdf1f");
+            expect(result.data.references[0]?.logicalName).toBe("demo_sharedcommondataserviceforapps_12345");
         }
     });
 
@@ -88,7 +88,7 @@ describe("contrôleurs connection-reference.* READ (offline — mock paging, rep
         });
         expect(result.ok).toBe(true);
         if (result.ok) {
-            expect(result.data.logicalName).toBe("agl_sharedcommondataserviceforapps_cdf1f");
+            expect(result.data.logicalName).toBe("demo_sharedcommondataserviceforapps_12345");
             expect(result.data.connectionId).toBe("44444444-4444-4444-8444-444444444444");
         }
     });

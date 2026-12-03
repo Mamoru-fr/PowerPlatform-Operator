@@ -30,8 +30,8 @@ const context: ApplicationContext = {
 
 const DEFINITIONS = [
     {
-        environmentvariabledefinitionid: "11111111-1111-4111-8111-111111111111",
-        schemaname: "agl_SiteUrl",
+        environmentvariabledefinitionid: "00000000-0000-4000-8000-000000000001",
+        schemaname: "demo_SiteUrl",
         displayname: "Site URL",
         defaultvalue: "https://default.example",
         type: 1,
@@ -39,10 +39,11 @@ const DEFINITIONS = [
 ];
 const VALUES = [
     {
-        environmentvariablevalueid: "22222222-2222-4222-8222-222222222222",
-        _environmentvariabledefinitionid_value: "11111111-1111-4111-8111-111111111111",
+        environmentvariablevalueid: "00000000-0000-4000-8000-000000000002",
+        _environmentvariabledefinitionid_value: "00000000-0000-4000-8000-000000000001",
         value: "https://current.example",
         createdon: "2026-12-01T10:00:00Z",
+        "@odata.etag": 'W/"42"',
     },
 ];
 
@@ -70,17 +71,23 @@ describe("contrôleurs environment-variable.* READ (offline — mock paging, rep
         if (result.ok) {
             expect(result.data.count).toBe(1);
             const variable: EnvironmentVariableInfo = result.data.variables[0];
-            expect(variable.schemaName).toBe("agl_SiteUrl");
+            expect(variable.schemaName).toBe("demo_SiteUrl");
             expect(variable.currentValue).toBe("https://current.example");
             expect(variable.effectiveValue).toBe("https://current.example");
+            expect(variable.valueEtag).toBe('W/"42"');
         }
+        expect(allPagesMock).toHaveBeenCalledWith(
+            expect.stringContaining("environmentvariablevalues?"),
+            undefined,
+            { tokenProvider: context.auth.tokenProvider },
+        );
     });
 
     it("environment-variable.resolve résout une variable par schema name", async () => {
-        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "agl_siteurl" });
+        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "demo_siteurl" });
         expect(result.ok).toBe(true);
         if (result.ok) {
-            expect(result.data.schemaName).toBe("agl_SiteUrl");
+            expect(result.data.schemaName).toBe("demo_SiteUrl");
             expect(result.data.effectiveValue).toBe("https://current.example");
         }
     });
@@ -94,7 +101,7 @@ describe("contrôleurs environment-variable.* READ (offline — mock paging, rep
     });
 
     it("environment-variable.resolve répond ENVIRONMENT_VARIABLE_NOT_FOUND pour un schema name inconnu (négatif)", async () => {
-        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "agl_Inconnue" });
+        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "demo_Inconnue" });
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("ENVIRONMENT_VARIABLE_NOT_FOUND");
@@ -105,14 +112,14 @@ describe("contrôleurs environment-variable.* READ (offline — mock paging, rep
     it("environment-variable.resolve répond ENVIRONMENT_VARIABLE_VALUE_MISSING sans valeur courante ni défaut (négatif)", async () => {
         allPagesMock.mockImplementation(async (path: string) => {
             if (path.includes("environmentvariabledefinitions")) {
-                return [{ ...DEFINITIONS[0], schemaname: "agl_Vide", defaultvalue: undefined }];
+                return [{ ...DEFINITIONS[0], schemaname: "demo_Vide", defaultvalue: undefined }];
             }
             if (path.includes("environmentvariablevalues")) {
                 return [];
             }
             throw new Error(`unexpected paging call: ${path}`);
         });
-        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "agl_Vide" });
+        const result = await run<EnvironmentVariableInfo>("environment-variable.resolve", { schemaName: "demo_Vide" });
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("ENVIRONMENT_VARIABLE_VALUE_MISSING");

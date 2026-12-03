@@ -24,7 +24,7 @@ export const flowPlanCommand: ApplicationCommand<FlowPlanInput, FlowPlanOutput> 
     effect: "READ",
     help: {
         input: "{ flowId: string (Dataverse workflow id GUID), proposedIR: OperatorIR } — the door to read BEFORE any write.",
-        example: { flowId: "af183d61-9827-f111-8342-0022489a401e", proposedIR: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [], edges: [] } },
+        example: { flowId: "00000000-0000-4000-8000-000000000002", proposedIR: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - My flow" }, nodes: [], edges: [] } },
     },
     async execute(input: FlowPlanInput): Promise<FlowPlanOutput> {
         const flowId = parseFlowId(input.flowId);

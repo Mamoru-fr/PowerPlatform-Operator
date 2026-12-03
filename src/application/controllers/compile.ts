@@ -32,7 +32,7 @@ export const compileValidateCommand: ApplicationCommand<OperatorIR, CompileValid
     effect: "READ",
     help: {
         input: "a full Operator IR object (version, kind, metadata, nodes[], edges[], connections?) — the same document `npm run flow:pull` writes.",
-        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [], edges: [] },
+        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - My flow" }, nodes: [], edges: [] },
     },
     async execute(ir: OperatorIR): Promise<CompileValidateOutput> {
         return validateCompilableIR(ir);
@@ -45,7 +45,7 @@ export const compileBuildCommand: ApplicationCommand<OperatorIR, CompileArtifact
     effect: "READ",
     help: {
         input: "a full, compilable Operator IR object — returns the clientdata, the definition and the compile report without touching Dataverse.",
-        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [{ id: "trigger", brick: "core.manualTrigger", label: "Manual", support: "native", risk: "LOW", config: {} }], edges: [] },
+        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - My flow" }, nodes: [{ id: "trigger", brick: "core.manualTrigger", label: "Manual", support: "native", risk: "LOW", config: {} }], edges: [] },
     },
     async execute(ir: OperatorIR): Promise<CompileArtifact> {
         return requireCompilable(() => compileIR(ir));
@@ -58,7 +58,7 @@ export const compileRoundtripCommand: ApplicationCommand<OperatorIR, CompileRoun
     effect: "READ",
     help: {
         input: "a full, compilable Operator IR object — compiles it, reimports the result and compares both semantics (equivalent flag + differences).",
-        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - My flow" }, nodes: [{ id: "trigger", brick: "core.manualTrigger", label: "Manual", support: "native", risk: "LOW", config: {} }], edges: [] },
+        example: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - My flow" }, nodes: [{ id: "trigger", brick: "core.manualTrigger", label: "Manual", support: "native", risk: "LOW", config: {} }], edges: [] },
     },
     async execute(ir: OperatorIR): Promise<CompileRoundtripOutput> {
         return requireCompilable(() => roundtripIR(ir));

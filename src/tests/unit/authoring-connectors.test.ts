@@ -6,8 +6,8 @@ import { roundtripIR } from "../../lib/compiler/roundtrip.js";
 
 /**
  * Gate : l'authoring de flows avec VRAIS connecteurs doit produire un
- * clientData que Power Automate accepte (prouvé live le 2026-12-01, flow
- * f5ed8428-72ed-f111-84e9-70a8a57d19b0) — host + connectionReferences +
+ * clientData que Power Automate accepte (prouvé live le 2026-12-01) —
+ * host + connectionReferences +
  * parameters, depuis un IR haut niveau (config.table/fields, pas de host à écrire).
  */
 const YAML_DATAVERSE_AND_SHAREPOINT = `
@@ -27,7 +27,7 @@ actions:
     brick: sharepoint.CreateSharingLink
     config:
       parameters:
-        dataset: "https://agl.example.sharepoint.com/sites/odyssee"
+        dataset: "https://example.sharepoint.com/sites/example"
         id: "file-guid-1"
         table: "Documents"
         permission/scope: "Anonymous"
@@ -69,7 +69,7 @@ describe("authoring avec vrais connecteurs — le chemin vers les flows utiles",
         };
         expect(shareLink.inputs.host.connectionName).toBe("shared_sharepointonline");
         expect(shareLink.inputs.host.operationId).toBe("CreateSharingLink");
-        expect(shareLink.inputs.parameters.dataset).toBe("https://agl.example.sharepoint.com/sites/odyssee");
+        expect(shareLink.inputs.parameters.dataset).toBe("https://example.sharepoint.com/sites/example");
     });
 
     it("reste équivalent au round-trip (le sésame du push)", () => {

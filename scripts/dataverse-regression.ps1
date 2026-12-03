@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-[string]$ConnectionReferenceName = "agl_sharedcommondataserviceforapps"
+[string]$ConnectionReferenceName = "example_sharedcommondataserviceforapps"
 )
 $ErrorActionPreference = "Stop"
 $originalIrFile = $env:IR_FILE

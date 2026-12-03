@@ -20,7 +20,7 @@ SUITES=(
     "manual-trigger-regression.sh"
     "patcher-regression.sh"
     "fields-regression.sh"
-    "odyssee-real-regression.sh"
+    "live-solution-regression.sh"
     "expression-legacy-regression.sh"
     "code-first-regression.sh"
     "flow-category-regression.sh"

@@ -1,5 +1,5 @@
 import "./snapshot-store.js";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { AccessToken } from "@azure/identity";
@@ -29,8 +29,8 @@ import type {
     ImpactInspectOutput,
 } from "../../application/controllers/workspace.js";
 
-const FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
-const SOLUTION_ID = "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b";
+const FLOW_ID = "00000000-0000-4000-8000-000000000001";
+const SOLUTION_ID = "00000000-0000-4000-8000-000000000007";
 const OTHER_SOLUTION_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 const context: ApplicationContext = {
@@ -83,6 +83,7 @@ async function run<TOutput, TInput = unknown>(id: string, input: TInput): Promis
 
 describe("contrôleurs workspace.* et impact.inspect (offline — mock repository + paging)", () => {
     beforeEach(() => {
+        vi.stubEnv("TEST_FLOW_ID", "00000000-0000-4000-8000-000000000003");
         getFlowMock.mockReset();
         getFlowMetaMock.mockReset();
         allPagesMock.mockReset();
@@ -98,6 +99,7 @@ describe("contrôleurs workspace.* et impact.inspect (offline — mock repositor
             throw new Error(`unexpected paging call: ${path}`);
         });
     });
+    afterEach(() => vi.unstubAllEnvs());
 
     it("workspace.graph importe le flow et construit le graphe de workspace", async () => {
         const result = await run<WorkspaceGraphOutput>("workspace.graph", { flowId: FLOW_ID });
@@ -151,13 +153,13 @@ describe("contrôleurs workspace.* et impact.inspect (offline — mock repositor
             generatedAt: "2026-12-01T10:00:00Z",
             nodes: [
                 { id: "flow:33333333-3333-4333-8333-333333333333", type: "flow", name: "Flow A", canonicalId: "flow:33333333-3333-4333-8333-333333333333", aliases: ["Flow A"] },
-                { id: "dataverse.table:11111111-1111-4111-8111-111111111111", type: "dataverse.table", name: "agl_demande", canonicalId: "dataverse.table:11111111-1111-4111-8111-111111111111", aliases: ["agl_demande"] },
+                { id: "dataverse.table:00000000-0000-4000-8000-000000000001", type: "dataverse.table", name: "demo_request", canonicalId: "dataverse.table:00000000-0000-4000-8000-000000000001", aliases: ["demo_request"] },
             ],
             detailedEdges: [],
             impactEdges: [
                 {
                     from: "flow:33333333-3333-4333-8333-333333333333",
-                    to: "dataverse.table:11111111-1111-4111-8111-111111111111",
+                    to: "dataverse.table:00000000-0000-4000-8000-000000000001",
                     kind: "WRITES",
                     occurrences: 1,
                     sites: [{ flowId: "33333333-3333-4333-8333-333333333333", flowName: "Flow A", nodeId: "actions/create_row", brick: "dataverse.createRow" }],
@@ -171,7 +173,7 @@ describe("contrôleurs workspace.* et impact.inspect (offline — mock repositor
         await mkdir(directory, { recursive: true });
         await writeFile(resolve(directory, "index.json"), JSON.stringify(index), "utf8");
 
-        const result = await run<ImpactInspectOutput>("impact.inspect", { solutionId: OTHER_SOLUTION_ID, query: "agl_demande" });
+        const result = await run<ImpactInspectOutput>("impact.inspect", { solutionId: OTHER_SOLUTION_ID, query: "demo_request" });
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(result.data.found).toBe(true);
@@ -188,7 +190,7 @@ describe("contrôleurs workspace.* et impact.inspect (offline — mock repositor
     });
 
     it("impact.inspect sans index construit répond WORKSPACE_INDEX_NOT_FOUND (négatif)", async () => {
-        const result = await run<ImpactInspectOutput>("impact.inspect", { solutionId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", query: "agl_demande" });
+        const result = await run<ImpactInspectOutput>("impact.inspect", { solutionId: "00000000-0000-4000-8000-000000000008", query: "demo_request" });
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("WORKSPACE_INDEX_NOT_FOUND");

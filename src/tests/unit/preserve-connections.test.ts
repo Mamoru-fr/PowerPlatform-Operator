@@ -24,7 +24,7 @@ describe("C1 — le push préserve les connexions du flow live", () => {
             connectionReferences: {
                 shared_commondataserviceforapps: {
                     runtimeSource: "embedded",
-                    connection: { connectionReferenceLogicalName: "agl_sharedcommondataserviceforapps_cdf1f" },
+                    connection: { connectionReferenceLogicalName: "demo_sharedcommondataserviceforapps_12345" },
                     api: { name: "shared_commondataserviceforapps" },
                 },
             },
@@ -37,15 +37,15 @@ describe("C1 — le push préserve les connexions du flow live", () => {
         const compiled = compileIR(dataverseIr());
         const preserved = preserveLiveConnectionReferences(compiled, liveClientdata, undefined);
         const refs = preserved.clientDataObject.properties.connectionReferences as Record<string, { connection?: { connectionReferenceLogicalName?: string } }>;
-        expect(refs.shared_commondataserviceforapps?.connection?.connectionReferenceLogicalName).toBe("agl_sharedcommondataserviceforapps_cdf1f");
+        expect(refs.shared_commondataserviceforapps?.connection?.connectionReferenceLogicalName).toBe("demo_sharedcommondataserviceforapps_12345");
         expect(JSON.parse(preserved.clientdata)).toEqual(preserved.clientDataObject);
     });
 
     it("IR avec connexions déclarées : elles gagnent (l'auteur a tranché)", () => {
-        const compiled = compileIR(dataverseIr({ shared_commondataserviceforapps: "agl_autre_reference" }));
-        const preserved = preserveLiveConnectionReferences(compiled, liveClientdata, { shared_commondataserviceforapps: "agl_autre_reference" });
+        const compiled = compileIR(dataverseIr({ shared_commondataserviceforapps: "demo_autre_reference" }));
+        const preserved = preserveLiveConnectionReferences(compiled, liveClientdata, { shared_commondataserviceforapps: "demo_autre_reference" });
         const refs = preserved.clientDataObject.properties.connectionReferences as Record<string, { connection?: { connectionReferenceLogicalName?: string } }>;
-        expect(refs.shared_commondataserviceforapps?.connection?.connectionReferenceLogicalName).toBe("agl_autre_reference");
+        expect(refs.shared_commondataserviceforapps?.connection?.connectionReferenceLogicalName).toBe("demo_autre_reference");
     });
 
     it("flow live sans refs (composes seuls) : comportement inchangé", () => {

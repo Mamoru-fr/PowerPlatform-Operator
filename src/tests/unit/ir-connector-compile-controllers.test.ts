@@ -19,7 +19,7 @@ import type { ConnectorInspectionReport } from "../../lib/connectors/inspect.js"
 import type { CompileArtifact } from "../../lib/compiler/model.js";
 import type { CompileRoundtripOutput } from "../../application/controllers/compile.js";
 
-const FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+const FLOW_ID = "00000000-0000-4000-8000-000000000001";
 
 const context: ApplicationContext = {
     auth: {
@@ -78,9 +78,9 @@ function minimalIR(): OperatorIR {
 
 /** YAML authoring réel (leçon C1) : le clientdata compilé porte un connecteur OpenAPI SharePoint. */
 const YAML_WITH_CONNECTIONS = `
-name: "224590 - Connexion branchée"
+name: "123456 - Connexion branchée"
 connections:
-  shared_sharepointonline: agl_sharedsharepointonline_b543e
+  shared_sharepointonline: demo_sharedsharepointonline_12345
 trigger:
   id: "trigger:manual"
   brick: core.manualTrigger
@@ -90,7 +90,7 @@ actions:
     brick: sharepoint.CreateSharingLink
     config:
       parameters:
-        dataset: "https://agl.example.sharepoint.com/sites/odyssee"
+        dataset: "https://example.sharepoint.com/sites/example"
         id: "file-guid-1"
         table: "Documents"
         permission/scope: "Anonymous"
@@ -144,7 +144,7 @@ describe("contrôleurs ir.import / connector.inspect (offline — mock repositor
         const compiled = compileIR(parseFlowYaml(YAML_WITH_CONNECTIONS));
         getFlowMock.mockResolvedValue({
             etag: "W/\"123\"",
-            body: { workflowid: FLOW_ID, name: "224590 - Connexion branchée", statecode: 0, statuscode: 1, modifiedon: "2026-12-01T10:00:00Z", clientdata: compiled.clientdata },
+            body: { workflowid: FLOW_ID, name: "123456 - Connexion branchée", statecode: 0, statuscode: 1, modifiedon: "2026-12-01T10:00:00Z", clientdata: compiled.clientdata },
         });
         const result = await run<ConnectorInspectionReport>("connector.inspect", { flowId: FLOW_ID });
         expect(result.ok).toBe(true);

@@ -15,7 +15,7 @@ $tests = @(
     "manual-trigger-regression.ps1",
     "patcher-regression.ps1",
     "fields-regression.ps1",
-    "odyssee-real-regression.ps1",
+    "live-solution-regression.ps1",
     "expression-legacy-regression.ps1",
     "code-first-regression.ps1",
     "flow-category-regression.ps1",

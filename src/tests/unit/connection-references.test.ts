@@ -9,16 +9,16 @@ import { importFlowToIR } from "../../lib/ir/importer.js";
  * C1 — Connection references (leçon Alexis : les flows créés arrivaient
  * sans connexion branchée). L'authoring déclare « connections: » (nom de
  * référence API -> référence de connexion de solution), le compilateur
- * émet la forme solution réelle du package Odyssée, l'importer lit les
+ * émet la forme solution, l'importer lit les
  * références existantes, et flow.create refuse tout connecteur sans
  * connexion en listant ce que l'environnement propose.
  */
 
 const YAML_WITH_CONNECTIONS = `
-name: "224590 - Connexion branchée"
+name: "123456 - Connexion branchée"
 connections:
-  shared_commondataserviceforapps: agl_sharedcommondataserviceforapps_cdf1f
-  shared_sharepointonline: agl_sharedsharepointonline_b543e
+  shared_commondataserviceforapps: demo_sharedcommondataserviceforapps_12345
+  shared_sharepointonline: demo_sharedsharepointonline_12345
 trigger:
   id: "trigger:manual"
   brick: core.manualTrigger
@@ -27,14 +27,14 @@ actions:
   - id: "actions/create_row"
     brick: dataverse.createRow
     config:
-      table: "agl_demande"
+      table: "demo_demande"
       fields:
-        agl_name: "test"
+        demo_name: "test"
   - id: "actions/share_link"
     brick: sharepoint.CreateSharingLink
     config:
       parameters:
-        dataset: "https://agl.example.sharepoint.com/sites/odyssee"
+        dataset: "https://example.sharepoint.com/sites/example"
         id: "file-guid-1"
         table: "Documents"
         permission/scope: "Anonymous"
@@ -49,21 +49,21 @@ describe("C1 — connection references (authoring -> compile -> import)", () => 
     it("le YAML authoring porte la section connections dans l'IR", () => {
         const ir = parseFlowYaml(YAML_WITH_CONNECTIONS);
         expect(ir.connections).toEqual({
-            shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f",
-            shared_sharepointonline: "agl_sharedsharepointonline_b543e",
+            shared_commondataserviceforapps: "demo_sharedcommondataserviceforapps_12345",
+            shared_sharepointonline: "demo_sharedsharepointonline_12345",
         });
     });
 
-    it("le compilateur émet la forme solution (référence logique) vue dans le package Odyssée", () => {
+    it("le compilateur émet la forme solution (référence logique)", () => {
         const ir = parseFlowYaml(YAML_WITH_CONNECTIONS);
         const compiled = compileIR(ir);
         const cr = compiled.clientDataObject.properties.connectionReferences as Record<string, unknown>;
         const dvRef = cr.shared_commondataserviceforapps as Record<string, unknown>;
         expect(dvRef.runtimeSource).toBe("embedded");
-        expect(dvRef.connection).toEqual({ connectionReferenceLogicalName: "agl_sharedcommondataserviceforapps_cdf1f" });
+        expect(dvRef.connection).toEqual({ connectionReferenceLogicalName: "demo_sharedcommondataserviceforapps_12345" });
         expect(dvRef.api).toEqual({ name: "shared_commondataserviceforapps" });
         const spRef = cr.shared_sharepointonline as Record<string, unknown>;
-        expect(spRef.connection).toEqual({ connectionReferenceLogicalName: "agl_sharedsharepointonline_b543e" });
+        expect(spRef.connection).toEqual({ connectionReferenceLogicalName: "demo_sharedsharepointonline_12345" });
     });
 
     it("sans connections: le comportement Invoker est inchangé (rétro-compatibilité)", () => {
@@ -87,7 +87,7 @@ actions:
                 connectionReferences: {
                     shared_commondataserviceforapps: {
                         runtimeSource: "embedded",
-                        connection: { connectionReferenceLogicalName: "agl_sharedcommondataserviceforapps_cdf1f" },
+                        connection: { connectionReferenceLogicalName: "demo_sharedcommondataserviceforapps_12345" },
                         api: { name: "shared_commondataserviceforapps" },
                     },
                 },
@@ -99,7 +99,7 @@ actions:
             schemaVersion: "1.0.0.0",
         });
         const ir = importFlowToIR("flow-1", "Live flow", clientdata);
-        expect(ir.connections).toEqual({ shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" });
+        expect(ir.connections).toEqual({ shared_commondataserviceforapps: "demo_sharedcommondataserviceforapps_12345" });
     });
 
     it("le round-trip reste équivalent avec connections déclarées", () => {

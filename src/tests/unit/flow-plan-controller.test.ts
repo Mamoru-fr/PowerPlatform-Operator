@@ -54,7 +54,7 @@ describe("contrôleur flow.plan (CommandResult — la chaîne complète)", () =>
             { id: "actions/new", brick: "core.compose", config: { value: "nouveau" } },
         ]);
         const result = await runCommand<FlowPlanInput, FlowPlanOutput>("flow.plan", {
-            flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e",
+            flowId: "00000000-0000-4000-8000-000000000001",
             proposedIR: proposed,
         });
         expect(result.ok).toBe(true);
@@ -72,7 +72,7 @@ describe("contrôleur flow.plan (CommandResult — la chaîne complète)", () =>
         // Le vrai client Dataverse lève OperatorError("DATAVERSE_NOT_FOUND") sur un 404.
         getFlowMock.mockRejectedValue(new OperatorError("DATAVERSE_NOT_FOUND", "Dataverse 404: not found"));
         const result = await runCommand<FlowPlanInput, FlowPlanOutput>("flow.plan", {
-            flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e",
+            flowId: "00000000-0000-4000-8000-000000000001",
             proposedIR: ir([{ id: "trigger:manual", brick: "core.manualTrigger" }]),
         });
         expect(result.ok).toBe(false);
@@ -86,7 +86,7 @@ describe("contrôleur flow.plan (CommandResult — la chaîne complète)", () =>
     it("n'importe quelle OperatorError du client remonte avec son code catalogué", async () => {
         getFlowMock.mockRejectedValue(new OperatorError("DATAVERSE_ETAG_CONFLICT", "Dataverse 412: etag mismatch"));
         const result = await runCommand<FlowPlanInput, FlowPlanOutput>("flow.plan", {
-            flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e",
+            flowId: "00000000-0000-4000-8000-000000000001",
             proposedIR: LIVE_IR,
         });
         expect(result.ok).toBe(false);
@@ -97,7 +97,7 @@ describe("contrôleur flow.plan (CommandResult — la chaîne complète)", () =>
 
     it("l'importer reçoit bien le clientdata du flow live (pas autre chose)", async () => {
         await runCommand<FlowPlanInput, FlowPlanOutput>("flow.plan", {
-            flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e",
+            flowId: "00000000-0000-4000-8000-000000000001",
             proposedIR: LIVE_IR,
         });
         expect(importFlowToIRMock).toHaveBeenCalledWith(

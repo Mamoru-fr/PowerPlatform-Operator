@@ -50,7 +50,7 @@ export const flowInspectCommand: ApplicationCommand<{ flowId: string }, FlowInsp
     effect: "READ",
     help: {
         input: "{ flowId: string } — an id from flow.list.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001" },
     },
     async execute(input): Promise<FlowInspectOutput> {
         const flowId = requireFlowId(input?.flowId);
@@ -78,7 +78,7 @@ export const flowGraphCommand: ApplicationCommand<{ flowId: string }, FlowGraphO
     effect: "READ",
     help: {
         input: "{ flowId: string } — an id from flow.list; returns the graph context (summary, nodes, edges).",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001" },
     },
     async execute(input): Promise<FlowGraphOutput> {
         const flowId = requireFlowId(input?.flowId);
