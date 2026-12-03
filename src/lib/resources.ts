@@ -1,8 +1,11 @@
 import { allPages } from "./dataverse/paging.js";
 import { buildFilter, envFilters, guid, type Filter } from "./dataverse/query.js";
 import { dv } from "./dataverse/client.js";
+import type { DvResult } from "./dataverse/client.js";
 import { OperatorError } from "./core/errors.js";
+import { isGuid } from "./core/identifiers.js";
 import { resolveComponentTypeMetadata } from "./solution-explorer.js";
+import type { TokenProvider } from "./auth/token-provider.js";
 const fields = {
     flow: new Set(["workflowid", "name", "statecode", "statuscode"]),
     solution: new Set(["solutionid", "uniquename", "friendlyname", "ismanaged", "version"]),
@@ -10,6 +13,53 @@ const fields = {
     component: new Set(["solutioncomponentid", "solutionid", "objectid", "componenttype"])
 };
 const q = (base: string, filters: string, order?: string) => `${base}${filters ? `&$filter=${encodeURIComponent(filters)}` : ""}${order ? `&$orderby=${order}` : ""}`;
+function dvWithProvider<T>(
+    path: string,
+    init?: RequestInit,
+    tokenProvider?: TokenProvider,
+): Promise<DvResult<T>> {
+    if (tokenProvider === undefined) {
+        return init === undefined ? dv<T>(path) : dv<T>(path, init);
+    }
+    return dv<T>(path, init ?? {}, { tokenProvider });
+}
+
+function allPagesWithProvider<T>(
+    path: string,
+    maxItems?: number,
+    tokenProvider?: TokenProvider,
+): Promise<T[]> {
+    if (tokenProvider === undefined) {
+        return maxItems === undefined ? allPages<T>(path) : allPages<T>(path, maxItems);
+    }
+    return allPages<T>(path, maxItems, { tokenProvider });
+}
+
+function isDeterministicDataverseRejection(error: unknown): boolean {
+    if (!(error instanceof OperatorError)) {
+        return false;
+    }
+    if (error.code === "DATAVERSE_NOT_FOUND" || error.code === "DATAVERSE_ETAG_CONFLICT") {
+        return true;
+    }
+    const status = /^DATAVERSE_HTTP_(\d{3})$/.exec(error.code)?.[1];
+    return status !== undefined && Number(status) >= 400 && Number(status) < 500 && Number(status) !== 408;
+}
+
+async function dispatchPossiblyAmbiguousWrite<T>(operation: string, dispatch: () => Promise<T>): Promise<T> {
+    try {
+        return await dispatch();
+    } catch (error: unknown) {
+        if (isDeterministicDataverseRejection(error)) {
+            throw error;
+        }
+        throw new OperatorError(
+            "WRITE_RESULT_UNCERTAIN",
+            `The ${operation} may have succeeded. Verify the result before retrying.`,
+        );
+    }
+}
+
 export async function listResource(kind: keyof typeof fields) {
     const extra = envFilters(fields[kind]);
     if ((kind === "component" || kind === "webresource") && extra.length === 0 && process.env.ALLOW_GLOBAL_SCAN !== "YES")
@@ -26,8 +76,162 @@ export async function listResource(kind: keyof typeof fields) {
     const componentAllowed = new Set(["solutioncomponentid", "_solutionid_value", "objectid", "componenttype"]);
     return allPages<Record<string, unknown>>(q("solutioncomponents?$select=solutioncomponentid,_solutionid_value,objectid,componenttype", buildFilter(componentFilters, componentAllowed)));
 }
-export async function inspectSolution(id: string) {
-    return (await dv<Record<string, unknown>>(`solutions(${guid(id)})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`)).body;
+export async function inspectSolution(id: string, tokenProvider?: TokenProvider) {
+    return (await dvWithProvider<Record<string, unknown>>(
+        `solutions(${guid(id)})?$select=solutionid,uniquename,friendlyname,ismanaged,version,modifiedon`,
+        undefined,
+        tokenProvider,
+    )).body;
+}
+
+export interface SolutionCreateInput {
+    uniquename: string;
+    friendlyName: string;
+    publisherId: string;
+    version?: string;
+}
+
+export interface SolutionComponentWriteInput {
+    solutionId: string;
+    componentType: number;
+    objectId: string;
+}
+
+export interface SolutionComponentAddInput extends SolutionComponentWriteInput {
+    addRequiredComponents?: boolean;
+}
+
+function requiredGuid(value: unknown, name: string): string {
+    if (typeof value !== "string") throw new Error(`${name} must be a GUID.`);
+    return guid(value);
+}
+
+function requiredPostWriteGuid(value: unknown, name: string, operation: string): string {
+    try {
+        return requiredGuid(value, name);
+    } catch {
+        throw new OperatorError(
+            "WRITE_RESULT_UNCERTAIN",
+            `The ${operation} may have succeeded, but Dataverse did not return a valid ${name}. Verify the result before retrying.`,
+        );
+    }
+}
+
+function componentWriteInput(input: SolutionComponentWriteInput): SolutionComponentWriteInput {
+    const solutionId = requiredGuid(input?.solutionId, "solutionId");
+    const objectId = requiredGuid(input?.objectId, "objectId");
+    if (!Number.isInteger(input?.componentType) || input.componentType < 0 || input.componentType > 2147483647) {
+        throw new Error("componentType must be a non-negative Int32.");
+    }
+    return { solutionId, objectId, componentType: input.componentType };
+}
+
+async function unmanagedSolutionName(solutionId: string, tokenProvider?: TokenProvider): Promise<string> {
+    const solution = await inspectSolution(solutionId, tokenProvider);
+    if (!solution || solution.ismanaged !== false) {
+        throw new Error("Solution must be explicitly unmanaged.");
+    }
+    if (typeof solution.uniquename !== "string" || !solution.uniquename.trim()) {
+        throw new Error("Solution unique name is missing.");
+    }
+    return solution.uniquename;
+}
+
+export async function createSolution(
+    input: SolutionCreateInput,
+    tokenProvider?: TokenProvider,
+): Promise<{ solutionId: string }> {
+    if (typeof input?.uniquename !== "string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(input.uniquename)) {
+        throw new Error("uniquename must start with a letter and contain only letters, numbers and underscores.");
+    }
+    if (typeof input.friendlyName !== "string" || !input.friendlyName.trim()) {
+        throw new Error("friendlyName is required.");
+    }
+    const publisherId = requiredGuid(input.publisherId, "publisherId");
+    if (input.version !== undefined && (typeof input.version !== "string" || !/^\d+(?:\.\d+){1,3}$/.test(input.version))) {
+        throw new Error("version must contain two to four numeric parts.");
+    }
+    const { body } = await dispatchPossiblyAmbiguousWrite(
+        "solution create",
+        () => dvWithProvider<{ solutionid?: unknown }>("solutions?$select=solutionid", {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({
+                uniquename: input.uniquename,
+                friendlyname: input.friendlyName,
+                "publisherid@odata.bind": `/publishers(${publisherId})`,
+                ...(input.version !== undefined ? { version: input.version } : {}),
+            }),
+        }, tokenProvider),
+    );
+    return {
+        solutionId: requiredPostWriteGuid(body?.solutionid, "created solutionid", "solution create"),
+    };
+}
+
+export async function addSolutionComponent(
+    input: SolutionComponentAddInput,
+    tokenProvider?: TokenProvider,
+): Promise<{ solutioncomponentid: string }> {
+    const component = componentWriteInput(input);
+    if (input.addRequiredComponents !== undefined && typeof input.addRequiredComponents !== "boolean") {
+        throw new Error("addRequiredComponents must be a boolean.");
+    }
+    const solutionName = await unmanagedSolutionName(component.solutionId, tokenProvider);
+    const { body } = await dispatchPossiblyAmbiguousWrite(
+        "solution component add",
+        () => dvWithProvider<{ id?: unknown }>("AddSolutionComponent", {
+            method: "POST",
+            body: JSON.stringify({
+                ComponentId: component.objectId,
+                ComponentType: component.componentType,
+                SolutionUniqueName: solutionName,
+                AddRequiredComponents: input.addRequiredComponents ?? false,
+            }),
+        }, tokenProvider),
+    );
+    return {
+        solutioncomponentid: requiredPostWriteGuid(body?.id, "solution component id", "solution component add"),
+    };
+}
+
+export async function removeSolutionComponent(
+    input: SolutionComponentWriteInput,
+    tokenProvider?: TokenProvider,
+): Promise<{ ok: true }> {
+    const component = componentWriteInput(input);
+    const solutionName = await unmanagedSolutionName(component.solutionId, tokenProvider);
+    const filter = buildFilter([
+        { field: "_solutionid_value", op: "eq", value: component.solutionId },
+        { field: "objectid", op: "eq", value: component.objectId },
+        { field: "componenttype", op: "eq", value: component.componentType },
+    ], new Set(["_solutionid_value", "objectid", "componenttype"]));
+    const componentQuery = q("solutioncomponents?$select=solutioncomponentid", filter);
+    const rows = await allPagesWithProvider<Record<string, unknown>>(componentQuery, undefined, tokenProvider);
+    if (rows.length !== 1) throw new Error("Expected exactly one matching solution component.");
+    requiredGuid(rows[0]?.solutioncomponentid, "solutioncomponentid");
+    await dispatchPossiblyAmbiguousWrite(
+        "solution component removal",
+        () => dvWithProvider("RemoveSolutionComponent", {
+            method: "POST",
+            body: JSON.stringify({
+                // The action uses the underlying object ID, despite the entity property name.
+                SolutionComponent: { "@odata.type": "Microsoft.Dynamics.CRM.solutioncomponent", solutioncomponentid: component.objectId },
+                ComponentType: component.componentType,
+                SolutionUniqueName: solutionName,
+            }),
+        }, tokenProvider),
+    );
+    let remaining: Record<string, unknown>[];
+    try {
+        remaining = await allPagesWithProvider<Record<string, unknown>>(componentQuery, undefined, tokenProvider);
+    } catch {
+        throw new OperatorError("WRITE_RESULT_UNCERTAIN", "The component removal was requested, but verification failed. Inspect the solution before retrying.");
+    }
+    if (remaining.length !== 0) {
+        throw new OperatorError("WRITE_RESULT_UNCERTAIN", "The component removal was requested, but the component is still present. Inspect the solution before retrying.");
+    }
+    return { ok: true };
 }
 
 type MetadataRow = Record<string, unknown>;
@@ -530,6 +734,71 @@ export async function inspectSolutionWebresource(webResourceId: string): Promise
     };
 }
 
+export interface WebresourceUploadInput {
+    webResourceId: string;
+    solutionId: string;
+    name: string;
+    type: number;
+    contentBase64: string;
+    acknowledgeSharedUnmanagedLayer: true;
+}
+
+export async function uploadWebresource(input: WebresourceUploadInput, tokenProvider: TokenProvider): Promise<{ webResourceId: string; published: false }> {
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some((key) => !["webResourceId", "solutionId", "name", "type", "contentBase64", "acknowledgeSharedUnmanagedLayer"].includes(key))) {
+        throw new Error("Invalid upload input.");
+    }
+    if (typeof input.webResourceId !== "string" || typeof input.solutionId !== "string") throw new Error("Both resource and solution IDs are required.");
+    const resourceId = guid(input.webResourceId);
+    const targetSolutionId = guid(input.solutionId);
+    if (resourceId === "00000000-0000-0000-0000-000000000000" || targetSolutionId === "00000000-0000-0000-0000-000000000000") throw new Error("IDs must not be empty GUIDs.");
+    if (typeof input.name !== "string" || input.name.length > 256 || !/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(input.name) || input.name.split("/").some((part) => part === "" || part === "." || part === "..")) {
+        throw new Error("Invalid webresource name.");
+    }
+    if (!Number.isInteger(input.type) || input.type < 1 || input.type > 12) throw new Error("Invalid webresource type.");
+    if (typeof input.contentBase64 !== "string" || input.contentBase64.length > 5_592_408 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(input.contentBase64) ||
+        Buffer.from(input.contentBase64, "base64").toString("base64") !== input.contentBase64) {
+        throw new Error("Content must be canonical base64 and at most 4 MiB.");
+    }
+    if (Buffer.byteLength(input.contentBase64, "base64") > 4 * 1024 * 1024) throw new Error("Content exceeds 4 MiB.");
+    if (input.acknowledgeSharedUnmanagedLayer !== true) throw new Error("The shared unmanaged layer must be acknowledged.");
+
+    const solution = await dv<Record<string, unknown>>(
+        `solutions(${targetSolutionId})?$select=solutionid,uniquename,ismanaged`, {}, { tokenProvider },
+    );
+    if (!solution.body || typeof solution.body.solutionid !== "string" ||
+        solution.body.solutionid.toLowerCase() !== targetSolutionId || solution.body.ismanaged !== false ||
+        typeof solution.body.uniquename !== "string" || !/^[A-Za-z0-9_]+$/.test(solution.body.uniquename)) {
+        throw new Error("The specified unmanaged solution could not be verified.");
+    }
+    let response: DvResult<Record<string, unknown>>;
+    try {
+        response = await dv<Record<string, unknown>>("webresourceset?$select=webresourceid", {
+            method: "POST",
+            headers: { "MSCRM.SolutionUniqueName": solution.body.uniquename, Prefer: "return=representation" },
+            body: JSON.stringify({ webresourceid: resourceId, name: input.name, webresourcetype: input.type, content: input.contentBase64 }),
+        }, { tokenProvider });
+    } catch (error: unknown) {
+        if (error instanceof OperatorError && (
+            error.code === "DATAVERSE_NOT_FOUND" ||
+            error.code === "DATAVERSE_ETAG_CONFLICT" ||
+            /^DATAVERSE_HTTP_4(?!08)\d\d$/.test(error.code)
+        )) {
+            throw new OperatorError(error.code, "Dataverse rejected the webresource create request.");
+        }
+        throw new OperatorError("WEBRESOURCE_CREATE_UNCERTAIN", "The create may have succeeded. Inspect the specified ID before retrying; no publication was attempted.");
+    }
+    const returnedId = response.body?.webresourceid;
+    if (typeof returnedId === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(returnedId) && returnedId.toLowerCase() !== resourceId) {
+        throw new OperatorError("WEBRESOURCE_CREATE_UNCERTAIN", `The create may have succeeded with unexpected ID ${returnedId}. Inspect both IDs before retrying; no publication was attempted.`);
+    }
+    if (response.status !== 201 || typeof returnedId !== "string" || returnedId.toLowerCase() !== resourceId) {
+        throw new OperatorError("WEBRESOURCE_CREATE_UNCERTAIN", "The create may have succeeded but its identifier could not be verified. Inspect the specified ID before retrying; no publication was attempted.");
+    }
+    return { webResourceId: resourceId, published: false };
+}
+
 export async function listSolutionViews(solutionId: string): Promise<SolutionViewSummary[]> {
     const ids = await getSolutionComponentIds(solutionId, 26);
     const rows = await getRowsByIds(
@@ -899,6 +1168,462 @@ export async function inspectTable(logicalName: string) {
         oneToManyRelationships,
         optionSets,
     };
+}
+
+export interface TableRowListResult {
+    rows: MetadataRow[];
+    count: number;
+}
+
+export type TableRowListFilter = Filter;
+
+export interface TableRowListInput {
+    entitySet: string;
+    select?: string[];
+    filter?: TableRowListFilter[];
+    top?: number;
+}
+
+export interface TableRowGetResult {
+    row: MetadataRow;
+    etag: string;
+}
+
+export interface TableRowWriteResult {
+    id: string;
+    etag: string;
+}
+
+const rowIdentifierPattern = /^[A-Za-z][A-Za-z0-9_]*$/;
+const rowEtagPattern = /^(?:W\/)?"[^"\r\n]*"$/;
+export const DEFAULT_TABLE_ROW_LIST_TOP = 100;
+export const MAX_TABLE_ROW_LIST_TOP = 500;
+
+function requireRowEntitySet(value: unknown): string {
+    if (typeof value !== "string" || !rowIdentifierPattern.test(value)) {
+        throw new OperatorError("ROW_ENTITY_SET_INVALID", "entitySet must be a valid Dataverse entity-set identifier.");
+    }
+    return value;
+}
+
+function requireRowId(value: unknown): string {
+    if (typeof value !== "string") {
+        throw new OperatorError("ROW_ID_INVALID", "id must be a GUID.");
+    }
+    try {
+        return guid(value);
+    } catch {
+        throw new OperatorError("ROW_ID_INVALID", "id must be a GUID.");
+    }
+}
+
+function requireRowFields(value: unknown): MetadataRow {
+    if (!isRecord(value) || Object.keys(value).length === 0) {
+        throw new OperatorError("ROW_FIELDS_INVALID", "fields must be a non-empty object.");
+    }
+    for (const field of Object.keys(value)) {
+        if (!rowIdentifierPattern.test(field)) {
+            throw new OperatorError("ROW_FIELD_INVALID", `Invalid Dataverse field identifier '${field}'.`);
+        }
+    }
+    return value;
+}
+
+function validRowEtag(value: unknown): value is string {
+    return typeof value === "string" && rowEtagPattern.test(value.trim());
+}
+
+function responseRowEtag(body: unknown, headerEtag: string | null, writeAction?: "create" | "update"): string {
+    const bodyEtag = isRecord(body) ? body["@odata.etag"] : undefined;
+    if (validRowEtag(bodyEtag)) {
+        return bodyEtag.trim();
+    }
+    if (validRowEtag(headerEtag)) {
+        return headerEtag.trim();
+    }
+    const message = writeAction
+        ? `The row ${writeAction} may have succeeded, but Dataverse returned no valid ETag. Verify the row before retrying.`
+        : "Dataverse did not return a valid row ETag.";
+    throw new OperatorError("ROW_ETAG_MISSING", message);
+}
+
+function requireUpdateEtag(value: unknown): string {
+    if (!validRowEtag(value)) {
+        throw new OperatorError("ROW_ETAG_INVALID", "A non-wildcard row ETag is required for update.");
+    }
+    return value.trim();
+}
+
+function rowListTop(value: unknown): number {
+    if (value === undefined) {
+        return DEFAULT_TABLE_ROW_LIST_TOP;
+    }
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > MAX_TABLE_ROW_LIST_TOP) {
+        throw new OperatorError(
+            "ROW_TOP_INVALID",
+            `top must be an integer between 1 and ${MAX_TABLE_ROW_LIST_TOP}.`,
+        );
+    }
+    return value;
+}
+
+function rowListSelect(value: unknown): string[] | undefined {
+    if (value === undefined) {
+        return undefined;
+    }
+    if (!Array.isArray(value) || value.length === 0) {
+        throw new OperatorError("ROW_SELECT_INVALID", "select must be a non-empty array of valid Dataverse field identifiers.");
+    }
+    const selectedFields: string[] = [];
+    for (const field of value) {
+        if (typeof field !== "string" || !rowIdentifierPattern.test(field)) {
+            throw new OperatorError("ROW_SELECT_INVALID", "select must be a non-empty array of valid Dataverse field identifiers.");
+        }
+        selectedFields.push(field);
+    }
+    return [...new Set(selectedFields)];
+}
+
+function isRowFilterScalar(value: unknown): value is string | number | boolean {
+    return typeof value === "string" ||
+        typeof value === "boolean" ||
+        (typeof value === "number" && Number.isFinite(value));
+}
+
+function rowListFilters(value: unknown): TableRowListFilter[] {
+    if (value === undefined) {
+        return [];
+    }
+    if (!Array.isArray(value)) {
+        throw new OperatorError("ROW_FILTER_INVALID", "filter must be an array of structured filter objects.");
+    }
+    return value.map((filter): TableRowListFilter => {
+        if (!isRecord(filter) ||
+            typeof filter.field !== "string" ||
+            !rowIdentifierPattern.test(filter.field) ||
+            (filter.op !== "eq" && filter.op !== "contains") ||
+            !isRowFilterScalar(filter.value) ||
+            (filter.op === "contains" && typeof filter.value !== "string")) {
+            throw new OperatorError("ROW_FILTER_INVALID", "filter entries require a valid field, eq/contains operator, and scalar value.");
+        }
+        return {
+            field: filter.field,
+            op: filter.op,
+            value: filter.value,
+        };
+    });
+}
+
+export async function listTableRows(
+    input: TableRowListInput,
+    tokenProvider?: TokenProvider,
+): Promise<TableRowListResult> {
+    const entitySet = requireRowEntitySet(input?.entitySet);
+    const select = rowListSelect(input?.select);
+    const filters = rowListFilters(input?.filter);
+    const top = rowListTop(input?.top);
+    const query: string[] = [];
+    if (select) {
+        query.push(`$select=${select.join(",")}`);
+    }
+    if (filters.length > 0) {
+        const allowedFilterFields = new Set(filters.map((filter) => filter.field));
+        const filter = buildFilter(filters, allowedFilterFields);
+        query.push(`$filter=${encodeURIComponent(filter)}`);
+    }
+    query.push(`$top=${top}`);
+    const rows = await allPagesWithProvider<MetadataRow>(`${entitySet}?${query.join("&")}`, top, tokenProvider);
+    const limitedRows = rows.slice(0, top);
+    return { rows: limitedRows, count: limitedRows.length };
+}
+
+export async function getTableRow(
+    entitySetValue: unknown,
+    idValue: unknown,
+    tokenProvider?: TokenProvider,
+): Promise<TableRowGetResult> {
+    const entitySet = requireRowEntitySet(entitySetValue);
+    const id = requireRowId(idValue);
+    const result = await dvWithProvider<MetadataRow>(`${entitySet}(${id})`, undefined, tokenProvider);
+    if (!isRecord(result.body)) {
+        throw new OperatorError("ROW_NOT_FOUND", "Dataverse did not return a row representation.");
+    }
+    return { row: result.body, etag: responseRowEtag(result.body, result.etag) };
+}
+
+async function resolveRowPrimaryIdAttribute(entitySet: string, tokenProvider?: TokenProvider): Promise<string> {
+    const query = `EntityDefinitions?$select=EntitySetName,LogicalName,PrimaryIdAttribute&$filter=${encodeURIComponent(`EntitySetName eq '${entitySet}'`)}`;
+    const definitions = await allPagesWithProvider<MetadataRow>(query, undefined, tokenProvider);
+    const definition = definitions.find((item) => item.EntitySetName === entitySet);
+    if (!definition) {
+        throw new OperatorError("ROW_ENTITY_SET_NOT_FOUND", `No Dataverse table metadata matched entity set '${entitySet}'.`);
+    }
+    const primaryIdAttribute = definition.PrimaryIdAttribute;
+    if (typeof primaryIdAttribute !== "string" || !rowIdentifierPattern.test(primaryIdAttribute)) {
+        throw new OperatorError("ROW_PRIMARY_ID_ATTRIBUTE_INVALID", "Dataverse table metadata did not contain a valid PrimaryIdAttribute.");
+    }
+    return primaryIdAttribute;
+}
+
+export async function createTableRow(
+    entitySetValue: unknown,
+    fieldsValue: unknown,
+    tokenProvider?: TokenProvider,
+): Promise<TableRowWriteResult> {
+    const entitySet = requireRowEntitySet(entitySetValue);
+    const rowValues = requireRowFields(fieldsValue);
+    const primaryIdAttribute = await resolveRowPrimaryIdAttribute(entitySet, tokenProvider);
+    const result: DvResult<MetadataRow> = await dispatchPossiblyAmbiguousWrite(
+        "row create",
+        () => dvWithProvider<MetadataRow>(entitySet, {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(rowValues),
+        }, tokenProvider),
+    );
+    if (!isRecord(result.body)) {
+        throw new OperatorError(
+            "ROW_CREATE_REPRESENTATION_MISSING",
+            "The row create may have succeeded, but Dataverse returned no representation. Verify whether the row exists before retrying.",
+        );
+    }
+    let id: string;
+    try {
+        id = requireRowId(result.body[primaryIdAttribute]);
+    } catch {
+        throw new OperatorError(
+            "ROW_CREATE_ID_MISSING",
+            `The row create may have succeeded, but Dataverse returned no valid '${primaryIdAttribute}' ID. Verify whether the row exists before retrying.`,
+        );
+    }
+    return { id, etag: responseRowEtag(result.body, result.etag, "create") };
+}
+
+export async function updateTableRow(
+    entitySetValue: unknown,
+    idValue: unknown,
+    fieldsValue: unknown,
+    etagValue: unknown,
+    tokenProvider?: TokenProvider,
+): Promise<TableRowWriteResult> {
+    const entitySet = requireRowEntitySet(entitySetValue);
+    const id = requireRowId(idValue);
+    const rowValues = requireRowFields(fieldsValue);
+    const etag = requireUpdateEtag(etagValue);
+    const result: DvResult<MetadataRow> = await dispatchPossiblyAmbiguousWrite(
+        "row update",
+        () => dvWithProvider<MetadataRow>(`${entitySet}(${id})`, {
+            method: "PATCH",
+            headers: { "If-Match": etag, Prefer: "return=representation" },
+            body: JSON.stringify(rowValues),
+        }, tokenProvider),
+    );
+    return { id, etag: responseRowEtag(result.body, result.etag, "update") };
+}
+
+export interface TableStringColumn {
+    logicalName: string;
+    displayName: string;
+    type: "string";
+    maxLength: number;
+}
+
+export interface TableCreateInput {
+    solutionId: string;
+    logicalName: string;
+    displayName: string;
+    pluralDisplayName: string;
+    languageCode: number;
+    primaryName: Omit<TableStringColumn, "type">;
+    columns: TableStringColumn[];
+}
+
+export interface TableColumnAddInput {
+    solutionId: string;
+    logicalName: string;
+    languageCode: number;
+    column: TableStringColumn;
+}
+
+function invalid(message: string): never {
+    throw new OperatorError("TABLE_SCHEMA_INPUT_INVALID", message);
+}
+
+function object(value: unknown, allowedFields: string[], name: string): asserts value is Record<string, unknown> {
+    if (typeof value !== "object" || value === null || Array.isArray(value) ||
+        Object.keys(value).some((key) => !allowedFields.includes(key))) {
+        invalid(`${name} must be an object containing only supported fields.`);
+    }
+}
+
+function customName(value: unknown, name: string): asserts value is string {
+    if (typeof value !== "string" || value.length > 50 || !/^[a-z][a-z0-9]*_[a-z][a-z0-9_]*$/.test(value)) {
+        invalid(`${name} must be a lowercase prefixed Dataverse name of at most 50 characters.`);
+    }
+}
+
+function validateSchemaLabel(value: unknown, name: string): asserts value is string {
+    if (typeof value !== "string" || value.trim() !== value || value.length < 1 || value.length > 200 ||
+        [...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) {
+        invalid(`${name} must be a non-empty label of at most 200 characters without control characters.`);
+    }
+}
+
+function language(value: unknown): asserts value is number {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 65535) {
+        invalid("languageCode must be a positive LCID.");
+    }
+}
+
+function validateSchemaSolutionId(value: unknown): asserts value is string {
+    if (typeof value !== "string" || !isGuid(value)) invalid("solutionId must be a GUID.");
+}
+
+function column(value: unknown, primary: boolean): void {
+    object(value, primary ? ["logicalName", "displayName", "maxLength"] : ["logicalName", "displayName", "type", "maxLength"], primary ? "primaryName" : "column");
+    customName(value.logicalName, "column logicalName");
+    validateSchemaLabel(value.displayName, "column displayName");
+    if (!primary && value.type !== "string") invalid("Only string columns are supported.");
+    if (typeof value.maxLength !== "number" || !Number.isInteger(value.maxLength) || value.maxLength < 1 || value.maxLength > (primary ? 850 : 4000)) {
+        invalid("column maxLength is outside the supported range.");
+    }
+}
+
+function validateCreate(input: unknown): asserts input is TableCreateInput {
+    object(input, ["solutionId", "logicalName", "displayName", "pluralDisplayName", "languageCode", "primaryName", "columns"], "input");
+    validateSchemaSolutionId(input.solutionId);
+    customName(input.logicalName, "logicalName");
+    validateSchemaLabel(input.displayName, "displayName");
+    validateSchemaLabel(input.pluralDisplayName, "pluralDisplayName");
+    language(input.languageCode);
+    column(input.primaryName, true);
+    if (!Array.isArray(input.columns) || input.columns.length > 100) invalid("columns must be an array of at most 100 text columns.");
+    for (const item of input.columns) column(item, false);
+    const names = [input.primaryName, ...input.columns].map((item) => {
+        object(item, ["logicalName", "displayName", "type", "maxLength"], "column");
+        return item.logicalName;
+    });
+    if (new Set(names).size !== names.length) invalid("Column names must be distinct.");
+}
+
+function validateAdd(input: unknown): asserts input is TableColumnAddInput {
+    object(input, ["solutionId", "logicalName", "languageCode", "column"], "input");
+    validateSchemaSolutionId(input.solutionId);
+    if (typeof input.logicalName !== "string" || input.logicalName.length > 50 || !/^[a-z][a-z0-9_]*$/.test(input.logicalName)) {
+        invalid("logicalName must be a lowercase Dataverse table name.");
+    }
+    language(input.languageCode);
+    column(input.column, false);
+}
+
+async function unmanagedSolution(id: string, tokenProvider?: TokenProvider): Promise<string> {
+    const solution = await inspectSolution(id, tokenProvider);
+    if (!solution || solution.ismanaged !== false || typeof solution.uniquename !== "string" ||
+        !/^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(solution.uniquename) ||
+        ["default", "active", "commondataservicesdefaultsolution"].includes(solution.uniquename.toLowerCase())) {
+        throw new OperatorError("TABLE_SCHEMA_SOLUTION_INVALID", "Select an existing, explicitly unmanaged, non-default solution with a valid unique name.");
+    }
+    return solution.uniquename;
+}
+
+function localized(text: string, languageCode: number) {
+    return {
+        "@odata.type": "Microsoft.Dynamics.CRM.Label",
+        LocalizedLabels: [{ "@odata.type": "Microsoft.Dynamics.CRM.LocalizedLabel", Label: text, LanguageCode: languageCode }],
+    };
+}
+
+function stringAttribute(input: Omit<TableStringColumn, "type">, languageCode: number, primary: boolean) {
+    return {
+        "@odata.type": "Microsoft.Dynamics.CRM.StringAttributeMetadata",
+        AttributeType: "String",
+        AttributeTypeName: { Value: "StringType" },
+        SchemaName: input.logicalName,
+        DisplayName: localized(input.displayName, languageCode),
+        RequiredLevel: { Value: "None", CanBeChanged: true, ManagedPropertyLogicalName: "canmodifyrequirementlevelsettings" },
+        FormatName: { Value: "Text" },
+        MaxLength: input.maxLength,
+        ...(primary ? { IsPrimaryName: true } : {}),
+    };
+}
+
+async function findTable(logicalName: string, tokenProvider?: TokenProvider): Promise<string> {
+    const filter = buildFilter([{ field: "LogicalName", op: "eq", value: logicalName }], new Set(["LogicalName"]));
+    const rows = await allPagesWithProvider<Record<string, unknown>>(
+        `EntityDefinitions?$select=MetadataId,LogicalName&$filter=${encodeURIComponent(filter)}`,
+        undefined,
+        tokenProvider,
+    );
+    if (rows.length !== 1 || rows[0]?.LogicalName !== logicalName || typeof rows[0]?.MetadataId !== "string" || !isGuid(rows[0].MetadataId)) {
+        throw new OperatorError("TABLE_SCHEMA_TABLE_NOT_FOUND", "Expected exactly one table with valid matching metadata.");
+    }
+    return guid(rows[0].MetadataId);
+}
+
+async function postMetadata(path: string, name: string, body: unknown, tokenProvider?: TokenProvider): Promise<void> {
+    try {
+        await dvWithProvider(path, {
+            method: "POST",
+            headers: { "MSCRM.SolutionUniqueName": name },
+            body: JSON.stringify(body),
+        }, tokenProvider);
+    } catch (error: unknown) {
+        if (error instanceof OperatorError && /^DATAVERSE_HTTP_4(?!08)\d\d$/.test(error.code)) throw error;
+        throw new OperatorError("TABLE_SCHEMA_WRITE_UNVERIFIED", "The metadata write may have succeeded; inspect Dataverse before retrying.", {
+            cause: error instanceof Error ? error.message : String(error),
+        });
+    }
+}
+
+export async function createTable(input: TableCreateInput, tokenProvider?: TokenProvider): Promise<{ metadataId: string }> {
+    validateCreate(input);
+    const name = await unmanagedSolution(input.solutionId, tokenProvider);
+    await postMetadata("EntityDefinitions", name, {
+        "@odata.type": "Microsoft.Dynamics.CRM.EntityMetadata",
+        SchemaName: input.logicalName,
+        DisplayName: localized(input.displayName, input.languageCode),
+        DisplayCollectionName: localized(input.pluralDisplayName, input.languageCode),
+        OwnershipType: "UserOwned",
+        IsActivity: false,
+        HasActivities: false,
+        HasNotes: false,
+        Attributes: [
+            stringAttribute(input.primaryName, input.languageCode, true),
+            ...input.columns.map((item) => stringAttribute(item, input.languageCode, false)),
+        ],
+    }, tokenProvider);
+    try {
+        return { metadataId: await findTable(input.logicalName, tokenProvider) };
+    } catch {
+        throw new OperatorError("TABLE_SCHEMA_CREATE_UNVERIFIED", "The table may have been created, but its metadata ID could not be verified; inspect Dataverse before retrying.");
+    }
+}
+
+export async function addTableColumn(input: TableColumnAddInput, tokenProvider?: TokenProvider): Promise<{ ok: true }> {
+    validateAdd(input);
+    const name = await unmanagedSolution(input.solutionId, tokenProvider);
+    const metadataId = await findTable(input.logicalName, tokenProvider);
+    const filter = buildFilter([
+        { field: "_solutionid_value", op: "eq", value: guid(input.solutionId) },
+        { field: "componenttype", op: "eq", value: 1 },
+        { field: "objectid", op: "eq", value: metadataId },
+    ], new Set(["_solutionid_value", "componenttype", "objectid"]));
+    const components = await allPagesWithProvider<Record<string, unknown>>(
+        `solutioncomponents?$select=objectid&$filter=${encodeURIComponent(filter)}`,
+        undefined,
+        tokenProvider,
+    );
+    if (components.length !== 1 || typeof components[0]?.objectid !== "string" ||
+        !isGuid(components[0].objectid) || guid(components[0].objectid) !== metadataId) {
+        throw new OperatorError("TABLE_SCHEMA_NOT_IN_SOLUTION", "The table is not unambiguously a component of the selected solution.");
+    }
+    await postMetadata(
+        `EntityDefinitions(${metadataId})/Attributes`,
+        name,
+        stringAttribute(input.column, input.languageCode, false),
+        tokenProvider,
+    );
+    return { ok: true };
 }
 
 const normalize = (resourceType: string, row: Record<string, unknown>) => ({ resourceType, id: row.workflowid ?? row.solutionid ?? row.webresourceid, name: row.name ?? row.friendlyname ?? row.displayname ?? row.uniquename, modifiedOn: row.modifiedon ?? null, logicalName: row.uniquename ?? null, raw: row });

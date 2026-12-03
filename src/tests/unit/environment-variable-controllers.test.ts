@@ -43,6 +43,7 @@ const VALUES = [
         _environmentvariabledefinitionid_value: "00000000-0000-4000-8000-000000000001",
         value: "https://current.example",
         createdon: "2026-12-01T10:00:00Z",
+        "@odata.etag": 'W/"42"',
     },
 ];
 
@@ -73,7 +74,13 @@ describe("contrôleurs environment-variable.* READ (offline — mock paging, rep
             expect(variable.schemaName).toBe("demo_SiteUrl");
             expect(variable.currentValue).toBe("https://current.example");
             expect(variable.effectiveValue).toBe("https://current.example");
+            expect(variable.valueEtag).toBe('W/"42"');
         }
+        expect(allPagesMock).toHaveBeenCalledWith(
+            expect.stringContaining("environmentvariablevalues?"),
+            undefined,
+            { tokenProvider: context.auth.tokenProvider },
+        );
     });
 
     it("environment-variable.resolve résout une variable par schema name", async () => {

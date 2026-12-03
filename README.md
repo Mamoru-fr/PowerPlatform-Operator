@@ -271,6 +271,21 @@ La régression live indique le nombre d'échecs d'import sans afficher les ident
 | Briques | `brick:list` `command:list` `maintainability:check` | READ |
 | Régression | `regression:all` `regression:matrix` + 15 suites dédiées par brique | local |
 
+Les commandes du registre MCP sont décrites dans la [référence](docs/reference/commands.md).
+L'export de solution crée un ZIP local sensible non chiffré : il ne contient
+que les personnalisations publiées et ne garantit pas une restauration complète.
+`solution.pack` crée aussi un ZIP potentiellement sensible ; ses permissions sont
+limitées au propriétaire sur POSIX, mais aucune garantie d'ACL Windows n'est établie.
+`solution.import` démarre un import asynchrone après double confirmation ;
+son acceptation ne prouve pas sa réussite. Des flows importés peuvent être activés
+et des personnalisations unmanaged partagées écrasées, même avec les options
+utilisées. `solution.import.status` indique la progression et les dates, sans
+déduire le succès ; la table Dataverse utilisée est marquée à usage interne par
+Microsoft. Un import vide ainsi que la réimportation et l'installation d'une
+webresource synthétique ont été vérifiés en live, pas tous les types de
+composants. La publication isolée d'une solution et la suppression avec
+restauration sur 30 jours ne sont pas encore disponibles.
+
 ---
 
 ## 9. Qualité — les gates et les preuves
@@ -425,7 +440,7 @@ Oui — et c'est un objectif de conception : toute sortie d'IA est un IR soumis 
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture cible : un cœur, trois clients ; IR versionnée ; UI recommandée |
 | [docs/reference/bricks.md](docs/reference/bricks.md) | **Généré** — catalogue des 38 briques depuis le registre réel (`npm run docs:reference`) |
-| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des 37 commandes avec leur effect (READ/WRITE/CRITICAL) |
+| [docs/reference/commands.md](docs/reference/commands.md) | **Généré** — catalogue des commandes avec leur effect (READ/WRITE/CRITICAL) |
 | [docs/reference/authoring.md](docs/reference/authoring.md) | **Maintenu** — guide complet : créer un flow de A à Z, modifier un flow existant, connection references, scaffold de connecteur, gates |
 
 ---

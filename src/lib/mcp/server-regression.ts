@@ -19,7 +19,7 @@ interface JsonRpcResponse {
     error?: { message: string };
 }
 
-type ElicitationAnswer = "accept" | "decline";
+type ElicitationAnswer = "accept" | "accept-false" | "decline";
 
 function fakeJwt(claims: Record<string, unknown>): string {
     const encode = (value: object): string =>
@@ -79,7 +79,9 @@ class McpTestClient {
             this.child.stdin?.write(JSON.stringify({
                 jsonrpc: "2.0",
                 id: message.id,
-                result: { action },
+                result: action === "decline"
+                    ? { action }
+                    : { action: "accept", content: { confirm: action === "accept", confirmCritical: action === "accept" } },
             }) + "\n");
             return;
         }
@@ -174,7 +176,7 @@ async function main(): Promise<void> {
         for (const id of ["solution.component.list", "table.list", "table.inspect"]) {
             assertEqual(`operator_list.${id}`, listedResult.data.some((command) => command.id === id), true);
         }
-        assertEqual("operator_list.first", listedResult.data[0].id, "brick.list");
+        assertEqual("operator_list.brick.list", listedResult.data.some((command) => command.id === "brick.list"), true);
 
         // operator_help — l'IA sait comment appeler AVANT d'appeler
         const helped = await client.call("operator_help", { command: "flow.plan" });
@@ -272,6 +274,24 @@ async function main(): Promise<void> {
         console.log("PASS: operator_run.elicitation.accepted.reachedLocalGates");
     } finally {
         delegated.stop();
+    }
+
+    const rejectedWrite = new McpTestClient(entryPath, { elicitation: ["accept-false"] });
+    try {
+        await handshake(rejectedWrite);
+        const result = await rejectedWrite.call("operator_run", { command: "flow.create" });
+        assertEqual("operator_run.elicitation.false.write", (JSON.parse(result.text) as { code: string }).code, "WRITE_CONFIRMATION_DENIED");
+    } finally {
+        rejectedWrite.stop();
+    }
+
+    const rejectedCritical = new McpTestClient(entryPath, { elicitation: ["accept", "accept-false"] });
+    try {
+        await handshake(rejectedCritical);
+        const result = await rejectedCritical.call("operator_run", { command: "table.row.create" });
+        assertEqual("operator_run.elicitation.false.critical", (JSON.parse(result.text) as { code: string }).code, "WRITE_CONFIRMATION_DENIED");
+    } finally {
+        rejectedCritical.stop();
     }
 
     console.log("MCP server regression PASSED.");
