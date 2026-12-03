@@ -62,6 +62,73 @@ export interface SolutionTableSummary {
     metadataId: string;
 }
 
+export interface PowerPageTreeNode {
+    id: string;
+    name: string | null;
+    title: string | null;
+    partialUrl: string | null;
+    displayOrder: number | null;
+    isRoot: boolean;
+    children: PowerPageTreeNode[];
+}
+
+export interface PowerPagesSiteTree {
+    id: string;
+    name: string | null;
+    pages: PowerPageTreeNode[];
+}
+
+export interface PowerPagesOrphanedPage {
+    siteId: string;
+    page: PowerPageTreeNode;
+    parentPageId: string;
+}
+
+export interface SolutionAppSummary {
+    kind: "canvas" | "model-driven";
+    id: string;
+    name: string | null;
+    uniqueName: string | null;
+}
+
+export interface SolutionWebresourceSummary {
+    id: string;
+    name: string;
+    type: number | null;
+}
+
+export interface SolutionViewSummary {
+    id: string;
+    name: string;
+    target: string | null;
+}
+
+export interface SolutionOptionSetSummary {
+    id: string;
+    name: string;
+    isGlobal: boolean;
+    type: string | null;
+    options: MetadataRow[];
+}
+
+export interface SolutionRoleSummary {
+    kind: "field-security-profile" | "role";
+    id: string;
+    name: string;
+}
+
+export interface SolutionBotComponentSummary {
+    id: string;
+    name: string | null;
+}
+
+export interface SolutionBotSummary {
+    id: string;
+    name: string | null;
+    uniqueName: string | null;
+    components: SolutionBotComponentSummary[];
+}
+
 function isRecord(value: unknown): value is MetadataRow {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -99,6 +166,50 @@ function uniqueIds(rows: readonly MetadataRow[]): string[] {
         .map((row) => row.objectid)
         .filter((id): id is string => typeof id === "string")
         .map((id) => guid(id)))];
+}
+
+async function getSolutionComponentIds(solutionId: string, componentType: number): Promise<string[]> {
+    const id = guid(solutionId);
+    if (!Number.isSafeInteger(componentType) || componentType < 0) {
+        throw new Error("componentType must be a non-negative integer.");
+    }
+    const components = await allPages<MetadataRow>(queryWithFilter(
+        "solutioncomponents?$select=objectid,componenttype",
+        `_solutionid_value eq ${id} and componenttype eq ${componentType}`,
+    ));
+    return uniqueIds(components);
+}
+
+async function getRowsByIds(
+    entitySet: string,
+    idField: string,
+    select: string,
+    ids: readonly string[],
+): Promise<MetadataRow[]> {
+    const rows: MetadataRow[] = [];
+    for (const batch of batches(ids, 20)) {
+        const filter = batch.map((id) => `${idField} eq ${guid(id)}`).join(" or ");
+        rows.push(...await allPages<MetadataRow>(queryWithFilter(
+            `${entitySet}?$select=${select}`,
+            filter,
+        )));
+    }
+    const foundIds = new Set(rows
+        .map((row) => row[idField])
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => guid(id)));
+    if (ids.some((id) => !foundIds.has(guid(id)))) {
+        throw new Error(`Dataverse did not return every requested ${entitySet} row.`);
+    }
+    return rows;
+}
+
+function requiredRecordString(row: MetadataRow, field: string, entity: string): string {
+    const value = row[field];
+    if (typeof value !== "string" || value === "") {
+        throw new Error(`Dataverse ${entity} row is missing '${field}'.`);
+    }
+    return value;
 }
 
 async function entityDefinitionsByMetadataId(metadataIds: readonly string[]): Promise<MetadataRow[]> {
@@ -292,6 +403,392 @@ export async function listSolutionTables(solutionId: string): Promise<SolutionTa
             metadataId: guid(table.MetadataId),
         };
     }).toSorted((left, right) => left.logicalName.localeCompare(right.logicalName));
+}
+
+export async function listSolutionApps(solutionId: string): Promise<SolutionAppSummary[]> {
+    const [modelDrivenIds, canvasIds] = await Promise.all([
+        getSolutionComponentIds(solutionId, 80),
+        getSolutionComponentIds(solutionId, 300),
+    ]);
+    const [modelDrivenRows, canvasRows] = await Promise.all([
+        getRowsByIds("appmodules", "appmoduleid", "appmoduleid,name,uniquename", modelDrivenIds),
+        getRowsByIds("canvasapps", "canvasappid", "canvasappid,name", canvasIds),
+    ]);
+    return [
+        ...canvasRows.map((row): SolutionAppSummary => ({
+            kind: "canvas",
+            id: guid(requiredRecordString(row, "canvasappid", "canvas app")),
+            name: typeof row.name === "string" ? row.name : null,
+            uniqueName: null,
+        })),
+        ...modelDrivenRows.map((row): SolutionAppSummary => ({
+            kind: "model-driven",
+            id: guid(requiredRecordString(row, "appmoduleid", "model-driven app")),
+            name: typeof row.name === "string" ? row.name : null,
+            uniqueName: typeof row.uniquename === "string" ? row.uniquename : null,
+        })),
+    ].toSorted((left, right) =>
+        left.kind.localeCompare(right.kind) ||
+        (left.name ?? "").localeCompare(right.name ?? "") ||
+        left.id.localeCompare(right.id));
+}
+
+export type SolutionAppInspection =
+    | {
+        kind: "canvas";
+        app: { id: string; name: string | null; displayName: string | null; status: unknown };
+    }
+    | {
+        kind: "model-driven";
+        app: { id: string; name: string | null; uniqueName: string | null };
+        sitemap: string | null;
+        appElements: MetadataRow[];
+        appSettings: MetadataRow[];
+    };
+
+export async function inspectSolutionApp(
+    appId: string,
+    kind: "canvas" | "model-driven",
+): Promise<SolutionAppInspection> {
+    const id = guid(appId);
+    if (kind === "model-driven") {
+        const [appResult, appElements, appSettings] = await Promise.all([
+            dv<MetadataRow>(`appmodules(${id})?$select=appmoduleid,name,uniquename,appmodulexmlmanaged`),
+            allPages<MetadataRow>(queryWithFilter(
+                "appelements?$select=appelementid,name,objectid,uniquename,_parentappmoduleid_value",
+                `_parentappmoduleid_value eq ${id}`,
+            )),
+            allPages<MetadataRow>(queryWithFilter(
+                "appsettings?$select=appsettingid,displayname,_settingdefinitionid_value,value,_parentappmoduleid_value",
+                `_parentappmoduleid_value eq ${id}`,
+            )),
+        ]);
+        const app = appResult.body;
+        return {
+            kind,
+            app: {
+                id: guid(requiredRecordString(app, "appmoduleid", "model-driven app")),
+                name: typeof app.name === "string" ? app.name : null,
+                uniqueName: typeof app.uniquename === "string" ? app.uniquename : null,
+            },
+            sitemap: typeof app.appmodulexmlmanaged === "string" ? app.appmodulexmlmanaged : null,
+            appElements,
+            appSettings,
+        };
+    }
+    if (kind !== "canvas") {
+        throw new Error("App kind must be 'canvas' or 'model-driven'.");
+    }
+    const app = (await dv<MetadataRow>(
+        `canvasapps(${id})?$select=canvasappid,name,displayname,status`,
+    )).body;
+    return {
+        kind,
+        app: {
+            id: guid(requiredRecordString(app, "canvasappid", "canvas app")),
+            name: typeof app.name === "string" ? app.name : null,
+            displayName: typeof app.displayname === "string" ? app.displayname : null,
+            status: app.status,
+        },
+    };
+}
+
+export async function listSolutionWebresources(solutionId: string): Promise<SolutionWebresourceSummary[]> {
+    const ids = await getSolutionComponentIds(solutionId, 61);
+    const rows = await getRowsByIds(
+        "webresourceset",
+        "webresourceid",
+        "webresourceid,name,webresourcetype",
+        ids,
+    );
+    return rows.map((row): SolutionWebresourceSummary => ({
+        id: guid(requiredRecordString(row, "webresourceid", "webresource")),
+        name: requiredRecordString(row, "name", "webresource"),
+        type: typeof row.webresourcetype === "number" ? row.webresourcetype : null,
+    })).toSorted((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
+}
+
+export async function inspectSolutionWebresource(webResourceId: string): Promise<{
+    meta: { id: string; name: string; displayName: string | null; type: number | null };
+    content: string | null;
+}> {
+    const id = guid(webResourceId);
+    const row = (await dv<MetadataRow>(
+        `webresourceset(${id})?$select=webresourceid,name,displayname,webresourcetype,content`,
+    )).body;
+    if (!("content" in row)) {
+        throw new Error("Dataverse webresource response did not include content.");
+    }
+    return {
+        meta: {
+            id: guid(requiredRecordString(row, "webresourceid", "webresource")),
+            name: requiredRecordString(row, "name", "webresource"),
+            displayName: typeof row.displayname === "string" ? row.displayname : null,
+            type: typeof row.webresourcetype === "number" ? row.webresourcetype : null,
+        },
+        content: typeof row.content === "string" ? row.content : null,
+    };
+}
+
+export async function listSolutionViews(solutionId: string): Promise<SolutionViewSummary[]> {
+    const ids = await getSolutionComponentIds(solutionId, 26);
+    const rows = await getRowsByIds(
+        "savedqueries",
+        "savedqueryid",
+        "savedqueryid,name,returnedtypecode",
+        ids,
+    );
+    return rows.map((row): SolutionViewSummary => ({
+        id: guid(requiredRecordString(row, "savedqueryid", "saved query")),
+        name: requiredRecordString(row, "name", "saved query"),
+        target: typeof row.returnedtypecode === "string" ? row.returnedtypecode : null,
+    })).toSorted((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
+}
+
+export async function listSolutionOptionSets(solutionId: string): Promise<SolutionOptionSetSummary[]> {
+    const ids = await getSolutionComponentIds(solutionId, 9);
+    const results: SolutionOptionSetSummary[] = [];
+    for (const batch of batches(ids, 20)) {
+        const batchResults = await Promise.all(batch.map(async (optionSetId) => {
+            const row = (await dv<MetadataRow>(
+                `GlobalOptionSetDefinitions(${optionSetId})?$Select=MetadataId,Name,IsGlobal,OptionSetType,Options`,
+            )).body;
+            if (typeof row.MetadataId !== "string" || guid(row.MetadataId) !== optionSetId) {
+                throw new Error("Dataverse returned an optionset with an unexpected metadata id.");
+            }
+            if (typeof row.IsGlobal !== "boolean" || !Array.isArray(row.Options) ||
+                !row.Options.every(isRecord)) {
+                throw new Error("Dataverse returned incomplete global optionset metadata.");
+            }
+            return {
+                id: optionSetId,
+                name: requiredRecordString(row, "Name", "global optionset"),
+                isGlobal: row.IsGlobal,
+                type: typeof row.OptionSetType === "string" ? row.OptionSetType : null,
+                options: row.Options,
+            };
+        }));
+        results.push(...batchResults);
+    }
+    return results.toSorted((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
+}
+
+export async function listSolutionRoles(solutionId: string): Promise<SolutionRoleSummary[]> {
+    const [roleIds, profileIds] = await Promise.all([
+        getSolutionComponentIds(solutionId, 20),
+        getSolutionComponentIds(solutionId, 70),
+    ]);
+    const [roles, profiles] = await Promise.all([
+        getRowsByIds("roles", "roleid", "roleid,name", roleIds),
+        getRowsByIds("fieldsecurityprofiles", "fieldsecurityprofileid", "fieldsecurityprofileid,name", profileIds),
+    ]);
+    return [
+        ...profiles.map((row): SolutionRoleSummary => ({
+            kind: "field-security-profile",
+            id: guid(requiredRecordString(row, "fieldsecurityprofileid", "field security profile")),
+            name: requiredRecordString(row, "name", "field security profile"),
+        })),
+        ...roles.map((row): SolutionRoleSummary => ({
+            kind: "role",
+            id: guid(requiredRecordString(row, "roleid", "security role")),
+            name: requiredRecordString(row, "name", "security role"),
+        })),
+    ].toSorted((left, right) =>
+        left.kind.localeCompare(right.kind) ||
+        left.name.localeCompare(right.name) ||
+        left.id.localeCompare(right.id));
+}
+
+export async function listSolutionBots(solutionId: string): Promise<SolutionBotSummary[]> {
+    const [botIds, componentIds] = await Promise.all([
+        getSolutionComponentIds(solutionId, 10218),
+        getSolutionComponentIds(solutionId, 10219),
+    ]);
+    const [botRows, componentRows] = await Promise.all([
+        getRowsByIds("bots", "botid", "botid,name,schemaname", botIds),
+        getRowsByIds("botcomponents", "botcomponentid", "botcomponentid,name,_parentbotid_value", componentIds),
+    ]);
+    const bots = new Map(botRows.map((row) => {
+        const id = guid(requiredRecordString(row, "botid", "bot"));
+        return [id, {
+            id,
+            name: typeof row.name === "string" ? row.name : null,
+            uniqueName: typeof row.schemaname === "string"
+                ? row.schemaname
+                : typeof row.name === "string"
+                    ? row.name
+                    : null,
+            components: [] as SolutionBotComponentSummary[],
+        }];
+    }));
+    for (const row of componentRows) {
+        const botId = typeof row._parentbotid_value === "string" ? guid(row._parentbotid_value) : "";
+        const bot = bots.get(botId);
+        if (!bot) {
+            throw new Error("Dataverse returned a bot component without a bot in the solution.");
+        }
+        bot.components.push({
+            id: guid(requiredRecordString(row, "botcomponentid", "bot component")),
+            name: typeof row.name === "string" ? row.name : null,
+        });
+    }
+    for (const bot of bots.values()) {
+        bot.components.sort((left, right) =>
+            (left.name ?? "").localeCompare(right.name ?? "") || left.id.localeCompare(right.id));
+    }
+    return [...bots.values()].toSorted((left, right) =>
+        (left.name ?? "").localeCompare(right.name ?? "") || left.id.localeCompare(right.id));
+}
+
+function comparePageNodes(left: PowerPageTreeNode, right: PowerPageTreeNode): number {
+    const leftOrder = left.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    const rightOrder = right.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    return leftOrder - rightOrder ||
+        (left.title ?? "").localeCompare(right.title ?? "") ||
+        (left.name ?? "").localeCompare(right.name ?? "") ||
+        left.id.localeCompare(right.id);
+}
+
+function parsePageContent(value: unknown, pageId: string): MetadataRow {
+    if (typeof value !== "string") {
+        throw new Error(`Power Pages component '${pageId}' has no JSON page content.`);
+    }
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(value);
+    } catch {
+        throw new Error(`Power Pages component '${pageId}' has invalid page content JSON.`);
+    }
+    if (!isRecord(parsed)) {
+        throw new Error(`Power Pages component '${pageId}' page content must be an object.`);
+    }
+    return parsed;
+}
+
+function optionalContentString(content: MetadataRow, key: string): string | null {
+    const value = content[key];
+    if (value === undefined || value === null || value === "") {
+        return null;
+    }
+    if (typeof value !== "string") {
+        throw new Error(`Power Pages page content field '${key}' must be a string.`);
+    }
+    return value;
+}
+
+export async function listPowerPagesTree(solutionId: string): Promise<{
+    sites: PowerPagesSiteTree[];
+    orphanedPages: PowerPagesOrphanedPage[];
+}> {
+    const id = guid(solutionId);
+    const siteComponents = await allPages<MetadataRow>(queryWithFilter(
+        "solutioncomponents?$select=objectid,componenttype",
+        `_solutionid_value eq ${id} and componenttype eq 10414`,
+    ));
+    const siteIds = uniqueIds(siteComponents);
+    if (siteIds.length === 0) {
+        return { sites: [], orphanedPages: [] };
+    }
+
+    const siteRows: MetadataRow[] = [];
+    for (const batch of batches(siteIds, 20)) {
+        const filter = batch.map((siteId) => `powerpagesiteid eq ${siteId}`).join(" or ");
+        siteRows.push(...await allPages<MetadataRow>(queryWithFilter(
+            "powerpagesites?$select=powerpagesiteid,name",
+            filter,
+        )));
+    }
+    const sitesById = new Map(siteRows.map((site) => [
+        typeof site.powerpagesiteid === "string" ? guid(site.powerpagesiteid) : "",
+        site,
+    ]));
+    const missingSites = siteIds.filter((siteId) => !sitesById.has(siteId));
+    if (missingSites.length > 0) {
+        throw new Error("Dataverse did not return metadata for every Power Pages site in the solution.");
+    }
+
+    const sites: PowerPagesSiteTree[] = [];
+    const orphanedPages: PowerPagesOrphanedPage[] = [];
+    for (const siteId of siteIds) {
+        const site = sitesById.get(siteId);
+        if (!site) {
+            throw new Error("Dataverse returned an incomplete Power Pages site result.");
+        }
+        const components = await allPages<MetadataRow>(queryWithFilter(
+            "powerpagecomponents?$select=powerpagecomponentid,name,powerpagecomponenttype,content,_powerpagesiteid_value",
+            `_powerpagesiteid_value eq ${siteId} and powerpagecomponenttype eq 2`,
+        ));
+        const pageById = new Map<string, { node: PowerPageTreeNode; parentPageId: string | null }>();
+        for (const component of components) {
+            if (typeof component.powerpagecomponentid !== "string") {
+                throw new Error("Dataverse returned a Power Pages component without an id.");
+            }
+            const pageId = guid(component.powerpagecomponentid);
+            if (pageById.has(pageId)) {
+                throw new Error("Dataverse returned a duplicate Power Pages page id.");
+            }
+            const content = parsePageContent(component.content, pageId);
+            const parentValue = optionalContentString(content, "parentpageid");
+            const parentPageId = parentValue ? guid(parentValue) : null;
+            const displayOrder = content.displayorder;
+            if (displayOrder !== undefined && displayOrder !== null &&
+                (typeof displayOrder !== "number" || !Number.isFinite(displayOrder))) {
+                throw new Error("Power Pages page content field 'displayorder' must be a finite number.");
+            }
+            pageById.set(pageId, {
+                node: {
+                    id: pageId,
+                    name: typeof component.name === "string" ? component.name : null,
+                    title: optionalContentString(content, "title"),
+                    partialUrl: optionalContentString(content, "partialurl"),
+                    displayOrder: typeof displayOrder === "number" ? displayOrder : null,
+                    isRoot: content.isroot === true,
+                    children: [],
+                },
+                parentPageId,
+            });
+        }
+
+        for (const [pageId, entry] of pageById) {
+            const visited = new Set<string>([pageId]);
+            let cursor = entry.parentPageId;
+            while (cursor && pageById.has(cursor)) {
+                if (visited.has(cursor)) {
+                    throw new Error("Power Pages page hierarchy contains a cycle.");
+                }
+                visited.add(cursor);
+                cursor = pageById.get(cursor)?.parentPageId ?? null;
+            }
+        }
+
+        const pages: PowerPageTreeNode[] = [];
+        for (const entry of pageById.values()) {
+            const { parentPageId, node } = entry;
+            if (!parentPageId) {
+                pages.push(node);
+                continue;
+            }
+            const parent = pageById.get(parentPageId);
+            if (parent) {
+                parent.node.children.push(node);
+                continue;
+            }
+            orphanedPages.push({ siteId, page: node, parentPageId });
+        }
+        const sortTree = (nodes: PowerPageTreeNode[]): void => {
+            nodes.sort(comparePageNodes);
+            for (const node of nodes) {
+                sortTree(node.children);
+            }
+        };
+        sortTree(pages);
+        sites.push({
+            id: siteId,
+            name: typeof site.name === "string" ? site.name : null,
+            pages,
+        });
+    }
+    return { sites, orphanedPages };
 }
 
 export async function inspectTable(logicalName: string) {

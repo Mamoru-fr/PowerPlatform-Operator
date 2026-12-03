@@ -10,11 +10,11 @@ describe("command help (Phase M — self-describing registry)", () => {
         expect(flowCreate.help?.example).toBeDefined();
     });
 
-    it("les 40 commandes sont toutes de vrais contrôleurs (fin des catalog-only)", () => {
+    it("les 49 commandes sont toutes de vrais contrôleurs (fin des catalog-only)", () => {
         // La dette catalogOnly est morte : chaque commande enregistrée a un
         // contrôleur réel branché à operator_run et une aide déclarée.
         const descriptors = getCommandRegistry().list();
-        expect(descriptors.length).toBe(40);
+        expect(descriptors.length).toBe(49);
         for (const descriptor of descriptors) {
             expect(descriptor?.help?.input).toBeTruthy();
         }

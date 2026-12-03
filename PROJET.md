@@ -11,16 +11,15 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 - Branche de travail : `feature/3-5-confidentiality`.
 - Phase active : 3.5, gestion complète d'une solution Power Platform.
 - T1 (cartographie des types) est indiqué comme validé dans la roadmap.
-- T3 (lecture des composants et des tables) est indiqué comme implémenté, mais sa validation live reste à faire : confirmer l'inventaire des tables (custom et standard) et le schéma renvoyé par `table.inspect`.
-- T4 et les paliers suivants ne sont pas commencés selon le découpage de la roadmap.
+- T3 (lecture des composants et des tables) est implémenté et fusionné. Une vérification live en lecture seule a confirmé les tables personnalisées et standard et l'inspection de leur schéma; les détails d'environnement ne sont pas conservés ici.
+- T4 (apps, webresources, vues, optionsets, rôles, bots et arbre Power Pages) est implémenté; les tests et le smoke test live READ passent. Pour l'app model-driven testée, Dataverse a retourné un sitemap XML nul; le contenu du sitemap n'est donc pas validé.
+- T5 à T7 ne sont pas commencés. Aucune écriture live, publication ou opération Git distante n'a été effectuée.
 - La tranche doit être terminée et vérifiée avant toute publication.
 
 ## Prochaine tranche
 
-1. Achever la preuve de T3 dans l'environnement de test autorisé : comparer les résultats de `table.list` et `table.inspect` aux attentes convenues.
-2. Corriger les écarts éventuels et ajouter les preuves de rejet nécessaires pour les entrées invalides.
-3. Exécuter les gates locales requises (tests, lint et vérification de types) et consigner leurs résultats.
-4. Faire la revue de la tranche avant toute publication. La publication et toute opération live restent soumises à une autorisation explicite.
+1. Préparer T5 (gestion des composants, publication et écritures) selon ses garde-fous WRITE/CRITICAL et ses tests négatifs.
+2. Traiter les points de confidentialité de l'audit ci-dessous avant toute publication.
 
 ## Audit du 2026-12-02
 
@@ -117,3 +116,25 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 - Les UUID et adresses utilisés par les exemples et tests modifiés ont été remplacés par des valeurs synthétiques. Le README conserve uniquement la taille de la suite de référence, autorisée, et omet les autres métriques live historiques.
 - Vérification après cette neutralisation : `npm test` passe avec 396 tests ; 47 tests sont ignorés car PowerShell n'est plus présent après nettoyage de son runtime temporaire. `npm run check`, `npm run lint -- --quiet` et `IR_FILE=./examples/compiler-hello.json npm run compile:build` réussissent.
 - Une exécution complète antérieure avec PowerShell a réussi 443 tests avant cette dernière neutralisation ; une validation Windows n'a pas été effectuée. Aucun accès live n'a été réalisé.
+
+## Vérification live T3 — 2026-12-03
+
+- Dans l'environnement de test autorisé, `table.list` a retourné des tables personnalisées et standard. `table.inspect` a réussi sur un exemple de chaque catégorie et a retourné les collections de métadonnées attendues (attributs, clés, relations et optionsets).
+- La vérification était strictement en lecture seule. Aucun nom, GUID, décompte ni autre détail identifiant de l'environnement n'est conservé dans le dépôt.
+- Il s'agit d'une preuve de fonctionnement live et de forme de réponse; aucun inventaire de référence distinct n'ayant été fourni, une comparaison exhaustive de chaque table à un inventaire attendu n'est pas affirmée.
+- Le serveur MCP courant n'avait pas `DATAVERSE_URL` dans son propre processus. La vérification a donc été lancée localement par `runCommand`, avec seulement `DATAVERSE_URL` et `SOLUTION_ID` lus depuis `.env` sans les afficher.
+
+## Vérification T4 — 2026-12-03
+
+- Les commandes READ T4 ont été exercées dans l'environnement de test autorisé : apps model-driven/canvas, inspection d'app, webresources, vues, optionsets, rôles, bots et arbre Power Pages. Le contenu d'une webresource a été confirmé présent sans conserver son contenu ni ses métadonnées identifiantes.
+- Dataverse confirme le champ `appmodulexmlmanaged`, mais sa valeur était nulle pour l'app inspectée; l'appel et le traitement de cette valeur sont validés, pas le contenu d'un sitemap XML.
+- Le smoke test initial a révélé deux champs de requête invalides (`objectidtype` et `_botid_value`); ils ont été retirés/remplacés par les champs acceptés. Toutes les vérifications sont restées en lecture seule; aucune donnée d'environnement n'est conservée.
+- Vérifications locales finales : `npm test` (408 réussis, 47 ignorés), `npm run check`, `npm run lint -- --quiet`, `git diff --check`; référence des commandes régénérée (49 commandes).
+
+## Configuration du MCP — 2026-12-03
+
+- `DATAVERSE_URL` était présent dans le `.env` local, mais le chargeur ne copiait que `SOLUTION_ID` et `TEST_FLOW_ID` dans l'environnement du processus. Le chargeur autorise maintenant les trois variables; les valeurs fournies directement au processus restent prioritaires, et les confirmations d'écriture restent exclues.
+- La configuration Copilot lance directement `src/cli/mcp-cli.ts` sans variable `env` ni répertoire `cwd`; le chargeur résout donc `.env` relativement au fichier source plutôt qu'au dossier courant.
+- Validation : tests du chargeur, typecheck et lint réussis. Un serveur MCP stdio local lancé depuis l'extérieur du dépôt, sans `DATAVERSE_URL` dans son environnement initial, l'a chargée depuis le `.env` du projet; les neuf commandes T4 ont fonctionné en lecture seule. La valeur n'a pas été affichée ni enregistrée.
+- L'instance MCP connectée a été rechargée et testée : identité, solutions et flows répondent; huit commandes T4 ont été vérifiées en READ. `webresource.inspect` n'a pas été relancée car sa réponse contient le code source encodé; sa vérification antérieure sur le serveur MCP local reste documentée ci-dessus. L'inspection model-driven a de nouveau retourné un sitemap nul.
+- La sélection de plusieurs environnements reste une évolution future nécessitant un contexte Dataverse par appel.

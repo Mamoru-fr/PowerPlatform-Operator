@@ -36,10 +36,11 @@ interface DvProbeBody {
 }
 
 describe("dataverse/client — injection du credential (M2-a, couture D7)", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.resetModules();
         getTokenProviderMock.mockReset();
         vi.stubEnv("DATAVERSE_URL", "https://example.crm.dynamics.com");
+        await import("../../lib/core/environment.js");
     });
 
     afterEach(() => {

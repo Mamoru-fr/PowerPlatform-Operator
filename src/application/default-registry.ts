@@ -26,6 +26,15 @@ import {
     solutionListCommand,
 } from "./controllers/solutions.js";
 import { tableInspectCommand, tableListCommand } from "./controllers/tables.js";
+import { powerPagesTreeCommand } from "./controllers/powerpages.js";
+import { appInspectCommand, appListCommand } from "./controllers/apps.js";
+import { webresourceInspectCommand, webresourceListCommand } from "./controllers/webresources.js";
+import {
+    botListCommand,
+    optionSetListCommand,
+    roleListCommand,
+    viewListCommand,
+} from "./controllers/solution-assets.js";
 import {
     environmentVariableListCommand,
     environmentVariableResolveCommand,
@@ -75,6 +84,15 @@ const realControllers: ApplicationCommand<unknown, unknown>[] = [
     solutionComponentListCommand,
     tableListCommand,
     tableInspectCommand,
+    powerPagesTreeCommand,
+    appListCommand,
+    appInspectCommand,
+    webresourceListCommand,
+    webresourceInspectCommand,
+    viewListCommand,
+    optionSetListCommand,
+    roleListCommand,
+    botListCommand,
     environmentVariableListCommand,
     environmentVariableResolveCommand,
     connectionReferenceListCommand,
