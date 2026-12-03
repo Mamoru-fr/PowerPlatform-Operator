@@ -1,7 +1,7 @@
 # Catalogue des commandes (généré)
 
 > **Généré depuis le registre réel** (`npm run docs:reference`) — ne pas éditer à la main.
-> 66 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
+> 67 commandes enregistrées. Effect = READ (lecture) / WRITE (confirmation requise) / CRITICAL (double confirmation).
 
 | Commande | Effect | Description |
 |---|---|---|
@@ -45,6 +45,7 @@
 | `snapshot.restore` | WRITE | Restore a selected snapshot after creating a safety snapshot. |
 | `solution.component.add` | WRITE | Add an existing component to an unmanaged solution. |
 | `solution.component.list` | READ | List and resolve components in a solution. |
+| `solution.component.publish` | WRITE | Publish one identified component, not a solution or the environment. |
 | `solution.component.remove` | WRITE | Remove a component from an unmanaged solution without deleting the object. |
 | `solution.context` | READ | Build solution context. |
 | `solution.create` | WRITE | Create an unmanaged solution. |

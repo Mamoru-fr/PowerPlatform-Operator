@@ -35,7 +35,7 @@ Serveur stdio, registre auto-descriptif, elicitation, auth déléguée, budget d
 ### ▶ Phase 3.5 — Gérer une solution dans son ensemble (active)
 **Design complet et validé (arbitrages Alexis du 2026-12-01) : [`docs/roadmap/phase-3-5-solutions-design.md`](./roadmap/phase-3-5-solutions-design.md)** — inventaire live d'une solution PowerPlatform (XXX composants, XX types), cartographie API Dataverse par type, veille (pac CLI, MCP officiel, XrmToolBox), surface proposée.
 
-**Avancement au 2026-12-03** — **T1 validé**. **T3 implémenté et vérifié live** en lecture seule. **T4 implémenté** : les commandes READ couvrent apps, webresources, vues, optionsets, rôles, bots et l'arbre Power Pages; tests, typecheck et lint locaux passent, et le smoke test live a réussi après correction de deux champs de requête. Le contenu XML du sitemap n'a pas été démontré : le champ `appmodulexmlmanaged` était nul pour l'app inspectée. **T5 à T7 en cours dans un worktree local non livré** : commandes de gestion, lignes, export/import et PAC partiellement vérifiées en live sur des fixtures synthétiques. Publication isolée d'une solution et suppression restaurable 30 jours restent bloquées ; les preuves et limites sont détaillées dans [PROJET.md](../PROJET.md).
+**Avancement au 2026-12-03** — **T1 validé**. **T3 implémenté et vérifié live** en lecture seule. **T4 implémenté** : les commandes READ couvrent apps, webresources, vues, optionsets, rôles, bots et l'arbre Power Pages; tests, typecheck et lint locaux passent, et le smoke test live a réussi après correction de deux champs de requête. Le contenu XML du sitemap n'a pas été démontré : le champ `appmodulexmlmanaged` était nul pour l'app inspectée. **T5 à T7 en cours dans un worktree local non livré** : commandes de gestion, lignes, export/import et PAC partiellement vérifiées en live sur des fixtures synthétiques. La publication cible un composant, jamais une solution entière ; la suppression restaurable 30 jours reste bloquée. Les preuves et limites sont détaillées dans [PROJET.md](../PROJET.md).
 
 **Vérification live T3 au 2026-12-03** — `table.list` a retourné des tables personnalisées et standard dans l'environnement de test autorisé. `table.inspect` a renvoyé les métadonnées attendues pour un exemple de chaque catégorie. Test READ uniquement; noms, GUID et métriques d'environnement non consignés. Cette preuve confirme les appels et leur forme de réponse, mais ne prétend pas comparer l'inventaire complet à une référence indépendante.
 
@@ -58,7 +58,7 @@ Découpage : T1 (map des types) → T3 (tables) → T4 (apps/webresources/vues/o
 1. `flow.rollback` / `snapshot.restore` : bascule en CRITICAL (double confirmation) ? (PR #126, écart 1)
 2. `integration.add` : transposer la garde « flow jetable » CLI au contrôleur ? (PR #126, écart 2)
 3. Résolution AUTO de connexion : refus propre non-interactif quand l'ambiguïté exige stdin (bloquant pour une IA sans `connectionReferenceLogicalName`)
-4. Phase 3.5 paliers 2-3 : solutions managed (lecture seule ?), publication ciblée vs PublishAllXml, export zip vs source YAML, CRUD lignes sans delete (validé en principe — le MCP officiel le fait), tables standard (décidé : affichées avec marqueur)
+4. Phase 3.5 paliers 2-3 : solutions managed (lecture seule ?), garanties de suppression et de restauration ; publication d'un composant uniquement, sans PublishAllXml.
 5. Version : le bump `package.json` → 2.8.0 accompagne la première PR de la phase 3.5
 
 ## Règles de chantier (rappel — le détail est dans AGENTS.md)

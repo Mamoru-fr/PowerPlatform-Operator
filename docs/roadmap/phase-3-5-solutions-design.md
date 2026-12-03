@@ -168,7 +168,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 | `solution.create` | Créer une solution unmanaged | WRITE | {uniquename, friendlyName, publisherId, version?} → {solutionId} | **CRÉATION** (POST solutions ; les publishers se lisent via `publishers`) |
 | `solution.component.add` | Ajouter un composant existant à une solution unmanaged | WRITE | {solutionId, componentType, objectId, addRequiredComponents?} → {solutioncomponentid} | **CRÉATION** (action AddSolutionComponent via dv POST ; mirror pac `add-solution-component`) |
 | `solution.component.remove` | Retirer un composant d'une solution unmanaged (l'objet reste) | WRITE | {solutionId, componentType, objectId} → ok | **CRÉATION** (action RemoveSolutionComponent) |
-| `solution.publish` | Publier une seule solution | **BLOQUÉ** | — | L'isolation exhaustive n'est pas démontrée ; `PublishAllXml` global est exclu. |
+| `solution.component.publish` | Demander la publication d'un composant | WRITE | {kind, identifier, acknowledgeSharedUnmanagedLayer: true} → {requested, warning} | `PublishXml` : table, optionset global, dashboard ou webresource ; couches unmanaged partagées et effets associés aux tables. Aucune publication de solution entière ni `PublishAllXml`. |
 | `table.row.list` | Lister les lignes d'une table (filtres $select/$filter contrôlés) | READ | {entitySet, select?, filter?, top?} → rows | **CRÉATION** (généralisation dv/allPages avec whitelist de sécurité ; réutilise query.ts) |
 | `table.row.get` | Lire une ligne | READ | {entitySet, id, select?} → row | **CRÉATION** |
 | `table.row.create` | Créer une ligne | **CRITICAL** | {entitySet, fields} → {id} | **CRÉATION** (confirmWrite + confirmCritical ; le serveur MCP officiel le fait sans double garde — Operator fait mieux) |
@@ -236,7 +236,7 @@ composants.
 > **ARBITRAGES ALEXIS — 2026-12-01 (soir)** : Q6 → **correctif immédiat** (tranche dédiée, worktree séparé). Q5 → **tables standard affichées avec marqueur** `isCustom` (rien de silencieux). Q9 → **étendre les fichiers existants** (solution-explorer.ts / resources.ts), pas de nouveau dossier ; l'organisation du registre reste par domaine (solution.*, table.*… — presque tout vit dans une solution). Q8 → **arborescence portail dès le palier 1** (lecture site → pages, pas un listing brut). Les autres (Q1-Q4, Q7) restent ouvertes pour leurs paliers respectifs (2-3).
 
 1. **Solutions managed** : les opérations de gestion (add/remove component, publish, delete) ne s'appliquent qu'aux unmanaged. Gère-t-on `ismanaged = true` en lecture seule + avertissement, ou refuse-t-on toute écriture ?
-2. **Publication « all hands »** : `PublishAllXml` publie TOUT l'environnement (au-delà de la solution). Autorise-t-on `solution.publish` sans solutionId (via PublishAllXml), ou restreint-on au PublishXml ciblé par paramètre XML ? Ma recommandation : ciblé uniquement au début.
+2. **Publication** : décision ultérieure d'Alexis : un composant uniquement via `PublishXml` ; pas de publication de solution entière ni de `PublishAllXml`. Les couches unmanaged sont partagées.
 3. **Palier 3 binaire vs source** : export zip pur (API seule, pas de dépendance externe) ou dossier source (YAML) via subprocess `pac` ? Le repo est « no binary pushed hors pipeline » — un zip Dataverse dans `output/` est-il acceptable au titre d'artefact local (à classer DIAGNOSTIC/RECOVERY par artifact-policy) ?
 4. **CRUD de lignes** : le serveur MCP officiel expose create/update/delete_record. Operator ne fait ni delete (décision gravée). Confirme-t-on create/update CRITICAL sans delete, même pour des tables de config ? (Les négatifs sont obligatoires : chaque commande CRITICAL doit prouver son refus sans confirmation.)
 5. **Tables standard dans l'inventaire** (systemuser, contact, sharepoint*) : les afficher systématiquement avec marqueur, ou behind un flag `includeStandard` ?
@@ -253,7 +253,7 @@ composants.
 2. **T2 — Le bug 372** : ✅ **décidé correctif immédiat** — tranche dédiée (filtre `_solutionid_value` direct sur connectionreferences) + test négatif du filtre historique.
 3. **T3 — Palier 1 lecture** : `solution.component.list` + `table.list`/`table.inspect` (la plus grosse valeur). Gates : tables custom et standard et colonnes conformes au schéma live.
 4. **T4 — Palier 1 suite** : app/webresource/view/optionset/role/bot.list (même mécanique, dictionnaire de selects testé — §1.4.4) + **lecture arborescente Power Pages** (décision Alexis : site → pages dès le palier 1, pas un listing brut).
-5. **T5 — Palier 2 encadré** : solution.create/component.add/remove/publish (WRITE, unmanaged only) + négatifs (managed → refus, sans confirmWrite → refus).
+5. **T5 — Palier 2 encadré** : solution.create/component.add/remove (WRITE, unmanaged only) ; component.publish cible un composant sans garantir l'isolement d'une solution. Négatifs : managed refusé pour add/remove, confirmation WRITE requise.
 6. **T6 — CRITICAL lignes** : table.row.create/update avec double confirmation + ETag ; preuves de rejet.
 7. **T7+ — Palier 3** : après arbitrage Q3.
 

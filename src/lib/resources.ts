@@ -101,6 +101,67 @@ export interface SolutionComponentAddInput extends SolutionComponentWriteInput {
     addRequiredComponents?: boolean;
 }
 
+export interface SolutionComponentPublishResult {
+    requested: true;
+    warning: string;
+}
+
+export async function publishSolutionComponent(
+    input: unknown,
+    tokenProvider: TokenProvider,
+): Promise<SolutionComponentPublishResult> {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new OperatorError("COMPONENT_PUBLISH_INVALID_INPUT", "Provide exactly one supported component and acknowledge the shared layer.");
+    }
+    const request = input as Record<string, unknown>;
+    if (Object.keys(request).some(key => !["kind", "identifier", "acknowledgeSharedUnmanagedLayer"].includes(key))
+        || request.acknowledgeSharedUnmanagedLayer !== true
+        || typeof request.identifier !== "string") {
+        throw new OperatorError("COMPONENT_PUBLISH_INVALID_INPUT", "Provide exactly one supported component and acknowledge the shared layer.");
+    }
+    let fragment: string;
+    if (request.kind === "table" || request.kind === "optionset") {
+        if (!/^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(request.identifier)) {
+            throw new OperatorError("COMPONENT_PUBLISH_INVALID_INPUT", "The component name must be a valid logical name.");
+        }
+        fragment = request.kind === "table"
+            ? `<entities><entity>${request.identifier}</entity></entities>`
+            : `<optionsets><optionset>${request.identifier}</optionset></optionsets>`;
+    } else if (request.kind === "dashboard" || request.kind === "webresource") {
+        let id: string;
+        try {
+            id = guid(request.identifier);
+            if (id === "00000000-0000-0000-0000-000000000000") throw new Error("Empty GUID.");
+        } catch {
+            throw new OperatorError("COMPONENT_PUBLISH_INVALID_INPUT", "The component ID must be a non-empty GUID.");
+        }
+        fragment = request.kind === "dashboard"
+            ? `<dashboards><dashboard>${id}</dashboard></dashboards>`
+            : `<webresources><webresource>${id}</webresource></webresources>`;
+    } else {
+        throw new OperatorError("COMPONENT_PUBLISH_INVALID_INPUT", "Supported kinds are table, optionset, dashboard and webresource.");
+    }
+    await dispatchPossiblyAmbiguousWrite("component publication", async () => {
+        try {
+            return await dv("PublishXml", {
+                method: "POST",
+                body: JSON.stringify({ ParameterXml: `<importexportxml>${fragment}</importexportxml>` }),
+            }, { tokenProvider });
+        } catch (error: unknown) {
+            if (error instanceof OperatorError && isDeterministicDataverseRejection(error)) {
+                throw new OperatorError(error.code, "Dataverse rejected the component publication; details withheld.");
+            }
+            throw error;
+        }
+    });
+    return {
+        requested: true,
+        warning: request.kind === "table"
+            ? "Unmanaged customizations are shared; publishing a table includes associated attributes, ribbons and forms."
+            : "Unmanaged customizations are shared across solutions; this does not isolate a solution.",
+    };
+}
+
 function requiredGuid(value: unknown, name: string): string {
     if (typeof value !== "string") throw new Error(`${name} must be a GUID.`);
     return guid(value);

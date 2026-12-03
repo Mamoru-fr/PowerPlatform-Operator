@@ -283,8 +283,11 @@ utilisées. `solution.import.status` indique la progression et les dates, sans
 déduire le succès ; la table Dataverse utilisée est marquée à usage interne par
 Microsoft. Un import vide ainsi que la réimportation et l'installation d'une
 webresource synthétique ont été vérifiés en live, pas tous les types de
-composants. La publication isolée d'une solution et la suppression avec
-restauration sur 30 jours ne sont pas encore disponibles.
+composants. `solution.component.publish` cible une table, un optionset global,
+un dashboard ou une webresource via `PublishXml`, jamais une solution entière.
+Les couches unmanaged sont partagées ; publier une table peut aussi publier ses
+attributs, rubans et formulaires. La suppression avec restauration sur 30 jours
+n'est pas disponible.
 
 ---
 

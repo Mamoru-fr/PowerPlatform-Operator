@@ -13,17 +13,17 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 - T1 (cartographie des types) est indiqué comme validé dans la roadmap.
 - T3 (lecture des composants et des tables) est implémenté et fusionné. Une vérification live en lecture seule a confirmé les tables personnalisées et standard et l'inspection de leur schéma; les détails d'environnement ne sont pas conservés ici.
 - T4 (apps, webresources, vues, optionsets, rôles, bots et arbre Power Pages) est implémenté; les tests et le smoke test live READ passent. Pour l'app model-driven testée, Dataverse a retourné un sitemap XML nul; le contenu du sitemap n'est donc pas validé.
-- T5 à T7 sont en cours : les travaux et les validations live synthétiques sont détaillés dans l'audit du 2026-12-03. Les modifications restent locales, sans commit ni PR pour cette tranche.
+- T5 à T7 sont en cours : les travaux et les validations live synthétiques sont détaillés dans l'audit du 2026-12-03. Un premier commit local les sauvegarde ; aucune PR pour cette tranche.
 - La phase doit être terminée et vérifiée avant toute livraison.
 
 ## Prochaine tranche
 
 1. Poursuivre les tests live exclusivement sur des fixtures synthétiques ; le retrait est vérifié pour les webresources, pas pour tous les types.
-2. Étudier les garanties de publication et de restauration ; traiter les limites de confidentialité avant toute publication.
+2. Définir et prouver le protocole de suppression et les possibilités réelles de restauration ; traiter les limites de confidentialité avant toute publication du code.
 
 ## Décisions pour la suite de la phase 3.5 — 2026-12-03
 
-- La publication doit cibler une seule solution ; la publication globale de l'environnement est exclue.
+- La publication cible un seul composant, pas une solution entière ; la publication globale de l'environnement est exclue.
 - Les tests live qui écrivent doivent utiliser une solution et des tables synthétiques dédiées, jamais une solution existante destinée à des besoins d'entreprise.
 - La suppression de solution est demandée avec trois vérifications et une sauvegarde locale conservée 30 jours pour permettre une restauration. Le mécanisme de confirmation et les garanties réelles de restauration restent à définir et à prouver avant d'exposer cette opération.
 - Les écritures de lignes restent CRITICAL avec double confirmation et ETag pour la mise à jour ; la suppression de ligne reste bloquée.
@@ -35,6 +35,10 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 ## Audit du 2026-12-03 — phase 3.5 en cours
 
 - Travail non livré sur `feature/3-5-remaining` ; aucune PR ni fusion pour cette tranche.
+- `solution.component.publish` demande `PublishXml` pour un seul composant : table, optionset global, dashboard ou webresource. La confirmation WRITE et la reconnaissance explicite de la couche unmanaged partagée sont obligatoires. La publication d'une table peut inclure ses attributs, rubans et formulaires ; la commande ne garantit pas l'isolation d'une solution entière.
+- En live, la publication d'une webresource et celle d'un dashboard synthétiques ont fait passer leur version modifiée à l'état publié, sans publier un brouillon de webresource voisin. Les requêtes pour une table et un optionset global synthétiques ont été acceptées, avec un brouillon voisin préservé ; la transition publié/non publié de ces deux types n'est pas démontrée. Pour l'optionset, l'étiquette modifiée était déjà visible en lecture normale avant publication.
+- Par le serveur MCP réel et son transport en mémoire, une nouvelle modification de webresource synthétique a été refusée sans confirmation puis publiée avec confirmation ; son brouillon voisin est resté non publié. Aucun `PublishAllXml` ni écriture dans une solution métier.
+- Suppression : pistes à concevoir, non garanties ni décisions validées : confirmation d'un plan lié à l'identité, à la cible et aux conséquences ; réauthentification distincte avec validation cryptographique des jetons et politique du tenant ; sauvegarde locale protégée, intégrité, conservation 30 jours et restauration éprouvée. Les flags MCP peuvent être fournis par un client et ne constituent pas trois vérifications humaines indépendantes ; `prompt=login` seul ne prouve ni MFA ni présence humaine. Un code par mail exige son propre canal sécurisé. L'export unmanaged omet les brouillons et ne garantit ni données, ni connexions, ni restauration complète ; un ZIP sensible non chiffré ne suffit pas. `solution.delete` reste absente tant que les garanties ne sont pas établies.
 - En live, un publisher, une solution unmanaged, une webresource, une table et une colonne synthétiques ont été créés et vérifiés dans la solution de test. Les deux écritures de métadonnées ont d'abord retourné un résultat ambigu : leur présence a ensuite été vérifiée en lecture seule. Aucune publication globale.
 - Le retrait du composant initial a échoué deux fois avec HTTP 400 / `0x8004F021` ; il reste présent pour vérification par Alexis. Le [sample Microsoft](https://github.com/microsoft/PowerApps-Samples/blob/master/dataverse/orgsvc/CSharp/WorkwithSolutions/WorkwithSolutions/SampleProgram.cs) utilise l'ID de l'objet pour le retrait, contrairement à la description de la propriété SDK. Deux nouveaux composants synthétiques ont permis de vérifier en live que l'action Web API accepte l'ID de l'objet et non l'ID de la ligne d'association. Le contrôleur corrigé vérifie l'absence après retrait ; son ajout puis retrait via le registre réel ont réussi, avec refus sans confirmation et conservation de l'objet. La preuve concerne le type webresource, pas tous les types de composants.
 - La table synthétique seule a été publiée ; une ligne synthétique a été créée, relue, mise à jour avec ETag et retrouvée par listing. La restauration n'a pas été prouvée en live.
@@ -52,6 +56,7 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 - Recherche indépendante sur la publication : aucune API publique garantissant la publication exhaustive d'une seule solution unmanaged sans effet partagé n'a été identifiée ; cela ne prouve pas qu'une telle API n'existe pas. [`PublishXml`](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/publishxml) cible des composants via XML, pas une solution. Le comportement complet sur les composants partagés et la couverture de tous les types restent à établir. La publication d'une unique webresource synthétique ci-dessus ne prouve pas une publication isolée de solution entière.
 - Une revue a identifié un risque de divergence d'identité sur les nouvelles commandes Dataverse et des erreurs d'écriture ambiguës. La propagation du provider et les signalements d'incertitude ont été corrigés et testés localement ; le smoke des lignes a réussi après correction.
 - Gates locales après intégration de l'import et correction PAC : 704 tests réussis, 47 ignorés ; typecheck, lint (49 avertissements) et maintenabilité réussis. Les régressions MCP et sécurité des artefacts passent ; la régression identité a réussi avant la correction PAC. Les suites PowerShell ignorées ne sont pas comptées comme exécutées ; leurs wrappers shell CI ont réussi lors de la vérification précédente. La CI verte observée concerne le commit de base, pas ces changements locaux.
+- Après ajout de la publication ciblée : 723 tests réussis et 47 ignorés ; typecheck, maintenabilité et lint réussis (49 avertissements). Régressions MCP, sécurité des artefacts et identité réussies. La dernière CI verte consultée porte sur `develop` au commit de base, pas sur cette branche locale.
 
 ## Audit du 2026-12-02
 

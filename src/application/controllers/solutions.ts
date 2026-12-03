@@ -7,6 +7,8 @@ import {
     createSolution,
     addSolutionComponent,
     removeSolutionComponent,
+    publishSolutionComponent,
+    type SolutionComponentPublishResult,
     type SolutionCreateInput,
     type SolutionComponentAddInput,
     type SolutionComponentWriteInput,
@@ -144,6 +146,18 @@ export const solutionComponentRemoveCommand: ApplicationCommand<SolutionComponen
     },
     async execute(input, context) {
         return removeSolutionComponent(input, context.auth.tokenProvider);
+    },
+};
+
+export const solutionComponentPublishCommand: ApplicationCommand<unknown, SolutionComponentPublishResult> = {
+    id: "solution.component.publish",
+    description: "Publish one identified component, not a solution or the environment.",
+    effect: "WRITE",
+    help: {
+        input: "{ kind: 'table' | 'optionset' | 'dashboard' | 'webresource', identifier: string, acknowledgeSharedUnmanagedLayer: true } — table and optionset use logical names; dashboard and webresource use GUIDs. Unmanaged layers are shared across solutions. Publishing a table also publishes associated attributes, ribbons and forms. Global ribbon and sitemap publication are not supported.",
+    },
+    async execute(input, context) {
+        return publishSolutionComponent(input, context.auth.tokenProvider);
     },
 };
 
