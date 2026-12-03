@@ -1,4 +1,5 @@
 import { readJsonFile } from "../core/json.js";
+import { getRequiredEnvironmentValue, requireEnvironmentConfirmation } from "../core/environment.js";
 import { parseFlowId } from "../core/identifiers.js";
 import type { OperatorIR } from "../ir/model.js";
 import { pullFlow, pushFlow, undoPush, verifyFlow } from "./code-first.js";
@@ -11,8 +12,6 @@ import { pullFlow, pushFlow, undoPush, verifyFlow } from "./code-first.js";
  * any failure rolls back automatically (push design).
  */
 
-const TEST_FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
-
 function expect(condition: unknown, message: string): void {
     if (!condition) {
         throw new Error(`FAIL: ${message}`);
@@ -20,7 +19,8 @@ function expect(condition: unknown, message: string): void {
 }
 
 async function main(): Promise<void> {
-    const flowId = parseFlowId(TEST_FLOW_ID);
+    requireEnvironmentConfirmation("CONFIRM_WRITE");
+    const flowId = parseFlowId(getRequiredEnvironmentValue("TEST_FLOW_ID"));
 
     // 1. PULL — live → local IR
     const pulled = await pullFlow(flowId);
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
     console.log(`[2] EDIT  ok — Compose '${compose.id}' value edited`);
 
     // 3. PUSH — validate + compile + round-trip + write + read-back
-    const pushed = await pushFlow(flowId, editedPath, { confirmWrite: "YES" });
+    const pushed = await pushFlow(flowId, editedPath);
     expect(pushed.status === "PUSHED", `push must succeed, got '${pushed.status}': ${pushed.failure}`);
     expect(pushed.liveComparison.equivalent, `live must equal edited IR after push: ${pushed.liveComparison.differences.join("; ")}`);
     console.log(`[3] PUSH  ok — write applied, live read-back equivalent`);
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     console.log(`[4] VERIFY ok — edited=equivalent, original=different (as expected)`);
 
     // 5. UNDO — hash-protected restore of the pre-push original
-    const undone = await undoPush(flowId, { confirmWrite: "YES" });
+    const undone = await undoPush(flowId);
     expect(undone.status === "ROLLED_BACK" && undone.writeApplied, `undo must restore, got '${undone.status}': ${undone.failure}`);
 
     // 6. PROOF — the live flow is bit-exact identical to the first pull

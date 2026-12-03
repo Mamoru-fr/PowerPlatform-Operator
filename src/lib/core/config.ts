@@ -1,5 +1,9 @@
-import { resolve } from "node:path";
+import { getRequiredEnvironmentValue } from "./environment.js";
+import { getOutputDirectory } from "./output-directory.js";
+
 export const config = {
-    baseUrl: (process.env.DATAVERSE_URL ?? "https://fr037-agl-ascensparis-dev.crm4.dynamics.com").replace(/\/$/, ""),
-    outputDir: resolve(process.env.OUTPUT_DIR ?? "./output")
+    get baseUrl(): string {
+        return getRequiredEnvironmentValue("DATAVERSE_URL").replace(/\/$/, "");
+    },
+    outputDir: getOutputDirectory()
 };

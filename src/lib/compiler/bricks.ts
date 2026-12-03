@@ -145,8 +145,8 @@ const compilers: BrickCompiler[] = [
         inputs: value(node, "inputs"),
     })),
     createCompiler("aibuilder.runCustomPrompt", (node) => {
-        // Contrat réel Odyssée (OCRDocument) : prompt custom = recordId dans
-        // les parameters, entrées dynamiques (item/...), connexion Dataverse.
+        // Prompt custom : recordId dans parameters, entrées dynamiques (item/...),
+        // connexion Dataverse.
         const config = node.config as Record<string, unknown>;
         const parameters = requireRecordField(config.parameters, "parameters", node.id, "AI Builder node");
         const promptId = requireStringField(config.promptId, "promptId", node.id, "AI Builder node");

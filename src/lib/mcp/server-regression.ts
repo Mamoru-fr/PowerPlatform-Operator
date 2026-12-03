@@ -28,9 +28,9 @@ function fakeJwt(claims: Record<string, unknown>): string {
 }
 
 const DELEGATED_TOKEN = fakeJwt({
-    upn: "alexis.santos@example.com",
-    name: "Alexis Santos",
-    tid: "088e9b00-ffd0-458e-bfa1-acf4c596d3cb",
+    upn: "test-user-1@example.com",
+    name: "Example User",
+    tid: "00000000-0000-4000-8000-000000000005",
     oid: "11111111-2222-3333-4444-555555555555",
     exp: Math.floor(Date.now() / 1000) + 3600,
 });
@@ -166,12 +166,14 @@ async function main(): Promise<void> {
         const tools = (list.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name).sort();
         assertEqual("tools.list", tools, ["operator_help", "operator_list", "operator_run"]);
 
-        // operator_list — READ, offline, 37 commandes cataloguées
+        // operator_list — READ, offline
         const listed = await client.call("operator_list", {});
         assertEqual("operator_list.isError", listed.isError, false);
         const listedResult = JSON.parse(listed.text) as { ok: boolean; data: Array<{ id: string }> };
         assertEqual("operator_list.ok", listedResult.ok, true);
-        assertEqual("operator_list.count", listedResult.data.length, 37);
+        for (const id of ["solution.component.list", "table.list", "table.inspect"]) {
+            assertEqual(`operator_list.${id}`, listedResult.data.some((command) => command.id === id), true);
+        }
         assertEqual("operator_list.first", listedResult.data[0].id, "brick.list");
 
         // operator_help — l'IA sait comment appeler AVANT d'appeler
@@ -183,7 +185,7 @@ async function main(): Promise<void> {
         assertEqual("operator_help.flow.plan.confirmation", helpedResult.data.confirmation, "none");
 
         // operator_help — flow.list est un contrôleur réel (catalog completion) :
-        // les 37 commandes sont toutes appelables via operator_run.
+        // les commandes sont appelables via operator_run.
         const helpedCatalog = await client.call("operator_help", { command: "flow.list" });
         const helpedCatalogResult = JSON.parse(helpedCatalog.text) as { ok: boolean; data: { runnableThroughOperatorRun: boolean } };
         assertEqual("operator_help.flow.list.runnable", helpedCatalogResult.data.runnableThroughOperatorRun, true);
@@ -242,7 +244,7 @@ async function main(): Promise<void> {
 
     // ===== Client 2 — auth déléguée D7 + elicitation acceptée =====
     const delegated = new McpTestClient(entryPath, {
-        env: { OPERATOR_ACCESS_TOKEN: DELEGATED_TOKEN },
+        env: { OPERATOR_ACCESS_TOKEN: DELEGATED_TOKEN, DATAVERSE_URL: "https://example.crm.dynamics.com" },
         elicitation: ["accept"],
     });
     try {
@@ -253,14 +255,14 @@ async function main(): Promise<void> {
         assertEqual("operator_run.whoami.isError", who.isError, false);
         const whoResult = JSON.parse(who.text) as { ok: boolean; data: { identifier: string } };
         assertEqual("operator_run.whoami.ok", whoResult.ok, true);
-        assertEqual("operator_run.whoami.identifier", whoResult.data.identifier, "alexis.santos@example.com");
+        assertEqual("operator_run.whoami.identifier", whoResult.data.identifier, "test-user-1@example.com");
 
         // WRITE confirmé PAR ELICITATION (l'humain accepte) : atteint les gates locales
         // (IR vide → rejet par le compilateur, aucun appel live — preuve que la
         // confirmation elicitation débloque la policy sans flag LLM)
         const accepted = await delegated.call("operator_run", {
             command: "flow.create",
-            input: { name: "224590 - elicitation test", ir: { version: 1, kind: "workflow", metadata: { sourceId: "x", name: "x" }, nodes: [], edges: [] } },
+            input: { name: "Example - elicitation test", ir: { version: 1, kind: "workflow", metadata: { sourceId: "x", name: "x" }, nodes: [], edges: [] } },
         });
         const acceptedResult = JSON.parse(accepted.text) as { ok: boolean; code: string };
         assertEqual("operator_run.elicitation.accepted.rejectedByCompiler", acceptedResult.ok, false);

@@ -31,7 +31,7 @@ describe("action CLI plan-push (le câblage, pas la logique)", () => {
         runCommandMock.mockReset();
         readFileSyncMock.mockReset();
         readFileSyncMock.mockReturnValue("{}");
-        process.env.FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+        process.env.FLOW_ID = "00000000-0000-4000-8000-000000000001";
         process.env.IR_FILE = "/tmp/ir.json";
         vi.spyOn(console, "log").mockImplementation(() => {});
     });
@@ -53,7 +53,7 @@ describe("action CLI plan-push (le câblage, pas la logique)", () => {
         const handled = await handlePlanPushCommand("plan-push");
         expect(handled).toBe(true);
         expect(runCommandMock).toHaveBeenCalledWith("flow.plan", {
-            flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e",
+            flowId: "00000000-0000-4000-8000-000000000001",
             proposedIR: {},
         });
         expect(readFileSyncMock).toHaveBeenCalledWith("/tmp/ir.json", "utf8");

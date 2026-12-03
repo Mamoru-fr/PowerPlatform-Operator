@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { whoamiCommand } from "../../application/controllers/whoami.js";
 import type { ApplicationContext } from "../../application/context.js";
 import type { AccessToken } from "@azure/identity";
@@ -24,17 +24,22 @@ function fakeContext(token: string): ApplicationContext {
 }
 
 describe("operator.whoami controller", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it("describes the authenticated account from the context token provider", async () => {
+        vi.stubEnv("DATAVERSE_URL", "https://example.crm.dynamics.com");
         const token = fakeJwt({
-            upn: "alexis.santos@example.com",
-            name: "Alexis Santos",
-            tid: "088e9b00-ffd0-458e-bfa1-acf4c596d3cb",
+            upn: "test-user-1@example.com",
+            name: "Example User",
+            tid: "00000000-0000-4000-8000-000000000005",
             oid: "11111111-2222-3333-4444-555555555555",
         });
         const account = await whoamiCommand.execute(undefined, fakeContext(token));
-        expect(account.identifier).toBe("alexis.santos@example.com");
-        expect(account.displayName).toBe("Alexis Santos");
-        expect(account.tenantId).toBe("088e9b00-ffd0-458e-bfa1-acf4c596d3cb");
+        expect(account.identifier).toBe("test-user-1@example.com");
+        expect(account.displayName).toBe("Example User");
+        expect(account.tenantId).toBe("00000000-0000-4000-8000-000000000005");
         expect(account.objectId).toBe("11111111-2222-3333-4444-555555555555");
     });
 

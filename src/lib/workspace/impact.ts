@@ -1,4 +1,5 @@
 import type { IndexedEdge, WorkspaceIndex } from "./model.js";
+import { classifyFlowNode, createFlowClassifier } from "./categories.js";
 
 export interface ImpactOptions {
     /** Include sites coming from TEST flows (default: excluded from business impact). */
@@ -6,12 +7,12 @@ export interface ImpactOptions {
 }
 
 export function inspectImpact(index: WorkspaceIndex, query: string, type?: string, options?: ImpactOptions) {
+    const categoryOf = createFlowClassifier();
     const normalized = query.toLowerCase();
-    const candidates = index.nodes.filter(node => (!type || node.type === type) && (node.canonicalId.toLowerCase() === normalized || node.id.toLowerCase() === normalized || node.name?.toLowerCase() === normalized || node.aliases.some(alias => alias.toLowerCase() === normalized)));
+    const candidates = index.nodes.filter(node => (!type || node.type === type) && (node.canonicalId.toLowerCase() === normalized || node.id.toLowerCase() === normalized || node.name?.toLowerCase() === normalized || node.aliases.some(alias => alias.toLowerCase() === normalized))).map(node => classifyFlowNode(node, categoryOf));
     if (!candidates.length)
         return { found: false, query, type, candidates: [] };
     const ids = new Set(candidates.map(node => node.canonicalId));
-    const categoryOf = (flowId: string) => index.flows[flowId]?.category ?? "BUSINESS";
     const includeTests = options?.includeTestFlows === true;
     const dropTestSites = (edge: IndexedEdge): IndexedEdge | null => {
         if (includeTests)

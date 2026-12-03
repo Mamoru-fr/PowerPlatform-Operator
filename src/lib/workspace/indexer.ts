@@ -10,26 +10,18 @@ import { importFlowToIR } from "../ir/importer.js";
 import type { FlowRecord } from "../flows/model.js";
 import { loadTableCatalog } from "./canonical.js";
 import { buildWorkspaceGraph } from "./graph.js";
-import { flowCategory } from "./categories.js";
+import { classifyFlowNode, createFlowClassifier } from "./categories.js";
 
 /**
- * Cache migration — category (A10) is a pure function of the flow id, so a
- * fragment persisted before A10 is re-annotated deterministically instead of
- * invalidating the etag cache.
+ * Reclassify every cached fragment, including legacy BUSINESS and TEST values,
+ * without invalidating the etag cache when the configured test flow changes.
  */
-function migrateFragmentCategories(fragment: FlowFragment): FlowFragment {
-    if (fragment.category !== undefined) {
-        return fragment;
-    }
-    const category = flowCategory(fragment.flowId);
+function migrateFragmentCategories(fragment: FlowFragment, classify: ReturnType<typeof createFlowClassifier>): FlowFragment {
+    const category = classify(fragment.flowId);
     return {
         ...fragment,
         category,
-        nodes: fragment.nodes.map((node) =>
-            node.id === `flow:${fragment.flowId}` && node.category === undefined
-                ? { ...node, category }
-                : node,
-        ),
+        nodes: fragment.nodes.map(node => classifyFlowNode(node, classify)),
     };
 }
 import type { FlowFragment, IndexedEdge, IndexedNode, WorkspaceIndex, } from "./model.js";
@@ -103,18 +95,12 @@ function createIndexedEdges(graph: ReturnType<typeof buildWorkspaceGraph>, nodes
             }],
     }));
 }
-function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: string | null }, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): FlowFragment {
+function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: string | null }, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>, classify: ReturnType<typeof createFlowClassifier>): FlowFragment {
     const record = live.body;
     const ir = importFlowToIR(record.workflowid, record.name, record.clientdata);
     const graph = buildWorkspaceGraph(ir);
-    const category = flowCategory(flowId);
-    // the flow's own node carries the category (child-flow nodes inherit
-    // theirs from their own fragment via mergeNodes)
-    const nodes = canonicalizeNodes(graph.nodes, tableCatalog).map((node) =>
-        node.id === `flow:${flowId}` && node.category === undefined
-            ? { ...node, category }
-            : node,
-    );
+    const category = classify(flowId);
+    const nodes = canonicalizeNodes(graph.nodes, tableCatalog).map(node => classifyFlowNode(node, classify));
     return {
         flowId,
         flowName: record.name,
@@ -126,7 +112,7 @@ function buildFlowFragment(flowId: string, live: { body: FlowRecord; etag: strin
         risk: ir.risk,
     };
 }
-async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>): Promise<IndexBuildState> {
+async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, tableCatalog: Awaited<ReturnType<typeof loadTableCatalog>>, classify: ReturnType<typeof createFlowClassifier>): Promise<IndexBuildState> {
     const state: IndexBuildState = {
         flows: {},
         errors: [],
@@ -145,12 +131,12 @@ async function refreshFlows(flowIds: string[], previous: WorkspaceIndex | null, 
             if (cached &&
                 meta.etag &&
                 cached.etag === meta.etag) {
-                state.flows[flowId] = migrateFragmentCategories(cached);
+                state.flows[flowId] = migrateFragmentCategories(cached, classify);
                 state.counters.cachedFlows++;
                 continue;
             }
             const live = await getFlow(flowId);
-            state.flows[flowId] = buildFlowFragment(flowId, live, tableCatalog);
+            state.flows[flowId] = buildFlowFragment(flowId, live, tableCatalog, classify);
             state.counters.refreshedFlows++;
         }
         catch (error) {
@@ -237,6 +223,7 @@ function countBy<T>(values: T[], keySelector: (value: T) => string): Record<stri
     return counts;
 }
 export async function buildSolutionIndex(rawSolutionId = getOptionalEnvironmentValue("SOLUTION_ID")) {
+    const classify = createFlowClassifier();
     if (!rawSolutionId) {
         throw new Error("Missing SOLUTION_ID.");
     }
@@ -249,7 +236,7 @@ export async function buildSolutionIndex(rawSolutionId = getOptionalEnvironmentV
         loadTableCatalog(),
         listSolutionFlowIds(solutionId),
     ]);
-    const state = await refreshFlows(flowIds, previous, tableCatalog);
+    const state = await refreshFlows(flowIds, previous, tableCatalog, classify);
     resolveChildFlowNames(state.flows);
     const nodes = mergeNodes(state.flows);
     const detailedEdges = Object.values(state.flows)

@@ -54,8 +54,7 @@ function refs(ir: OperatorIR, o: CompilerOptions) {
             continue;
         }
         if (typeof declared[name] === "string") {
-            // Forme solution (celle du package Odyssée réel) : la référence
-            // de connexion branchée à l'ouverture du flow.
+            // Forme solution : la référence de connexion est branchée à l'ouverture du flow.
             references[name] = { runtimeSource: "embedded", connection: { connectionReferenceLogicalName: declared[name] }, api: { name } };
         } else {
             references[name] = { source: "Invoker", id: apiId, api: { id: apiId } };

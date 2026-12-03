@@ -75,7 +75,7 @@ describe("action CLI flow create (le câblage, pas la logique)", () => {
         readFileSyncMock.mockReturnValue(JSON.stringify({
             version: 1,
             kind: "workflow",
-            metadata: { sourceId: "demo", name: "224590 - Send Demande to Validation" },
+            metadata: { sourceId: "demo", name: "123456 - Process Orders" },
             nodes: [],
             edges: [],
             warnings: [],
@@ -85,7 +85,7 @@ describe("action CLI flow create (le câblage, pas la logique)", () => {
         await handleFlowCreateCommand("create");
         expect(runCommandMock).toHaveBeenCalledWith(
             "flow.create",
-            expect.objectContaining({ name: "224590 - Send Demande to Validation" }),
+            expect.objectContaining({ name: "123456 - Process Orders" }),
             { confirmedWrite: true },
         );
     });

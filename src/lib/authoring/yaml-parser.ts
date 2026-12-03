@@ -6,13 +6,13 @@ import type { OperatorIR } from "../ir/model.js";
 /** Spec YAML lisible d'un flow — la source de vérité de l'authoring (décision D3). */
 export interface FlowYamlSpec {
     name?: string;
-    /** Code métier de la solution (ex : « 224590 » pour Odyssée) — préfixe du nom par défaut. */
+    /** Code métier de la solution (ex : « 123456 ») — préfixe du nom par défaut. */
     solutionCode?: string;
     /** Rôle du flow — sert au nom par défaut : « [code solution] - [rôle] ». */
     role?: string;
     /**
      * Connexions : nom de référence API -> référence de connexion de solution
-     * (logical name, ex : agl_sharedcommondataserviceforapps_cdf1f).
+     * (logical name, ex : demo_sharedcommondataserviceforapps_12345).
      * Voir `npm run connection:list` pour les références disponibles.
      */
     connections?: Record<string, string>;

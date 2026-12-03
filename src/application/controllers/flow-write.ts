@@ -37,7 +37,7 @@ export const flowApplyCommand: ApplicationCommand<FlowApplyInput, PushResult> = 
     effect: "WRITE",
     help: {
         input: "{ flowId: string, ir: OperatorIR } — run flow.plan first to read the diff; ir.metadata.name must match the live flow name.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e", ir: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "224590 - Send Demande to Validation" }, nodes: [], edges: [] } },
+        example: { flowId: "00000000-0000-4000-8000-000000000001", ir: { version: 1, kind: "workflow", metadata: { sourceId: "my-flow", name: "123456 - Send notification" }, nodes: [], edges: [] } },
     },
     async execute(input: FlowApplyInput): Promise<PushResult> {
         const flowId = requireFlowId(input?.flowId);
@@ -60,7 +60,7 @@ export const flowRollbackCommand: ApplicationCommand<FlowRollbackInput, PushResu
     effect: "WRITE",
     help: {
         input: "{ flowId: string } — undoes the most recent flow.apply (or flow:push) of this flow, hash-verified.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001" },
     },
     async execute(input: FlowRollbackInput): Promise<PushResult> {
         const flowId = requireFlowId(input?.flowId);

@@ -32,8 +32,8 @@ export const environmentVariableResolveCommand: ApplicationCommand<{ schemaName:
     description: "Resolve one Dataverse environment variable by schema name.",
     effect: "READ",
     help: {
-        input: "{ schemaName: string } — the schema name of the definition (case is ignored), e.g. agl_SiteUrl.",
-        example: { schemaName: "agl_SiteUrl" },
+        input: "{ schemaName: string } — the schema name of the definition (case is ignored), e.g. demo_SiteUrl.",
+        example: { schemaName: "demo_SiteUrl" },
     },
     async execute(input): Promise<EnvironmentVariableResolveOutput> {
         if (typeof input?.schemaName !== "string" || input.schemaName.trim() === "") {

@@ -1,87 +1,29 @@
 # Phase 3.5 — Gestion d'une solution dans son ensemble (design)
 
 > Document de recherche & design — session du 2026-12-01, lecture seule sur le repo (aucune modification du code).
-> Spécimen : solution **Odyssée** (tenant dev `[TENANT-DEV — voir le doc local]`), explorée en **READ ONLY** via le registre réel (`runCommand`) et des requêtes metadata Dataverse.
+> Spécimen : solution pilote interne, explorée en **READ ONLY** via le registre réel (`runCommand`) et des requêtes metadata Dataverse. Les noms, identifiants et détails propres à l'environnement ne sont pas publiés.
 > Objectif : permettre de valider le plan avec Alexis, puis découper en tranches sans re-exploration.
 
 ---
 
-## 1. Inventaire réel — la solution Odyssée vue du live
+## 1. Enseignements de l'inventaire live
 
-### 1.1 Identification
-
-| Propriété | Valeur |
-|---|---|
-| `uniquename` | `Odyssee` |
-| `friendlyname` | `Odyssée` |
-| `solutionid` | `c648c73b-fa1d-f111-8341-6045bdde7f5d` |
-| `ismanaged` | `false` (unmanaged) |
-| `version` | `2.0.261112.2` |
-| `modifiedon` | `2026-11-12T08:07:12Z` |
-| organisation | `[ORG-ID — voir le doc local]` |
-
-L'environnement contient **465 solutions**. Une seule autre solution `agl*` : `agl_GlobalCockpitmigrated` (`147bf684-d4a8-4db2-8476-713efceed934`, unmanaged, 1.0). Le préfixe `agl` du publisher est confirmé, mais l'`uniquename` de la solution cible est `Odyssee` (pas `agl_OdysseeBackOffice` — c'est le nom de l'app model-driven).
-
-### 1.2 Les 818 composants, par `componenttype` (live, 2026-12-01)
-
-`solution.explore` renvoie 818 lignes `solutioncomponents` réparties en **27 codes distincts**. Complément : les codes ≥ 10000 ont été résolus via `EntityDefinitions` (`ObjectTypeCode`), les codes historiques via l'optionset global `componenttype` (90 valeurs).
-
-| Code | Type (label tenant / entité logique) | Count | Exemple concret (nom, id) |
-|---:|---|---:|---|
-| 10413 | powerpagecomponent — Site Component (portail Power Pages) | 299 | `PdfJsLib` — `7f8a9b0c-1d2e-4f3a-8b4c-5d6e7f8a9b0c` |
-| 10338 | appaction — App Action (commandes modernes) | 267 | `Rejeter!08c621ac0e8147fab45ad92729d75774` — `4d2af33c-e4eb-48f5-9193-197f8e4d4218` |
-| 10341 | appaction_appactionrule_classicrules (intersect) | 76 | non retrievable (voir §1.4) |
-| 29 | Workflow (cloud flows modernes) | 46 | `Odyssée Workflow - Apply Modification on Files from a Demande` — `6398b085-c747-f111-bec6-0022489a401e` |
-| 1 | Entity/Table | 22 | `agl_demande` — `35442013-7f1d-f111-8341-000d3adb849c` |
-| 10219 | botcomponent — Agent component (Copilot Studio) | 20 | `Validation Configuration, Site, Document Rule…` — `c6ded950-5c23-4aa7-8df0-426200f79d90` |
-| 10167 | dvtablesearchentity (recherche Dataverse) | 19 | name null — `d3a0e9f1-dc63-f111-a825-000d3ab7e38b` |
-| 9 | Option Set global | 11 | `GlobalOptionSetDefinitions(2f382e85-2b28-f111-8342-000d3a657021)` |
-| 380 | Environment Variable Definition | 11 | `Upload And Tag Document To SharePoint` — `b2f4b00d-326a-f111-a826-000d3a6571d5` |
-| 61 | Web Resource | 9 | `cr5ab_odyssee-setdocumentdatafieldsinreadonlyorn…` — `cf324aac-6d39-f111-88b4-000d3ab0d35f` |
-| 10156 | connectionreference | 7 | logicalname + connectorid `/providers/Microsoft…` — `b1e44f68-fc1d-f111-8342-000d3ab4b4f6` |
-| 70 | Field Security Profile | 6 | `FSP - ALL - Admin` — `2067df03-3e37-f111-88b5-000d3a6571d5` |
-| 20 | Role | 4 | `Admin` — `6556134d-b622-f111-8342-0022489a401e` |
-| 10165 | dvtablesearch | 3 | `M365_Primary_model_agl_OdysseeBackOffice` — `d2a0e9f1-dc63-f111-a825-000d3ab7e38b` |
-| 10225 | botcomponent_workflow (intersect) | 3 | non retrievable |
-| 10094 | appelement — MDA element | 2 | parent appmodule `937fbd48…` — `ae063c5a-8832-f111-88b5-000d3a6571d5` |
-| 10097 | appsetting — MDA setting | 2 | `ac0ab3b9-ef49-f111-bec6-7c1e52fc9b2f` |
-| 10228 | botcomponent_dvtablesearch (intersect) | 2 | non retrievable |
-| 300 | Canvas App | 1 | `agl_odysseebackofficedefaultcommandlibrary_4ecca` — `d7cdb962-bb14-4a08-92e7-d9f7b080496f` |
-| 10292 | mcpserver | 1 | `agl_OdysseeBackOffice_MCPServer` — `8b5c66c5-ef49-f111-bec7-000d3a6571d5` |
-| 62 | Site Map | 1 | `637fbd48-6c27-f111-8342-0022489a401e` |
-| 80 | AppModule (app model-driven) | 1 | `agl_OdysseeBackOffice` — `937fbd48-6c27-f111-8342-0022489a401e` |
-| 10415 | powerpagesitelanguage | 1 | `English` — `30328399-b9fc-43b8-b224-a0cdbefbb4bb` |
-| 10414 | powerpagesite | 1 | `Odyssée` — `296ed708-cb43-4cc7-95ec-8e83e7cf04a0` |
-| 10218 | bot — Agent Copilot Studio | 1 | `agl_Odysse` (« Odyssée ») — `1efa84ed-96d3-f111-a05a-70a8a57d1304` |
-| 26 | Saved Query (view) | 1 | `Teams Lookup View` — `57e39843-404c-48e5-b1d9-1889098fb65c` |
-| 401 | AI Project (label optionset) | 1 | `385da21b-6c83-4eee-9079-9d26b74a6ffd` |
-
-**Total : 818 composants, 27 types.**
-
-### 1.3 Détail des types significatifs
-
-**Tables (type 1, 22)** — 15 tables métier `agl_*` + 7 tables standard référencées :
-`agl_demande`, `agl_projectcode`, `agl_projectcodeaction`, `agl_projectcodedemande`, `agl_population`, `agl_site`, `agl_country`, `agl_departement`, `agl_action`, `agl_documentslist`, `agl_documentrule`, `agl_validation`, `agl_validationconfiguration`, `agl_auditlog`, `agl_teamsviewer` ; plus `systemuser`, `team`, `contact`, `sharepointdocumentlocation`, `sharepointdocument`, `sharepointmanagedidentity`, `sharepointsite`.
-→ Le paramétrage SharePoint (sites, emplacements, managed identity) est **dans la solution** : une commande « tables de la solution » doit distinguer custom vs standard.
-
-**Flows (type 29, 46)** — tous `category = 5` (modern flows). 45 activés (`statecode 1`), 1 désactivé : `Odyssée Workflow - Communication V1` (`be498e7b-e640-7cac-6ff1-0154d1e04f7d`). Le flow de test officiel `Odyssée - Send Demande to Validation` (`a96ba763-2cf7-7e31-cb44-026a8a01cb1e`) est bien présent. Trois familles de nommage : `Odyssée Workflow - …`, `Odyssée - …`, `Odyssee -- Power Pages - …` (flux du portail).
-
-**Divergences export ↔ live** (le repo possède un export pac de la solution, cf. `docs/cartographie-odyssee.md`) : l'export dit 21 entities (live : 22), 22 webresources (live : 9), 3 canvas apps (live : 1). **Confirmation du principe déjà gravé : le live est la source de vérité, l'export périmé.**
+L'exploration d'une solution pilote a montré que l'inventaire doit inclure les composants personnalisés et standard. Les codes modernes se résolvent via `EntityDefinitions.ObjectTypeCode` et les codes historiques via l'optionset global `componenttype`. Le live reste la source de vérité lorsqu'un export est périmé.
 
 ### 1.4 Découvertes structurantes (validées live, à graver dans le design)
 
-1. **`componenttype` des connection references = 10156 dans ce tenant, pas 372.** La requête `solutioncomponents?$filter=…componenttype eq 372` renvoie **0 ligne** pour Odyssée ; les 7 références portent `10156` (= `ObjectTypeCode` de l'entité `connectionreference`). Or `src/lib/connection-references/repository.ts:47` filtre sur `componenttype eq 372` → **le service existant ne voit pas les connection references d'Odyssée**. À corriger (EXTENSION) : filtrer sur 10156, ou mieux, filtrer directement `connectionreferences` par `_solutionid_value` (le pattern 372 reste celui de la doc Microsoft ; les deux codes coexistent selon les tenants/versions).
-2. **Les composants modernes (codes ≥ 10000) portent comme `componenttype` l'`ObjectTypeCode` de leur propre entité.** L'optionset global `componenttype` (90 valeurs, historiques) ne les couvre pas. La résolution fiable est : `EntityDefinitions` → map `ObjectTypeCode → LogicalName/EntitySetName`. C'est le mécanisme à intégrer dans `src/lib/registry.ts` (aujourd'hui 17 types statiques, et 715/818 composants Odyssée tombent en `unknown`).
-3. **Les entités d'intersect ne sont pas retrievables** : `appaction_appactionrule_classicrules` (76), `botcomponent_workflow` (3), `botcomponent_dvtablesearch` (2) échouent en GET direct (`Retrieve does not support entities of type …`). Elles ne se listent que via `solutioncomponents`. Le design ne doit pas promettre d'inspect par id pour ces types.
-4. **Champs piégeux par entité** (validés par erreurs 400 live) : `mcpserver` n'a pas `schemaname` (le nom est dans `name` — l'export doc dit pourtant `agl_OdysseeBackOffice_MCPServer`) ; `sitemap` n'a pas de champ `name` ; `appsetting` n'a pas `appsettinguniqueid` ; `dvtablesearchentity.name` est null. Les selects par type doivent être un dictionnaire testé, pas une convention devinée.
+1. **Les codes de connection references peuvent différer** : le code historique 372 et l'`ObjectTypeCode` de `connectionreference` peuvent coexister selon l'environnement. Filtrer directement `connectionreferences` par `_solutionid_value` évite de dépendre d'un code.
+2. **Les composants modernes peuvent utiliser l'`ObjectTypeCode` de leur entité comme `componenttype`.** La résolution utilise `EntityDefinitions` pour construire la map `ObjectTypeCode → LogicalName/EntitySetName`, en complément de l'optionset historique.
+3. **Les entités d'intersect ne sont pas retrievables** : `appaction_appactionrule_classicrules`, `botcomponent_workflow` et `botcomponent_dvtablesearch` échouent en GET direct (`Retrieve does not support entities of type …`). Elles ne se listent que via `solutioncomponents`.
+4. **Champs piégeux par entité** : `mcpserver` n'a pas `schemaname` (le nom est dans `name`) ; `sitemap` n'a pas de champ `name` ; `appsetting` n'a pas `appsettinguniqueid` ; `dvtablesearchentity.name` peut être null. Les selects par type doivent être testés.
 5. **Types metadata = MetadataId, pas de row** : pour le type 1 (tables), `objectid` = `MetadataId` d'`EntityDefinitions` ; pour le type 9 (optionsets globaux), `objectid` = `MetadataId` de `GlobalOptionSetDefinitions`. La résolution de nom passe par la metadata, pas par un entityset classique.
 6. **Les tables standard dans la solution** (systemuser, team, contact, sharepoint*) sont des composants à part entière de la solution — l'inventaire doit les afficher avec un marqueur `isCustomEntity` et non les filtrer silencieusement.
 
 ### 1.5 Repro (read-only)
 
 ```bash
-npx tsx src/application/command-cli.ts run solution.list           # → Odyssee c648c73b-fa1d-f111-8341-6045bdde7f5d
-# script jetable /tmp : runCommand("solution.explore", { solutionId: "c648c73b-…" })  → output/executions/<stamp>_solution-explore_…/
+npx tsx src/application/command-cli.ts run solution.list
+# runCommand("solution.explore", { solutionId: "<solution-id>" })
 # metadata : GlobalOptionSetDefinitions(Name='componenttype') ; EntityDefinitions?$select=LogicalName,EntitySetName,ObjectTypeCode,DisplayName
 ```
 
@@ -200,7 +142,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 |---|---|---|---|
 | `solution.list` | Lister les solutions | – → {solutions, count} | **EXISTS** (`controllers/solutions.ts` → `resources.ts:listResource("solution")`) |
 | `solution.inspect` | Détail d'une solution | {solutionId} → row solutions | **EXISTS** (`resources.ts:inspectSolution`) |
-| `solution.explore` | Inventaire groupé par type + fichiers par type | {solutionId} → {dir, summary{counts}} | **EXTENSION** (`solution-explorer.ts` : 715/818 composants sont `unknown` — intégrer la map `EntityDefinitions` ObjectTypeCode + résolution de noms générique per-type ; c'est le cœur du palier) |
+| `solution.explore` | Inventaire groupé par type + fichiers par type | {solutionId} → {dir, summary{counts}} | **EXTENSION** (`solution-explorer.ts` : intégrer la map `EntityDefinitions` ObjectTypeCode + résolution de noms générique par type) |
 | `solution.context` | Contexte persistant d'une solution | {solutionId} → {dir, context} | **EXISTS** (`context.ts:saveSolutionContext`), bénéficie de l'extension explore |
 | `solution.component.list` | Composants d'une solution, filtrables par type, résolus en noms | {solutionId, componentType?, nameContains?} → lignes {type, label, id, name, isCustom} | **EXTENSION/CRÉATION** — généralise `listResource("component")` (`resources.ts`) + la résolution chunks() de `solution-explorer.ts` dans un nouveau service `solution-components.ts` |
 | `table.list` | Tables d'une solution (custom + standard marquées) | {solutionId} → [{logicalName, displayName, isCustom, ownership, metadataId}] | **CRÉATION** (service `tables.ts` : solutioncomponents type 1 → EntityDefinitions batch ; réutilise dv/allPages) |
@@ -215,7 +157,7 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 | `connection-reference.list` | Références de connexion d'une solution | {solutionId?} → refs | **EXTENSION** (`connection-references/repository.ts` : corriger le filtre 372 → 10156/filtrer par `_solutionid_value` sur connectionreferences — bug live §1.4.1) |
 | `environment-variable.list` | Variables d'env (définitions + valeurs) | {solutionId?} → defs+values | **EXTENSION** (scope optionnel solution via solutioncomponents 380 ; service `environment-variables/repository.ts` existant) |
 | `flow.list` | Flows — scope solution optionnel | {solutionId?} → flows | **EXTENSION** (`flows/repository.ts:listFlows` + filtre solutioncomponents 29, pattern `workspace/indexer.ts:63`) |
-| `bot.list` | Agent Copilot + composants d'une solution | {solutionId} → bot + components | **CRÉATION** (bots/botcomponents via solutioncomponents ; Odyssée = bon spécimen, 21 lignes) |
+| `bot.list` | Agent Copilot + composants d'une solution | {solutionId} → bot + components | **CRÉATION** (bots/botcomponents via solutioncomponents) |
 
 **Palier 1 : 18 commandes — 3 EXISTS, 6 EXTENSIONS, 9 CRÉATIONS** (toutes READ, toutes immédiatement implémentables sur `dv`/`allPages` existants ; réutilisation du pattern chunks() de résolution de noms).
 
@@ -259,24 +201,24 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 
 > **ARBITRAGES ALEXIS — 2026-12-01 (soir)** : Q6 → **correctif immédiat** (tranche dédiée, worktree séparé). Q5 → **tables standard affichées avec marqueur** `isCustom` (rien de silencieux). Q9 → **étendre les fichiers existants** (solution-explorer.ts / resources.ts), pas de nouveau dossier ; l'organisation du registre reste par domaine (solution.*, table.*… — presque tout vit dans une solution). Q8 → **arborescence portail dès le palier 1** (lecture site → pages, pas un listing brut). Les autres (Q1-Q4, Q7) restent ouvertes pour leurs paliers respectifs (2-3).
 
-1. **Solutions managed** : les opérations de gestion (add/remove component, publish, delete) ne s'appliquent qu'aux unmanaged. Odyssée est unmanaged — gère-t-on `ismanaged = true` en lecture seule + avertissement, ou refuse-t-on toute écriture ?
+1. **Solutions managed** : les opérations de gestion (add/remove component, publish, delete) ne s'appliquent qu'aux unmanaged. Gère-t-on `ismanaged = true` en lecture seule + avertissement, ou refuse-t-on toute écriture ?
 2. **Publication « all hands »** : `PublishAllXml` publie TOUT l'environnement (au-delà de la solution). Autorise-t-on `solution.publish` sans solutionId (via PublishAllXml), ou restreint-on au PublishXml ciblé par paramètre XML ? Ma recommandation : ciblé uniquement au début.
 3. **Palier 3 binaire vs source** : export zip pur (API seule, pas de dépendance externe) ou dossier source (YAML) via subprocess `pac` ? Le repo est « no binary pushed hors pipeline » — un zip Dataverse dans `output/` est-il acceptable au titre d'artefact local (à classer DIAGNOSTIC/RECOVERY par artifact-policy) ?
 4. **CRUD de lignes** : le serveur MCP officiel expose create/update/delete_record. Operator ne fait ni delete (décision gravée). Confirme-t-on create/update CRITICAL sans delete, même pour des tables de config ? (Les négatifs sont obligatoires : chaque commande CRITICAL doit prouver son refus sans confirmation.)
 5. **Tables standard dans l'inventaire** (systemuser, contact, sharepoint*) : les afficher systématiquement avec marqueur, ou behind un flag `includeStandard` ?
 6. **Correction du bug 372** (connection references invisibles via le filtre componenttype actuel) : correctif immédiat dans une tranche dédiée (impact : `connection-reference.list` + workspace index), ou fondu dans le palier 1 ?
-7. **Flows classic (category 1-4)** : Odyssée n'a que des modern flows (cat 5). Les commandes flow.* doivent-elles filtrer cat 5 partout (statu quo repo) ?
-8. **Scope bot / Power Pages** : bot.list est facile (21 lignes), mais appactions (267) et powerpagecomponents (299) dominent le volume d'Odyssée. Un listing brut par pages suffit-il, ou faut-il une vraie lecture « portail » (arborescence site → pages) en palier 1+ ?
+7. **Flows classic (category 1-4)** : les commandes flow.* doivent-elles filtrer cat 5 partout (statu quo repo) ?
+8. **Scope bot / Power Pages** : un listing brut par pages suffit-il, ou faut-il une vraie lecture « portail » (arborescence site → pages) en palier 1+ ?
 9. **Où vit le code** : nouveau dossier `src/lib/solutions/` (components, publish, export/import) + contrôleurs `src/application/controllers/` ; ou étendre `solution-explorer.ts`/`resources.ts` existants ? Ma recommandation : nouveau `src/lib/solutions/`, les fichiers existants restent en place (diff minimal), la carte est mise à jour.
 
 ---
 
 ## 6. Découpage suggéré en tranches (une brique vérifiable par session)
 
-1. **T1 — La map des types** : extension de `solution-explorer.ts` (optionset 90 valeurs + EntityDefinitions ObjectTypeCode, cache par exécution) + extension `solution.explore` : 818/818 composants typés, plus aucun `unknown` sur Odyssée. Gate : explore Odyssée = 27 types, counts §1.2 exacts.
-2. **T2 — Le bug 372** : ✅ **décidé correctif immédiat** — tranche dédiée (filtre `_solutionid_value` direct sur connectionreferences) + test négatif (372 sur ce tenant → 0 vs 7 via nouveau pattern).
-3. **T3 — Palier 1 lecture** : `solution.component.list` + `table.list`/`table.inspect` (la plus grosse valeur). Gates : 22 tables Odyssée avec custom/standard, colonnes agl_demande complètes.
-4. **T4 — Palier 1 suite** : app/webresource/view/optionset/role/bot.list (même mécanique, dictionnaire de selects testé — §1.4.4) + **lecture arborescente Power Pages** (décision Alexis : site → pages dès le palier 1, pas un listing brut — les 299 powerpagecomponents et le site 10414 se lisent en hiérarchie).
+1. **T1 — La map des types** : extension de `solution-explorer.ts` (optionset et EntityDefinitions ObjectTypeCode, cache par exécution) + extension `solution.explore`. Gate : types et comptes conformes à l'inventaire live.
+2. **T2 — Le bug 372** : ✅ **décidé correctif immédiat** — tranche dédiée (filtre `_solutionid_value` direct sur connectionreferences) + test négatif du filtre historique.
+3. **T3 — Palier 1 lecture** : `solution.component.list` + `table.list`/`table.inspect` (la plus grosse valeur). Gates : tables custom et standard et colonnes conformes au schéma live.
+4. **T4 — Palier 1 suite** : app/webresource/view/optionset/role/bot.list (même mécanique, dictionnaire de selects testé — §1.4.4) + **lecture arborescente Power Pages** (décision Alexis : site → pages dès le palier 1, pas un listing brut).
 5. **T5 — Palier 2 encadré** : solution.create/component.add/remove/publish (WRITE, unmanaged only) + négatifs (managed → refus, sans confirmWrite → refus).
 6. **T6 — CRITICAL lignes** : table.row.create/update avec double confirmation + ETag ; preuves de rejet.
 7. **T7+ — Palier 3** : après arbitrage Q3.
@@ -285,8 +227,8 @@ Conventions respectées : prefixes par domaine, pas de `catalogOnly` (tout immé
 
 ## 7. Sources
 
-- Live Dataverse v9.2 (tenant dev AGL) : `solutions`, `solutioncomponents`, `GlobalOptionSetDefinitions(Name='componenttype')`, `EntityDefinitions`, entitysets par type — requêtes read-only du 2026-12-01.
-- Repo : `.vibe/plans/code-map.md` (baseline 2.4.1.8.2), `docs/cartographie-odyssee.md`, code cité in-line (`src/lib/…`, `src/application/…`).
+- Live Dataverse v9.2 : `solutions`, `solutioncomponents`, `GlobalOptionSetDefinitions(Name='componenttype')`, `EntityDefinitions`, entitysets par type — requêtes read-only du 2026-12-01.
+- Repo : `.vibe/plans/code-map.md` (baseline 2.4.1.8.2), code cité in-line (`src/lib/…`, `src/application/…`).
 - Microsoft Learn : solutioncomponent entity reference ; solution API (ImportSolution, ExportSolution, CloneAsSolution, CloneAsPatch) ; PublishXml/PublishAllXml actions ; AddSolutionComponent/RemoveSolutionComponent requests ; Dataverse MCP Server reference (GA + preview tools) ; Power Apps MCP Server (preview) ; Solution YAML source control format ; pac solution commands.
 - GitHub : `hydr/dataverse-modelling-mcp`, `michsob/powerplatform-mcp`.
 - XrmToolBox : `_n.SolutionManager`, `MscrmTools.SolutionImport`.

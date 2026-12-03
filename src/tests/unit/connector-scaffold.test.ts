@@ -18,7 +18,7 @@ describe("connector:scaffold — le squelette d'une brique dédiée", () => {
             operationId: "CreateTable",
             connectionName: "shared_excelonlinebusiness",
             requiredParameters: ["source", "table/name"],
-            sampleParameters: { source: "sites/odyssee", "table/name": "Démo" },
+            sampleParameters: { source: "sites/example", "table/name": "Démo" },
         });
         // 1. OPERATION_HOSTS
         expect(scaffold.operationHost).toContain('CreateTable: { apiId: "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"');

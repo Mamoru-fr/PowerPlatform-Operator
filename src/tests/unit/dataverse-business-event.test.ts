@@ -8,10 +8,8 @@ import { importFlowToIR } from "../../lib/ir/importer.js";
 import type { OperatorIR } from "../../lib/ir/model.js";
 
 /**
- * Le dernier trigger manquant d'Odyssée (cartographie 2026-12-01 des 46
- * flows) : BusinessEventsTrigger — et il porte sur le flow de test
- * A96BA763 (agl_SendToValidation sur agl_demande). Contrat relevé sur le
- * package de solution réel.
+ * BusinessEventsTrigger : compilation et import d'un événement Dataverse
+ * à partir d'exemples fictifs.
  */
 
 const BUSINESS_EVENT_IR: OperatorIR = {
@@ -26,8 +24,8 @@ const BUSINESS_EVENT_IR: OperatorIR = {
             support: "native",
             risk: "MEDIUM",
             config: {
-                table: "agl_demande",
-                sdkMessage: "agl_SendToValidation",
+                table: "demo_order",
+                sdkMessage: "demo_ApproveOrder",
                 catalog: "allcatalog",
                 category: "allcategory",
             },
@@ -44,7 +42,7 @@ const LIVE_BUSINESS_EVENT_CLIENTDATA = JSON.stringify({
         connectionReferences: {
             shared_commondataserviceforapps: {
                 runtimeSource: "embedded",
-                connection: { connectionReferenceLogicalName: "agl_sharedcommondataserviceforapps_cdf1f" },
+                connection: { connectionReferenceLogicalName: "demo_sharedcommondataserviceforapps_12345" },
                 api: { name: "shared_commondataserviceforapps" },
             },
         },
@@ -59,8 +57,8 @@ const LIVE_BUSINESS_EVENT_CLIENTDATA = JSON.stringify({
                         parameters: {
                             catalog: "allcatalog",
                             category: "allcategory",
-                            "subscriptionRequest/entityname": "agl_demande",
-                            "subscriptionRequest/sdkmessagename": "agl_SendToValidation",
+                            "subscriptionRequest/entityname": "demo_order",
+                            "subscriptionRequest/sdkmessagename": "demo_ApproveOrder",
                         },
                         host: {
                             apiId: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
@@ -88,8 +86,8 @@ describe("trigger Business Event (dataverse.businessEventTrigger) — le 22e pat
         };
         expect(trigger.type).toBe("OpenApiConnectionWebhook");
         expect(trigger.inputs.host.operationId).toBe("BusinessEventsTrigger");
-        expect(trigger.inputs.parameters["subscriptionRequest/entityname"]).toBe("agl_demande");
-        expect(trigger.inputs.parameters["subscriptionRequest/sdkmessagename"]).toBe("agl_SendToValidation");
+        expect(trigger.inputs.parameters["subscriptionRequest/entityname"]).toBe("demo_order");
+        expect(trigger.inputs.parameters["subscriptionRequest/sdkmessagename"]).toBe("demo_ApproveOrder");
         expect(trigger.inputs.parameters.catalog).toBe("allcatalog");
         expect(trigger.inputs.parameters.category).toBe("allcategory");
     });
@@ -100,8 +98,8 @@ trigger:
   id: "trigger:businessevent"
   brick: dataverse.businessEventTrigger
   config:
-    table: "agl_demande"
-    sdkMessage: "agl_SendToValidation"
+    table: "demo_order"
+    sdkMessage: "demo_ApproveOrder"
 actions:
   - id: "actions/ack"
     brick: core.compose
@@ -117,20 +115,20 @@ actions:
         const ir = importFlowToIR("flow-1", "Business Event flow", LIVE_BUSINESS_EVENT_CLIENTDATA);
         const trigger = ir.nodes.find((n) => n.id.startsWith("trigger"));
         expect(trigger?.brick).toBe("dataverse.businessEventTrigger");
-        expect(trigger?.config.table).toBe("agl_demande");
-        expect(trigger?.config.sdkMessage).toBe("agl_SendToValidation");
+        expect(trigger?.config.table).toBe("demo_order");
+        expect(trigger?.config.sdkMessage).toBe("demo_ApproveOrder");
     });
 
     it("importConnectorConfig lit le contrat BusinessEventsTrigger", () => {
         const config = importConnectorConfig("BusinessEventsTrigger", {
             catalog: "allcatalog",
             category: "allcategory",
-            "subscriptionRequest/entityname": "agl_demande",
-            "subscriptionRequest/sdkmessagename": "agl_SendToValidation",
+            "subscriptionRequest/entityname": "demo_order",
+            "subscriptionRequest/sdkmessagename": "demo_ApproveOrder",
         });
         expect(config).toEqual({
-            table: "agl_demande",
-            sdkMessage: "agl_SendToValidation",
+            table: "demo_order",
+            sdkMessage: "demo_ApproveOrder",
             catalog: "allcatalog",
             category: "allcategory",
         });

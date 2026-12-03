@@ -16,7 +16,7 @@ vi.mock("../../lib/flows/repository.js", () => ({
 import { runCommand } from "../../application/run.js";
 import { getCommandRegistry } from "../../application/default-registry.js";
 
-const FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+const FLOW_ID = "00000000-0000-4000-8000-000000000001";
 
 function ir(value: string, name = "Flow test"): OperatorIR {
     return {

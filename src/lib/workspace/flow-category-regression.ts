@@ -3,7 +3,7 @@ import { inspectImpact } from "./impact.js";
 import type { WorkspaceIndex } from "./model.js";
 
 /**
- * A10 — flow categories (cartographie Odyssée 6.3.2): the disposable test
+ * A10 — flow categories: the disposable test
  * flow must be categorised TEST and excluded from business-impact analysis
  * by default (transparency: excluded sites stay visible in the result).
  * Pure local — synthetic index, no network.
@@ -15,38 +15,40 @@ function expect(condition: unknown, message: string): void {
   }
 }
 
-const TEST_FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+const TEST_FLOW_ID = "00000000-0000-4000-8000-000000000003";
+const UNKNOWN_FLOW_ID = "00000000-0000-4000-8000-000000000006";
+process.env.TEST_FLOW_ID = TEST_FLOW_ID;
 
-// --- categorisation: deterministic, default BUSINESS ----------------------
+// --- categorisation: current configuration, default UNKNOWN ---------------
 expect(flowCategory(TEST_FLOW_ID) === "TEST", "the disposable test flow must be TEST");
-expect(flowCategory("6398b085-c747-f111-bec6-0022489d401e") === "BUSINESS", "any unknown flow is BUSINESS by default");
+expect(flowCategory(UNKNOWN_FLOW_ID) === "UNKNOWN", "unknown flows must not be presumed BUSINESS");
 
-// --- synthetic index: one resource touched by both a TEST and a BUSINESS flow
+// --- synthetic index with deliberately stale legacy categories -------------
 const index: WorkspaceIndex = {
   version: 1,
   solutionId: "00000000-0000-0000-0000-000000000000",
   generatedAt: "2026-01-01T00:00:00.000Z",
   nodes: [
-    { id: "flow:TEST", type: "flow", name: "Test flow", canonicalId: "flow:TEST", aliases: [] },
-    { id: "flow:BIZ", type: "flow", name: "Biz flow", canonicalId: "flow:BIZ", aliases: [] },
-    { id: "table:agl_demande", type: "dataverse.table", name: "agl_demande", canonicalId: "table:agl_demande", aliases: [] },
+    { id: `flow:${TEST_FLOW_ID}`, type: "flow", name: "Test flow", canonicalId: `flow:${TEST_FLOW_ID}`, aliases: [] },
+    { id: `flow:${UNKNOWN_FLOW_ID}`, type: "flow", name: "Unknown flow", canonicalId: `flow:${UNKNOWN_FLOW_ID}`, aliases: [] },
+    { id: "table:demo_request", type: "dataverse.table", name: "demo_request", canonicalId: "table:demo_request", aliases: [] },
   ],
   detailedEdges: [],
   impactEdges: [
     {
-      from: "table:agl_demande",
-      to: "table:agl_demande",
+      from: "table:demo_request",
+      to: "table:demo_request",
       kind: "WRITES",
       occurrences: 2,
       sites: [
-        { flowId: "flow:TEST", flowName: "Test flow", nodeId: "n1" },
-        { flowId: "flow:BIZ", flowName: "Biz flow", nodeId: "n2" },
+        { flowId: TEST_FLOW_ID, flowName: "Test flow", nodeId: "n1" },
+        { flowId: UNKNOWN_FLOW_ID, flowName: "Unknown flow", nodeId: "n2" },
       ],
     },
   ],
   flows: {
-    "flow:TEST": { flowId: "flow:TEST", flowName: "Test flow", nodes: [], edges: [], risk: "LOW", category: "TEST" },
-    "flow:BIZ": { flowId: "flow:BIZ", flowName: "Biz flow", nodes: [], edges: [], risk: "LOW", category: "BUSINESS" },
+    [TEST_FLOW_ID]: { flowId: TEST_FLOW_ID, flowName: "Test flow", nodes: [], edges: [], risk: "LOW", category: "BUSINESS" },
+    [UNKNOWN_FLOW_ID]: { flowId: UNKNOWN_FLOW_ID, flowName: "Unknown flow", nodes: [], edges: [], risk: "LOW", category: "TEST" },
   },
   errors: [],
   summary: {
@@ -62,21 +64,26 @@ const index: WorkspaceIndex = {
 };
 
 // --- default: TEST flows excluded from business impact ---------------------
-const business = inspectImpact(index, "agl_demande");
+const business = inspectImpact(index, "demo_request");
 if (!business.found) {
     throw new Error("FAIL: resource must be found");
 }
-expect(business.riskSurface === "HIGH", "one BUSINESS write remains -> HIGH");
+expect(business.riskSurface === "HIGH", "one UNKNOWN write remains -> HIGH");
 const bizFlows = Object.values(business.incoming ?? {}).flatMap((group) => (group as { flows: string[] }).flows);
-expect(bizFlows.includes("Biz flow"), "BUSINESS flow still listed");
+expect(bizFlows.includes("Unknown flow"), "UNKNOWN flow still listed");
 expect(!bizFlows.includes("Test flow"), "TEST flow excluded from business impact by default");
 // the synthetic edge (from = to = the table) appears in both incoming and
     // outgoing, so the excluded TEST site shows up twice
     expect((business.excludedTestSites?.length ?? 0) === 2, `excluded TEST sites visible (transparency), got ${business.excludedTestSites?.length}`);
 
 // --- opt-in: include TEST flows -------------------------------------------
-const withTests = inspectImpact(index, "agl_demande", undefined, { includeTestFlows: true });
+const withTests = inspectImpact(index, "demo_request", undefined, { includeTestFlows: true });
 const withTestFlows = Object.values(withTests.incoming ?? {}).flatMap((group) => (group as { flows: string[] }).flows);
 expect(withTestFlows.includes("Test flow"), "opt-in includes the TEST flow");
 
-console.log("PASS: flow categories — TEST flow excluded from business impact by default, transparent opt-in");
+process.env.TEST_FLOW_ID = UNKNOWN_FLOW_ID;
+const rotated = inspectImpact(index, "demo_request");
+expect(rotated.sites?.every(site => site.flowId === TEST_FLOW_ID), "rotation retains the old TEST flow as UNKNOWN");
+expect(flowCategory(TEST_FLOW_ID) === "UNKNOWN", "classification is not cached across configuration changes");
+
+console.log("PASS: flow categories — configured TEST excluded, UNKNOWN retained, stale cache reclassified on rotation");

@@ -287,7 +287,7 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
     },
     ENV_VAR_NAME_MISSING: {
         message: "Le nom logique (schema name) de la variable d'environnement est requis.",
-        suggestion: "Fournir schemaName (ex : agl_SiteUrl) — les noms se lisent avec `environment-variable.list`.",
+        suggestion: "Fournir schemaName (ex : demo_SiteUrl) — les noms se lisent avec `environment-variable.list`.",
     },
     ENVIRONMENT_VARIABLE_NOT_FOUND: {
         message: "Aucune variable d'environnement ne correspond à ce schema name dans cet environnement.",
@@ -331,7 +331,7 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
     },
     IMPACT_QUERY_MISSING: {
         message: "La ressource dont on veut l'impact est requise (query manquant).",
-        suggestion: "Fournir query : id canonique, id, nom ou alias d'un nœud de l'index (ex : agl_demande) — construit par `workspace.index`.",
+        suggestion: "Fournir query : id canonique, id, nom ou alias d'un nœud de l'index (ex : demo_request) — construit par `workspace.index`.",
     },
     WORKSPACE_INDEX_NOT_FOUND: {
         message: "Aucun index de workspace n'existe pour cette solution : l'impact ne peut pas se lire.",
@@ -359,11 +359,11 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
     },
     BUSINESS_EVENT_TABLE_MISSING: {
         message: "Le trigger Business Event n'a pas de table : 'table' est requis dans la config.",
-        suggestion: "Renseigner config.table avec le nom logique de la table (ex : agl_demande) — voir le flow Odyssée de référence.",
+        suggestion: "Renseigner config.table avec le nom logique de la table (ex : demo_request).",
     },
     BUSINESS_EVENT_SDK_MESSAGE_MISSING: {
         message: "Le trigger Business Event n'a pas de message SDK : 'sdkMessage' est requis dans la config.",
-        suggestion: "Renseigner config.sdkMessage avec le nom du business event (ex : agl_SendToValidation).",
+        suggestion: "Renseigner config.sdkMessage avec le nom du business event (ex : demo_ApproveRequest).",
     },
     CONNECTION_REFERENCE_MISSING: {
         message: "Un connecteur du flow n'a aucune connexion déclarée : le flow serait créé débranché.",
@@ -371,7 +371,7 @@ export const ERROR_CATALOG: Record<string, CatalogEntry> = {
     },
     AIBUILDER_PROMPT_ID_MISSING: {
         message: "L'action AI Builder n'a pas de prompt : 'promptId' est requis dans la config.",
-        suggestion: "Renseigner config.promptId avec l'id de l'enregistrement du prompt custom (ex : 385da21b-6c83-4eee-9079-9d26b74a6ffd — voir le flow OCRDocument d'Odyssée).",
+        suggestion: "Renseigner config.promptId avec l'id de l'enregistrement du prompt custom (ex : 00000000-0000-4000-8000-000000000001).",
     },
     AIBUILDER_PARAMETERS_MISSING: {
         message: "L'action AI Builder n'a pas d'entrées : 'parameters' est requis dans la config.",

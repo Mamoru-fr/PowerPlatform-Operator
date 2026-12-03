@@ -14,7 +14,7 @@ function ir(name: string, nodes: Array<{ id: string; brick: string; config?: Rec
     };
 }
 
-const LIVE = ir("Odyssée - Send Demande to Validation", [
+const LIVE = ir("Example - Process Orders", [
     { id: "trigger:manual", brick: "core.manualTrigger" },
     { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
     { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
@@ -23,7 +23,7 @@ const LIVE = ir("Odyssée - Send Demande to Validation", [
 
 describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
     it("signale les actions ajoutées, supprimées et modifiées", () => {
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
@@ -36,7 +36,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
     });
 
     it("detecte une action modifiée (même id, config différente)", () => {
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('X','Y')" } },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
@@ -59,7 +59,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
         // La leçon des composes perdus : un noeud déplacé hors d'une boucle
         // existe toujours — seule l'arête contains disparaît. Le plan doit
         // le montrer, pas répondre "ce push ne change rien".
-        const live = ir("Odyssée - Send Demande to Validation", [
+        const live = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach" },
             { id: "actions/Current_item", brick: "core.compose" },
@@ -70,7 +70,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
             { from: "actions/Process_items", to: "actions/Current_item", kind: "contains" },
             { from: "actions/Process_items", to: "actions/Named_item", kind: "contains" },
         ];
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach" },
             { id: "actions/Current_item", brick: "core.compose" },
@@ -89,7 +89,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
     });
 
     it("ignore le bruit d'enrichissement de l'importer (powerAutomateType/parentId/container)", () => {
-        const live = ir("Odyssée - Send Demande to Validation", [
+        const live = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
         ]);
@@ -97,7 +97,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
         (live.nodes[1].config as Record<string, unknown>).powerAutomateType = "Compose";
         (live.nodes[1].config as Record<string, unknown>).parentId = null;
         (live.nodes[1].config as Record<string, unknown>).container = null;
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
         ]);
@@ -110,7 +110,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
         // Schéma canonique = hiérarchique (l'importer, comme Power Automate).
         // Un IR écrit de zéro en ids plats ne doit pas exploser le diff :
         // même action = même action, pas "tout ajouté + tout supprimé".
-        const live = ir("Odyssée - Send Demande to Validation", [
+        const live = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
             { id: "actions/Process_items/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
@@ -121,7 +121,7 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
             { from: "actions/Process_items", to: "actions/Process_items/actions/Named_item", kind: "contains", branch: "body" },
             { from: "trigger:manual", to: "actions/Process_items", kind: "control" },
         ];
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Process_items", brick: "control.foreach", config: { foreach: "@createArray('A','B')" } },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
@@ -141,12 +141,12 @@ describe("planPushDiff — voir le diff AVANT de toucher le flow live", () => {
     });
 
     it("ne réconcilie pas en cas d'ambiguïté (deux actions au même nom court)", () => {
-        const live = ir("Odyssée - Send Demande to Validation", [
+        const live = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/LoopA/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
             { id: "actions/LoopB/actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
         ]);
-        const proposed = ir("Odyssée - Send Demande to Validation", [
+        const proposed = ir("Example - Process Orders", [
             { id: "trigger:manual", brick: "core.manualTrigger" },
             { id: "actions/Current_item", brick: "core.compose", config: { value: "@item()" } },
         ]);

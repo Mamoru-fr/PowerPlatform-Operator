@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Leçon live AGL (§1.4.1) : sur ce tenant les connection references portent
+ * Les connection references peuvent porter
  * componenttype 10156, pas 372 — le détour par solutioncomponents renvoyait
- * de faux zéros (les 7 vraies références d'Odyssée invisibles). Le filtrage
+ * de faux zéros. Le filtrage
  * par solution doit être un filtre OData serveur sur
  * connectionreferences._solutionid_value, requête standard sur le lookup.
  */
@@ -44,18 +44,18 @@ function rawRef(id: string, logicalName: string): RawRef {
     };
 }
 
-/** 7 références dans l'environnement (Odyssée), 3 appartiennent à la solution. */
+/** Jeu fictif : 7 références dans l'environnement, dont 3 dans la solution. */
 const ENVIRONMENT_REFS: RawRef[] = [
-    rawRef(SOLUTION_REF_IDS[0], "agl_sharedcommondataserviceforapps_cdf1f"),
-    rawRef(SOLUTION_REF_IDS[1], "agl_sharedsharepointonline_b543e"),
-    rawRef(SOLUTION_REF_IDS[2], "agl_sharedoffice365_91c2a"),
+    rawRef(SOLUTION_REF_IDS[0], "demo_sharedcommondataserviceforapps_12345"),
+    rawRef(SOLUTION_REF_IDS[1], "demo_sharedsharepointonline_12345"),
+    rawRef(SOLUTION_REF_IDS[2], "demo_sharedoffice365_12345"),
     rawRef("44444444-4444-4444-4444-444444444444", "other_sharedsql_d7777"),
     rawRef("55555555-5555-5555-5555-555555555555", "other_sharedexcel_aa111"),
     rawRef("66666666-6666-6666-6666-666666666666", "other_sharedteams_bb222"),
     rawRef("77777777-7777-7777-7777-777777777777", "other_sharedapprovals_cc333"),
 ];
 
-describe("connection references — filtrage par solution (leçon AGL §1.4.1)", () => {
+describe("connection references — filtrage par solution", () => {
     let paths: string[];
 
     beforeEach(() => {
@@ -72,7 +72,7 @@ describe("connection references — filtrage par solution (leçon AGL §1.4.1)",
                 }
                 return ENVIRONMENT_REFS;
             }
-            // Tenant AGL : componenttype 372 ne matche aucune connection reference.
+            // Dans cet exemple, componenttype 372 ne matche aucune connection reference.
             if (requestPath.startsWith("solutioncomponents")) {
                 return [];
             }
