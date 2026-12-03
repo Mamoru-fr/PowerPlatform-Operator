@@ -99,7 +99,7 @@ export const snapshotCreateCommand: ApplicationCommand<SnapshotCreateInput, Snap
     effect: "READ",
     help: {
         input: "{ flowId: string, description: string, kind?: SnapshotKind, clientdata?: string, flowName?: string, etag?: string } — without clientdata the live flow is fetched (auth required).",
-        example: { flowId: "af183d61-9827-f111-8342-0022489a401e", description: "avant modification du compose" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001", description: "avant modification du compose" },
     },
     async execute(input: SnapshotCreateInput): Promise<SnapshotManifest> {
         if (typeof input?.flowId !== "string" || input.flowId.trim() === "") {
@@ -153,7 +153,7 @@ export const snapshotImportCommand: ApplicationCommand<SnapshotImportInput, Snap
     effect: "READ",
     help: {
         input: "{ flowId: string, file: string, description?: string, kind?: SnapshotKind } — file is the path to a clientdata JSON export.",
-        example: { flowId: "af183d61-9827-f111-8342-0022489a401e", file: "./exports/clientdata.json" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001", file: "./exports/clientdata.json" },
     },
     async execute(input: SnapshotImportInput): Promise<SnapshotManifest> {
         if (typeof input?.flowId !== "string" || input.flowId.trim() === "") {

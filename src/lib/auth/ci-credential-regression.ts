@@ -58,7 +58,7 @@ withEnv(
   {
     OPERATOR_REFRESH_TOKEN: "the-refresh-token",
     OPERATOR_CI_CLIENT_ID: "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
-    AZURE_TENANT_ID: "d640d6e9-ad85-f111-ab0e-0022489d2cae",
+    AZURE_TENANT_ID: "00000000-0000-4000-8000-000000000005",
   },
   () => {
     const described = describeCiCredentialEnvironment();
@@ -82,7 +82,7 @@ withEnv(
   {
     OPERATOR_REFRESH_TOKEN: "the\r\n refresh\ttoken",
     OPERATOR_CI_CLIENT_ID: "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
-    AZURE_TENANT_ID: "d640d6e9-ad85-f111-ab0e-0022489d2cae",
+    AZURE_TENANT_ID: "00000000-0000-4000-8000-000000000005",
   },
   () => {
     expect(describeCiCredentialEnvironment().mode === "delegated-ci", "whitespace-wrapped token still resolves as delegated-ci");

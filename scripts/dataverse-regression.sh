@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CONNECTION_REFERENCE_NAME="agl_sharedcommondataserviceforapps"
+CONNECTION_REFERENCE_NAME="example_sharedcommondataserviceforapps"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in

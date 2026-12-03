@@ -27,10 +27,10 @@ function expectThrow(fn: () => unknown, messagePart: string, label: string): voi
 }
 
 // --- isGuid (re-exported from identifiers.ts, single source) --------------
-expect(isGuid("d640d6e9-ad85-f111-ab0e-0022489d2cae"), "isGuid accepts a lowercase GUID");
-expect(isGuid("A96BA763-2CF7-7E31-CB44-026A8A01CB1E"), "isGuid accepts an uppercase GUID");
+expect(isGuid("00000000-0000-4000-8000-000000000005"), "isGuid accepts a lowercase GUID");
+expect(isGuid("00000000-0000-4000-8000-000000000004"), "isGuid accepts an uppercase GUID");
 expect(!isGuid("pas-un-guid"), "isGuid rejects garbage");
-expect(!isGuid("d640d6e9-ad85-f111-ab0e-0022489d2ca"), "isGuid rejects a truncated GUID");
+expect(!isGuid("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee"), "isGuid rejects a truncated GUID");
 expect(!isGuid(""), "isGuid rejects empty string");
 
 // --- isNonEmptyString ------------------------------------------------------
@@ -59,7 +59,7 @@ expect(!isIntegerInRange("200", 100, 599), "numeric string rejected (strict)");
 expect(!isIntegerInRange(Number.NaN, 100, 599), "NaN rejected");
 
 // --- requireStringField ----------------------------------------------------
-expect(requireStringField("agl_demande", "table", "node1") === "agl_demande", "requireStringField returns the value");
+expect(requireStringField("demo_request", "table", "node1") === "demo_request", "requireStringField returns the value");
 expectThrow(() => requireStringField("", "table", "node1"), "requires non-empty string config.table", "requireStringField empty");
 expectThrow(() => requireStringField(42, "table", "node1"), "requires non-empty string config.table", "requireStringField non-string");
 expectThrow(

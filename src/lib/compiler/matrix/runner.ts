@@ -105,7 +105,7 @@ async function runCase(test: MatrixCase): Promise<MatrixCaseResult> {
     };
 }
 function textReport(results: MatrixCaseResult[]): string {
-    const lines = ["AGL Power Platform Operator - Compiler Matrix", ""];
+    const lines = ["Power Platform Operator - Compiler Matrix", ""];
     for (const result of results) {
         lines.push(`${result.success ? "PASS" : "FAIL"} ${result.id} [${result.family}] Microsoft=${result.microsoft}`);
         for (const currentGate of result.gates) {

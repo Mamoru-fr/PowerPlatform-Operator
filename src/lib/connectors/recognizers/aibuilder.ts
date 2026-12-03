@@ -2,8 +2,7 @@ import { createBaseRecognition } from "../context.js";
 import type { ConnectorRecognizer } from "../model.js";
 
 /**
- * AI Builder — le dernier connecteur réel d'Odyssée (flow OCRDocument :
- * aibuilderpredict_customprompt). Le prompt custom = recordId dans les
+ * AI Builder — aibuilderpredict_customprompt. Le prompt custom = recordId dans les
  * parameters ; les entrées du prompt sont dynamiques (item/...).
  */
 export const aiBuilderRecognizer: ConnectorRecognizer = {

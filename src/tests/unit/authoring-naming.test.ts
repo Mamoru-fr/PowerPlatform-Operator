@@ -3,43 +3,43 @@ import { parseFlowYaml } from "../../lib/authoring/yaml-parser.js";
 
 /**
  * Règle de nommage Alexis (2026-12-01) :
- * - Flow sans nom : « [code solution] - [rôle] » (ex : 224590 - Send Demande to Validation)
+ * - Flow sans nom : « [code solution] - [rôle] » (ex : 123456 - Process Orders)
  * - Connecteur sans label : « [Nom de la brique] - [rôle] »
- *   (ex : Update Row - Update Population Data)
+ *   (ex : Update Row - Update Order)
  */
 const YAML_FLOW_NAMED_BY_ROLE = `
-solutionCode: "224590"
-role: "Send Demande to Validation"
+solutionCode: "123456"
+role: "Process Orders"
 trigger:
   id: "trigger:manual"
   brick: core.manualTrigger
   config: {}
 actions:
-  - id: "actions/list_demandes"
+  - id: "actions/list_orders"
     brick: dataverse.listRows
-    role: "Fetch demandes"
+    role: "Fetch orders"
     config:
-      table: "agl_demandes"
+      table: "demo_orders"
   - id: "actions/update_row"
     brick: dataverse.updateRow
-    role: "Update Population Data"
+    role: "Update Order"
     config:
-      table: "agl_population"
+      table: "demo_order"
       rowId: "row-guid-1"
       fields:
-        agl_status: "Validated"
+        demo_status: "Validated"
 `;
 
 describe("règle de nommage — flow et connecteurs", () => {
     it("nomme le flow « [code solution] - [rôle] » quand aucun nom n'est donné", () => {
         const ir = parseFlowYaml(YAML_FLOW_NAMED_BY_ROLE);
-        expect(ir.metadata.name).toBe("224590 - Send Demande to Validation");
+        expect(ir.metadata.name).toBe("123456 - Process Orders");
     });
 
     it("préserve un nom explicite (la règle ne s'applique qu'en absence)", () => {
         const ir = parseFlowYaml(`
 name: "Mon nom à moi"
-solutionCode: "224590"
+solutionCode: "123456"
 role: "Ignoré pour le nom"
 trigger:
   brick: core.manualTrigger
@@ -50,10 +50,10 @@ trigger:
 
     it("labellise un connecteur « [Nom de la brique] - [rôle] »", () => {
         const ir = parseFlowYaml(YAML_FLOW_NAMED_BY_ROLE);
-        const listRows = ir.nodes.find((n) => n.id === "actions/list_demandes");
+        const listRows = ir.nodes.find((n) => n.id === "actions/list_orders");
         const updateRow = ir.nodes.find((n) => n.id === "actions/update_row");
-        expect(listRows?.label).toBe("List rows - Fetch demandes");
-        expect(updateRow?.label).toBe("Update a row - Update Population Data");
+        expect(listRows?.label).toBe("List rows - Fetch orders");
+        expect(updateRow?.label).toBe("Update a row - Update Order");
     });
 
     it("labellise depuis l'id quand aucun rôle n'est donné (comportement inchangé)", () => {

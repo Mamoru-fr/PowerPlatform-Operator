@@ -80,7 +80,7 @@
     "regression:manual-trigger": "tsx src/lib/compiler/manual-trigger-regression.ts",
     "regression:patcher": "tsx src/lib/operations/patcher-regression.ts",
     "regression:fields": "tsx src/lib/core/fields-regression.ts",
-    "regression:odyssee-real": "tsx src/lib/workspace/odyssee-real-regression.ts",
+    "regression:live-solution": "tsx src/lib/workspace/live-solution-regression.ts",
     "regression:expression-legacy": "tsx src/lib/workspace/expression-legacy-regression.ts",
     "regression:code-first": "tsx src/lib/flows/code-first-regression.ts",
     "regression:flow-category": "tsx src/lib/workspace/flow-category-regression.ts",
@@ -107,6 +107,7 @@
   "dependencies": {
     "@azure/identity": "latest",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "dotenv": "^16.4.7",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

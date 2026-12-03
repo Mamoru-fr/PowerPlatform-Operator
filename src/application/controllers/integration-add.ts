@@ -32,7 +32,7 @@ export const integrationAddCommand: ApplicationCommand<IntegrationAddInput, Inte
     effect: "WRITE",
     help: {
         input: "{ flowId: string, ir: OperatorIR, nodeId: string, afterAction: string, expectedFlowName?: string, parameterOverrides?: object, solutionId?: string, connectionReferenceLogicalName?: string } — the action is added after 'afterAction', read-back verified, then the original definition is restored in the same call.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e", ir: { version: 1, kind: "workflow", metadata: { sourceId: "fixture", name: "Flow test" }, nodes: [], edges: [] }, nodeId: "list_accounts", afterAction: "Compose" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001", ir: { version: 1, kind: "workflow", metadata: { sourceId: "fixture", name: "Flow test" }, nodes: [], edges: [] }, nodeId: "list_accounts", afterAction: "Compose" },
     },
     async execute(input: IntegrationAddInput): Promise<IntegrationReport> {
         const flowId = requireFlowId(input?.flowId);

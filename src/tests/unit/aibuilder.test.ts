@@ -5,9 +5,8 @@ import { roundtripIR } from "../../lib/compiler/roundtrip.js";
 import { importFlowToIR } from "../../lib/ir/importer.js";
 
 /**
- * C2.1 — AI Builder, le dernier connecteur réel d'Odyssée (cartographie
- * 2026-12-01 : aibuilderpredict_customprompt, flow OCRDocument). Contrat
- * relevé sur le package réel : apiId ProcessSimple/operationGroups/aibuilder,
+ * C2.1 — AI Builder : aibuilderpredict_customprompt.
+ * Contrat : apiId ProcessSimple/operationGroups/aibuilder,
  * connexion partagée avec Dataverse, parameters dynamiques (recordId = prompt).
  */
 const YAML_AIBUILDER = `
@@ -20,7 +19,7 @@ actions:
   - id: "actions/run_prompt"
     brick: aibuilder.runCustomPrompt
     config:
-      promptId: "385da21b-6c83-4eee-9079-9d26b74a6ffd"
+      promptId: "00000000-0000-4000-8000-000000000001"
       parameters:
         "item/requestv2/document/base64Encoded": "@triggerBody()?['file']?['contentBytes']"
 `;
@@ -36,7 +35,7 @@ const LIVE_CLIENTDATA = JSON.stringify({
                     runAfter: {},
                     inputs: {
                         parameters: {
-                            recordId: "385da21b-6c83-4eee-9079-9d26b74a6ffd",
+                            recordId: "00000000-0000-4000-8000-000000000001",
                             "item/requestv2/document/base64Encoded": "@triggerBody()?['file']?['contentBytes']",
                         },
                         host: {
@@ -53,7 +52,7 @@ const LIVE_CLIENTDATA = JSON.stringify({
 });
 
 describe("C2.1 — brique AI Builder (runCustomPrompt)", () => {
-    it("compile avec le contrat réel du package Odyssée", () => {
+    it("compile selon le contrat AI Builder", () => {
         const ir = parseFlowYaml(YAML_AIBUILDER);
         const compiled = compileIR(ir);
         const action = compiled.clientDataObject.properties.definition.actions["run_prompt"] as {
@@ -64,12 +63,12 @@ describe("C2.1 — brique AI Builder (runCustomPrompt)", () => {
         expect(action.inputs.host.apiId).toBe("providers/Microsoft.ProcessSimple/operationGroups/aibuilder");
         expect(action.inputs.host.operationId).toBe("aibuilderpredict_customprompt");
         expect(action.inputs.host.connectionName).toBe("shared_commondataserviceforapps");
-        expect(action.inputs.parameters.recordId).toBe("385da21b-6c83-4eee-9079-9d26b74a6ffd");
+        expect(action.inputs.parameters.recordId).toBe("00000000-0000-4000-8000-000000000001");
         expect(action.inputs.parameters["item/requestv2/document/base64Encoded"]).toContain("contentBytes");
     });
 
-    it("l'importer reconnaît le flow OCR réel en brique native (pas opaque)", () => {
-        const ir = importFlowToIR("flow-1", "OCR flow", LIVE_CLIENTDATA);
+    it("l'importer reconnaît une action AI Builder en brique native (pas opaque)", () => {
+        const ir = importFlowToIR("flow-1", "Example flow", LIVE_CLIENTDATA);
         const prompt = ir.nodes.find((n) => n.id.includes("Run_a_prompt") || n.id.includes("run_prompt"));
         expect(prompt?.brick).toBe("aibuilder.runCustomPrompt");
         expect(prompt?.support).toBe("native");

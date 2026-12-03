@@ -15,7 +15,7 @@ import type { CommandResult } from "../../application/result.js";
 import { OperatorError } from "../../lib/core/errors.js";
 import type { FlowListOutput, FlowInspectOutput, FlowGraphOutput } from "../../application/controllers/flows.js";
 
-const FLOW_ID = "a96ba763-2cf7-7e31-cb44-026a8a01cb1e";
+const FLOW_ID = "00000000-0000-4000-8000-000000000001";
 
 const context: ApplicationContext = {
     auth: {

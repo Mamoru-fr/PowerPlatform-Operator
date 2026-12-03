@@ -39,7 +39,7 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
         listConnectionReferencesMock.mockReset();
         findFlowByNameMock.mockResolvedValue(created);
         listConnectionReferencesMock.mockResolvedValue([
-            { connectionreferencelogicalname: "agl_sharedcommondataserviceforapps_cdf1f", connectorid: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps", connectionid: "6cdf1540" },
+            { connectionreferencelogicalname: "demo_sharedcommondataserviceforapps_12345", connectorid: "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps", connectionid: "sample-connection" },
         ]);
         process.env.CONFIRM_WRITE = "YES";
     });
@@ -64,7 +64,7 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
     it("crée le flow brouillon avec le clientdata compilé et le vérifie par relecture", async () => {
         createFlowMock.mockResolvedValue(null);
         const withConnection = ir("Flow créé");
-        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
+        withConnection.connections = { shared_commondataserviceforapps: "demo_sharedcommondataserviceforapps_12345" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
             ir: withConnection,
@@ -85,7 +85,7 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
     it("remonte une erreur Dataverse cataloguée quand le POST refuse", async () => {
         createFlowMock.mockRejectedValue(new OperatorError("DATAVERSE_HTTP_400", "Dataverse 400: bad request"));
         const withConnection = ir("Flow créé");
-        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
+        withConnection.connections = { shared_commondataserviceforapps: "demo_sharedcommondataserviceforapps_12345" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
             ir: withConnection,
@@ -101,7 +101,7 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
         createFlowMock.mockResolvedValue(null);
         findFlowByNameMock.mockResolvedValue(null);
         const withConnection = ir("Flow créé");
-        withConnection.connections = { shared_commondataserviceforapps: "agl_sharedcommondataserviceforapps_cdf1f" };
+        withConnection.connections = { shared_commondataserviceforapps: "demo_sharedcommondataserviceforapps_12345" };
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
             name: "Flow créé",
             ir: withConnection,
@@ -116,12 +116,12 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
         // La leçon C1 : un flow créé sans connexion arrive débranché —
         // le contrôleur refuse et propose ce que l'environnement a.
         listConnectionReferencesMock.mockResolvedValue([
-            { connectionreferencelogicalname: "agl_sharedsharepointonline_b543e", connectorid: "/providers/Microsoft.PowerApps/apis/shared_sharepointonline", connectionid: "x" },
+            { connectionreferencelogicalname: "demo_sharedsharepointonline_12345", connectorid: "/providers/Microsoft.PowerApps/apis/shared_sharepointonline", connectionid: "x" },
         ]);
         const connectorIr = ir("Flow créé");
         connectorIr.nodes = [
             ...connectorIr.nodes,
-            { id: "actions/create_row", brick: "dataverse.createRow", label: "actions/create_row", support: "native", risk: "HIGH", config: { table: "agl_demande", fields: { agl_name: "x" } } },
+            { id: "actions/create_row", brick: "dataverse.createRow", label: "actions/create_row", support: "native", risk: "HIGH", config: { table: "demo_demande", fields: { demo_name: "x" } } },
         ];
         connectorIr.edges = [...connectorIr.edges, { from: "trigger:manual", to: "actions/create_row", kind: "control", statuses: ["Fired"] }];
         const result = await runCommand<FlowCreateInput, FlowCreateOutput>("flow.create", {
@@ -131,7 +131,7 @@ describe("contrôleur flow.create (CommandResult — la chaîne complète)", () 
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.code).toBe("CONNECTION_REFERENCE_MISSING");
-            expect(JSON.stringify(result.details)).toContain("agl_sharedsharepointonline_b543e");
+            expect(JSON.stringify(result.details)).toContain("demo_sharedsharepointonline_12345");
             expect(result.suggestion).toContain("connection:list");
         }
         expect(createFlowMock).not.toHaveBeenCalled();

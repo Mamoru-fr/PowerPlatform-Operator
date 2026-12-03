@@ -5,6 +5,7 @@ import { handleFlowCreateCommand } from "./actions/flow-create.js";
 import { handleConnectionListCommand } from "./actions/connection-list.js";
 import { handleConnectorScaffoldCommand } from "./actions/connector-scaffold.js";
 import { config } from "../lib/core/config.js";
+import { getOptionalEnvironmentValue } from "../lib/core/environment.js";
 import { getFlow } from "../lib/flows/repository.js";
 import { parseFlow } from "../lib/flows/model.js";
 import { inspectSolution, listResource, searchAll, } from "../lib/resources.js";
@@ -326,7 +327,12 @@ async function handleOperatorCommand(): Promise<boolean> {
     return false;
 }
 async function main(): Promise<void> {
-    console.log(`Environment: ${config.baseUrl}`);
+    const isLocalCommand = (domain === "brick" && command === "list") ||
+        (domain === "ir" && command === "validate") ||
+        (domain === "connector" && command === "scaffold");
+    if (!isLocalCommand || getOptionalEnvironmentValue("DATAVERSE_URL")) {
+        console.log(`Environment: ${config.baseUrl}`);
+    }
     /*
      * Commands are intentionally routed independently.
      *

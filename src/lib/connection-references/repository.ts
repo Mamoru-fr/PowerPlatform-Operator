@@ -45,7 +45,7 @@ export async function listEnvironmentConnectionReferences(solutionId?: string): 
         }
     }
     /*
-     * Leçon live AGL (§1.4.1) : les connection references y portent
+     * Les connection references peuvent porter
      * componenttype 10156, pas 372 — le détour solutioncomponents renvoyait
      * de faux zéros. Le lookup _solutionid_value existe sur l'entité : le
      * filtrage par solution est une requête OData standard, côté serveur.

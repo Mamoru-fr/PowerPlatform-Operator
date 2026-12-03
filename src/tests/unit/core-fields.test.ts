@@ -11,8 +11,8 @@ import {
 
 describe("core/fields — gardes de type", () => {
     it("isGuid accepte un GUID canonique et rejette le reste", () => {
-        expect(isGuid("c648c73b-fa1d-f111-8341-6045bdde7f5d")).toBe(true);
-        expect(isGuid("a96ba763-2cf7-7e31-cb44-026a8a01cb1e")).toBe(true);
+        expect(isGuid("00000000-0000-4000-8000-000000000002")).toBe(true);
+        expect(isGuid("00000000-0000-4000-8000-000000000001")).toBe(true);
         expect(isGuid("pas-un-guid")).toBe(false);
         expect(isGuid("c648c73bfa1df11183416045bdde7f5d")).toBe(false);
         // robustesse runtime : les gardes reçoivent du JSON arbitraire

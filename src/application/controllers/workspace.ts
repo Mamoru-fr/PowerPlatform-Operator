@@ -37,7 +37,7 @@ export const workspaceGraphCommand: ApplicationCommand<{ flowId: string }, Works
     effect: "READ",
     help: {
         input: "{ flowId: string } — imports the live flow to Operator IR and returns its resource-effect workspace graph.",
-        example: { flowId: "a96ba763-2cf7-7e31-cb44-026a8a01cb1e" },
+        example: { flowId: "00000000-0000-4000-8000-000000000001" },
     },
     async execute(input): Promise<WorkspaceGraphOutput> {
         const flowId = requireFlowId(input?.flowId);
@@ -59,7 +59,7 @@ export const workspaceIndexCommand: ApplicationCommand<{ solutionId: string }, W
     effect: "READ",
     help: {
         input: "{ solutionId: string } — rebuilds (etag-first cache) the workspace index of the solution's flows and writes it under the output directory.",
-        example: { solutionId: "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b" },
+        example: { solutionId: "00000000-0000-4000-8000-000000000007" },
     },
     async execute(input): Promise<WorkspaceIndexOutput> {
         normalizedSolutionId(input?.solutionId);
@@ -83,7 +83,7 @@ export const impactInspectCommand: ApplicationCommand<ImpactInspectInput, Impact
     effect: "READ",
     help: {
         input: "{ solutionId: string, query: string, type?: string, includeTestFlows?: boolean } — reads the index built by workspace.index; query matches a node id, canonicalId, name or alias; TEST-flow sites are excluded unless includeTestFlows is true.",
-        example: { solutionId: "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b", query: "agl_demande" },
+        example: { solutionId: "00000000-0000-4000-8000-000000000007", query: "demo_request" },
     },
     async execute(input: ImpactInspectInput): Promise<ImpactInspectOutput> {
         const solutionId = normalizedSolutionId(input?.solutionId);

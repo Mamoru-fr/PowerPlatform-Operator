@@ -1,10 +1,12 @@
+import type { FlowCategory } from "./categories.js";
+
 export type IndexedNode = {
     id: string;
     type: string;
     name?: string;
     canonicalId: string;
     aliases: string[];
-    category?: "BUSINESS" | "TEST";
+    category?: FlowCategory | "BUSINESS";
 };
 export type IndexedEdge = {
     from: string;
@@ -23,7 +25,8 @@ export type FlowFragment = {
     flowName: string;
     etag?: string;
     modifiedOn?: string;
-    category?: "BUSINESS" | "TEST";
+    /** BUSINESS is accepted only for reading legacy caches; always reclassify. */
+    category?: FlowCategory | "BUSINESS";
     nodes: IndexedNode[];
     edges: IndexedEdge[];
     risk: string;

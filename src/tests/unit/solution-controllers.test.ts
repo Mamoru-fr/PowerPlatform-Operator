@@ -32,7 +32,7 @@ import type {
 } from "../../application/controllers/solutions.js";
 import type { SolutionComponentSummary } from "../../lib/resources.js";
 
-const SOLUTION_ID = "bd51be4f-9c2a-4e8a-bf5f-7a1d2e3f4a5b";
+const SOLUTION_ID = "00000000-0000-4000-8000-000000000007";
 
 const context: ApplicationContext = {
     auth: {
@@ -59,9 +59,9 @@ describe("contrôleurs solution.* READ (offline — services mockés)", () => {
         exploreSolutionMock.mockReset();
         saveSolutionContextMock.mockReset();
         listResourceMock.mockResolvedValue([
-            { solutionid: SOLUTION_ID, uniquename: "agl_pilote", friendlyname: "Pilote", ismanaged: false, version: "1.0.0" },
+            { solutionid: SOLUTION_ID, uniquename: "demo_pilote", friendlyname: "Pilote", ismanaged: false, version: "1.0.0" },
         ]);
-        inspectSolutionMock.mockResolvedValue({ solutionid: SOLUTION_ID, uniquename: "agl_pilote", friendlyname: "Pilote", ismanaged: false, version: "1.0.0" });
+        inspectSolutionMock.mockResolvedValue({ solutionid: SOLUTION_ID, uniquename: "demo_pilote", friendlyname: "Pilote", ismanaged: false, version: "1.0.0" });
         listSolutionComponentsMock.mockResolvedValue([{
             type: 29,
             label: "Workflow/Process",
@@ -78,7 +78,7 @@ describe("contrôleurs solution.* READ (offline — services mockés)", () => {
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(result.data.count).toBe(1);
-            expect(result.data.solutions[0]?.uniquename).toBe("agl_pilote");
+            expect(result.data.solutions[0]?.uniquename).toBe("demo_pilote");
         }
         expect(listResourceMock).toHaveBeenCalledWith("solution");
     });

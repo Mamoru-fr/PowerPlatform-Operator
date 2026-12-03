@@ -1,0 +1,2 @@
+# Generated compiler fixture bundle; do not include it in default ripgrep searches.
+/src/lib/compiler/*bundle*.ts
