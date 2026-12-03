@@ -13,7 +13,7 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 - T1 (cartographie des types) est indiqué comme validé dans la roadmap.
 - T3 (lecture des composants et des tables) est implémenté et fusionné. Une vérification live en lecture seule a confirmé les tables personnalisées et standard et l'inspection de leur schéma; les détails d'environnement ne sont pas conservés ici.
 - T4 (apps, webresources, vues, optionsets, rôles, bots et arbre Power Pages) est implémenté; les tests et le smoke test live READ passent. Pour l'app model-driven testée, Dataverse a retourné un sitemap XML nul; le contenu du sitemap n'est donc pas validé.
-- T5 à T7 sont en cours : les travaux et les validations live synthétiques sont détaillés dans l'audit du 2026-12-03. Un premier commit local les sauvegarde ; aucune PR pour cette tranche.
+- T5 à T7 sont en préparation de livraison : les travaux et les validations live synthétiques sont détaillés dans l'audit du 2026-12-03.
 - La livraison de T5 à T7 peut être préparée avec les limites documentées ; la suppression et sa restauration sont reportées à une tranche dédiée.
 
 ## Prochaine tranche
@@ -34,7 +34,7 @@ Ce fichier suit les décisions, priorités et audits du chantier. La [roadmap](d
 
 ## Audit du 2026-12-03 — phase 3.5 en cours
 
-- Travail non livré sur `feature/3-5-remaining` ; aucune PR ni fusion pour cette tranche.
+- Travail non fusionné sur `feature/3-5-remaining`.
 - `solution.component.publish` demande `PublishXml` pour un seul composant : table, optionset global, dashboard ou webresource. La confirmation WRITE et la reconnaissance explicite de la couche unmanaged partagée sont obligatoires. La publication d'une table peut inclure ses attributs, rubans et formulaires ; la commande ne garantit pas l'isolation d'une solution entière.
 - En live, la publication d'une webresource et celle d'un dashboard synthétiques ont fait passer leur version modifiée à l'état publié, sans publier un brouillon de webresource voisin. Pour une table synthétique, une nouvelle colonne est apparue en lecture `RetrieveAsIfPublished=true` mais pas en lecture `false` avant publication ; après publication, elle apparaît dans les deux vues, sans publier le brouillon de webresource voisin. Les lectures de métadonnées peuvent se propager avec un délai ; un autre essai était déjà visible dans les deux vues. Pour l'optionset global, la requête est acceptée et le brouillon voisin préservé, mais la transition publié/non publié n'est pas démontrée : l'étiquette et un export unmanaged reflétaient déjà la modification avant publication.
 - Par le serveur MCP réel et son transport en mémoire, une nouvelle modification de webresource synthétique a été refusée sans confirmation puis publiée avec confirmation ; son brouillon voisin est resté non publié. Aucun `PublishAllXml` ni écriture dans une solution métier.
