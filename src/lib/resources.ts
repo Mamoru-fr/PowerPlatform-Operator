@@ -1577,14 +1577,29 @@ function validateAdd(input: unknown): asserts input is TableColumnAddInput {
     column(input.column, false);
 }
 
-async function unmanagedSolution(id: string, tokenProvider?: TokenProvider): Promise<string> {
-    const solution = await inspectSolution(id, tokenProvider);
+async function unmanagedSolution(id: string, tokenProvider?: TokenProvider): Promise<{ name: string; prefix: string }> {
+    const solution = (await dvWithProvider<Record<string, unknown>>(
+        `solutions(${guid(id)})?$select=uniquename,ismanaged&$expand=publisherid($select=customizationprefix)`,
+        undefined,
+        tokenProvider,
+    )).body;
+    const publisher = solution?.publisherid;
+    const prefix = publisher && typeof publisher === "object" && "customizationprefix" in publisher
+        ? publisher.customizationprefix
+        : undefined;
     if (!solution || solution.ismanaged !== false || typeof solution.uniquename !== "string" ||
         !/^[A-Za-z][A-Za-z0-9_]{0,127}$/.test(solution.uniquename) ||
-        ["default", "active", "commondataservicesdefaultsolution"].includes(solution.uniquename.toLowerCase())) {
-        throw new OperatorError("TABLE_SCHEMA_SOLUTION_INVALID", "Select an existing, explicitly unmanaged, non-default solution with a valid unique name.");
+        ["default", "active", "commondataservicesdefaultsolution"].includes(solution.uniquename.toLowerCase()) ||
+        typeof prefix !== "string" || !/^[a-z][a-z0-9]*$/i.test(prefix)) {
+        throw new OperatorError("TABLE_SCHEMA_SOLUTION_INVALID", "Select an unmanaged, non-default solution with a verifiable publisher prefix.");
     }
-    return solution.uniquename;
+    return { name: solution.uniquename, prefix: prefix.toLowerCase() };
+}
+
+function requirePublisherPrefix(prefix: string, names: string[]): void {
+    if (names.some(name => !name.startsWith(`${prefix}_`))) {
+        throw new OperatorError("TABLE_SCHEMA_PUBLISHER_PREFIX_INVALID", "New table and column names must use the solution publisher's prefix.");
+    }
 }
 
 function localized(text: string, languageCode: number) {
@@ -1638,8 +1653,9 @@ async function postMetadata(path: string, name: string, body: unknown, tokenProv
 
 export async function createTable(input: TableCreateInput, tokenProvider?: TokenProvider): Promise<{ metadataId: string }> {
     validateCreate(input);
-    const name = await unmanagedSolution(input.solutionId, tokenProvider);
-    await postMetadata("EntityDefinitions", name, {
+    const solution = await unmanagedSolution(input.solutionId, tokenProvider);
+    requirePublisherPrefix(solution.prefix, [input.logicalName, input.primaryName.logicalName, ...input.columns.map(item => item.logicalName)]);
+    await postMetadata("EntityDefinitions", solution.name, {
         "@odata.type": "Microsoft.Dynamics.CRM.EntityMetadata",
         SchemaName: input.logicalName,
         DisplayName: localized(input.displayName, input.languageCode),
@@ -1662,7 +1678,8 @@ export async function createTable(input: TableCreateInput, tokenProvider?: Token
 
 export async function addTableColumn(input: TableColumnAddInput, tokenProvider?: TokenProvider): Promise<{ ok: true }> {
     validateAdd(input);
-    const name = await unmanagedSolution(input.solutionId, tokenProvider);
+    const solution = await unmanagedSolution(input.solutionId, tokenProvider);
+    requirePublisherPrefix(solution.prefix, [input.column.logicalName]);
     const metadataId = await findTable(input.logicalName, tokenProvider);
     const filter = buildFilter([
         { field: "_solutionid_value", op: "eq", value: guid(input.solutionId) },
@@ -1680,7 +1697,7 @@ export async function addTableColumn(input: TableColumnAddInput, tokenProvider?:
     }
     await postMetadata(
         `EntityDefinitions(${metadataId})/Attributes`,
-        name,
+        solution.name,
         stringAttribute(input.column, input.languageCode, false),
         tokenProvider,
     );

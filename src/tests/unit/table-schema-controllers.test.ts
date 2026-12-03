@@ -32,7 +32,7 @@ describe("table schema commands (offline)", () => {
             if (init?.method === "POST") {
                 return { status: 204, body: null, etag: null };
             }
-            if (path.startsWith("solutions(")) return { body: { ismanaged: false, uniquename: "demo_solution" } };
+            if (path.startsWith("solutions(")) return { body: { ismanaged: false, uniquename: "demo_solution", publisherid: { customizationprefix: "demo" } } };
             throw new Error(`Unexpected request: ${path}`);
         });
         allPagesMock.mockImplementation(async (path: string) => {
@@ -83,6 +83,26 @@ describe("table schema commands (offline)", () => {
         expect(post?.[1].headers["MSCRM.SolutionUniqueName"]).toBe("demo_solution");
         expect(JSON.parse(String(post?.[1].body))).toMatchObject({ SchemaName: "demo_note", AttributeType: "String", FormatName: { Value: "Text" }, MaxLength: 100 });
     });
+
+    it.each([
+        ["table.create", { ...create, logicalName: "other_record" }],
+        ["table.create", { ...create, primaryName: { ...primaryName, logicalName: "other_name" } }],
+        ["table.create", { ...create, columns: [{ ...column, logicalName: "other_note" }] }],
+        ["table.column.add", { ...add, column: { ...column, logicalName: "other_note" } }],
+    ])("%s rejects names outside the solution publisher prefix before writing", async (id, input) => {
+        const result = await runCommand(id, input, confirmed);
+        expect(result).toMatchObject({ ok: false, code: "TABLE_SCHEMA_PUBLISHER_PREFIX_INVALID" });
+        expect(dvMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
+    it.each([["table.create", create], ["table.column.add", add]])(
+        "%s refuses to write when the solution publisher prefix cannot be verified", async (id, input) => {
+            dvMock.mockResolvedValueOnce({ body: { ismanaged: false, uniquename: "demo_solution" } });
+            const result = await runCommand(id, input, confirmed);
+            expect(result).toMatchObject({ ok: false, code: "TABLE_SCHEMA_SOLUTION_INVALID" });
+            expect(dvMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+        },
+    );
 
     it.each([["table.create", create], ["table.column.add", add]])(
         "%s rejects managed and unverifiable solutions", async (id, input) => {
@@ -150,7 +170,7 @@ describe("table schema commands (offline)", () => {
         "%s warns instead of retrying an ambiguous write failure", async (id, input) => {
             dvMock.mockImplementation(async (_path: string, init?: RequestInit) => {
                 if (init?.method === "POST") throw new Error("connection lost");
-                return { body: { ismanaged: false, uniquename: "demo_solution" } };
+                return { body: { ismanaged: false, uniquename: "demo_solution", publisherid: { customizationprefix: "demo" } } };
             });
             const result = await runCommand(id, input, confirmed);
             expect(result.ok).toBe(false);
@@ -165,7 +185,7 @@ describe("table schema commands (offline)", () => {
     it("preserves explicit Dataverse rejection errors", async () => {
         dvMock.mockImplementation(async (_path: string, init?: RequestInit) => {
             if (init?.method === "POST") throw new OperatorError("DATAVERSE_HTTP_400", "invalid schema");
-            return { body: { ismanaged: false, uniquename: "demo_solution" } };
+            return { body: { ismanaged: false, uniquename: "demo_solution", publisherid: { customizationprefix: "demo" } } };
         });
         const result = await runCommand("table.create", create, confirmed);
         expect(result.ok).toBe(false);

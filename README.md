@@ -282,8 +282,9 @@ et des personnalisations unmanaged partagées écrasées, même avec les options
 utilisées. `solution.import.status` indique la progression et les dates, sans
 déduire le succès ; la table Dataverse utilisée est marquée à usage interne par
 Microsoft. Un import vide ainsi que la réimportation et l'installation d'une
-webresource synthétique ont été vérifiés en live, pas tous les types de
-composants. `solution.component.publish` cible une table, un optionset global,
+webresource synthétique et le réimport d'un optionset global synthétique ont été
+vérifiés en live, pas tous les types de composants. `solution.component.publish`
+cible une table, un optionset global,
 un dashboard ou une webresource via `PublishXml`, jamais une solution entière.
 Les couches unmanaged sont partagées ; publier une table peut aussi publier ses
 attributs, rubans et formulaires. La suppression avec restauration sur 30 jours

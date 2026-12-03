@@ -50,6 +50,7 @@ describe("delegated token provider propagation for new commands (offline)", () =
                         uniquename: "demo_solution",
                         ismanaged: false,
                         version: "1.2.3.4",
+                        publisherid: { customizationprefix: "demo" },
                     },
                 };
             }
